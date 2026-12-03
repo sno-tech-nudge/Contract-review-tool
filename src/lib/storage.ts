@@ -42,6 +42,28 @@ export async function saveFile(buffer: Buffer, originalName: string, contentType
   return name;
 }
 
+// Restores a file under a known key (importing an export). Returns the key it
+// was stored under: a Blob key restored where there is no Blob store keeps its
+// path on disk, and a disk key restored into Blob moves under contracts/.
+export async function saveFileAt(key: string, buffer: Buffer, contentType?: string): Promise<string> {
+  let diskKey = key;
+  if (key.startsWith(BLOB_PREFIX)) {
+    if (blobEnabled()) {
+      await put(key.slice(BLOB_PREFIX.length), buffer, { access: "private", addRandomSuffix: false, allowOverwrite: true, contentType });
+      return key;
+    }
+    diskKey = key.slice(BLOB_PREFIX.length);
+  } else if (blobEnabled()) {
+    const blob = await put(`contracts/${key}`, buffer, { access: "private", addRandomSuffix: false, allowOverwrite: true, contentType });
+    return BLOB_PREFIX + blob.pathname;
+  }
+  assertWritableDisk();
+  const full = resolveDiskKey(diskKey);
+  await fs.mkdir(path.dirname(full), { recursive: true });
+  await fs.writeFile(full, buffer);
+  return diskKey;
+}
+
 // Key for a file the browser has already uploaded to Blob.
 export function keyForUploadedBlob(pathname: string): string {
   if (!blobEnabled() || !pathname.startsWith(UPLOAD_PREFIX) || pathname.includes("..")) throw new Error("invalid upload");

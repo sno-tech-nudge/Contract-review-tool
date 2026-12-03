@@ -24,8 +24,8 @@ export type Ref = { id: string; kind: "clause" | "finding" | "rule"; title: stri
 export type AskTurn = { role: "user" | "assistant"; content: string };
 export type AskEvent = { type: "refs"; refs: Ref[]; sources: string[] } | { type: "text"; text: string } | { type: "error"; message: string } | { type: "done" };
 
-const FULL_CONTRACT_LIMIT = 180_000; // characters of clause text sent in full
-const SOURCES = 5;
+export const FULL_CONTRACT_LIMIT = 180_000; // characters of clause text sent in full
+export const SOURCES = 5;
 
 type Context = { system: string; refs: Ref[]; sources: string[]; segments: Segment[]; findings: Finding[] };
 
@@ -126,7 +126,7 @@ export async function buildContext(input: {
   return { system: context, refs, sources, segments, findings };
 }
 
-const INSTRUCTIONS = `You help the contract team at The/Nudge, an Indian non-profit, understand one contract they are reviewing. Answer only from the material below: the contract's clauses, the findings of the automated checks, the team's rules and, when given, the signing entity's constitution. If the material does not answer the question, say so.
+export const INSTRUCTIONS = `You help the contract team at The/Nudge, an Indian non-profit, understand one contract they are reviewing. Answer only from the material below: the contract's clauses, the findings of the automated checks, the team's rules and, when given, the signing entity's constitution. If the material does not answer the question, say so.
 
 How to answer:
 - Lead with the answer in one sentence (for "is there a ... clause?", start with yes or no), then the evidence.

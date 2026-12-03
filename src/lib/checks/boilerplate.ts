@@ -32,12 +32,12 @@ type RepoClause = {
   vector: Vector;
 };
 
-const ALIGNED = 0.55;
-const DIFFERENT = 0.25;
+export const ALIGNED = 0.55;
+export const DIFFERENT = 0.25;
 // A contract clause counts as a given clause-library version from here up.
 // Measured on our contracts: clauses drafted from a library version 0.45+,
 // unrelated drafting at most 0.39.
-const LIBRARY_MATCH = 0.45;
+export const LIBRARY_MATCH = 0.45;
 
 type LibraryClause = LibraryEntry & { types: ClauseType[]; validTypes: ContractType[]; us: boolean; vector: Vector };
 

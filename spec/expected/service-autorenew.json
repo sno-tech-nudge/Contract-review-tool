@@ -1,0 +1,428 @@
+{
+  "riskScore": 63,
+  "result": {
+    "contractType": "service",
+    "entity": "nudge",
+    "facts": {
+      "values": {
+        "value": 1200000
+      },
+      "source": {
+        "value": "contract"
+      }
+    },
+    "detectedType": "service",
+    "detectedConfidence": 0.98,
+    "detectedLearned": false,
+    "summary": "Service / vendor agreement, worth ₹12 lakh. 14 issues found, 1 of them serious. Start with: no dispute resolution clause.",
+    "summarySource": "rules",
+    "keyTerms": [
+      {
+        "label": "Value",
+        "value": "₹12 lakh",
+        "quote": "Fees and payment The Client shall pay the Vendor a total fee of Rs. 12,00,000.",
+        "page": 1
+      },
+      {
+        "label": "Governing law",
+        "value": "India",
+        "quote": "Governing law and jurisdiction This Agreement is governed by the laws of India and the courts of Bengaluru have exclusive jurisdiction.",
+        "page": 2
+      },
+      {
+        "label": "Disputes",
+        "value": "Bengaluru",
+        "quote": "Governing law and jurisdiction This Agreement is governed by the laws of India and the courts of Bengaluru have exclusive jurisdiction.",
+        "page": 2
+      }
+    ],
+    "findings": [
+      {
+        "id": "bp-missing-dispute_resolution",
+        "ruleKey": "bp:missing:dispute_resolution",
+        "check": "boilerplate",
+        "category": "Missing clause",
+        "title": "No dispute resolution clause",
+        "detail": "A standard service / vendor agreement usually includes a dispute resolution clause.",
+        "severity": "high",
+        "status": "issue",
+        "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
+        "suggestion": {
+          "text": "The Parties shall first attempt to resolve any dispute arising out of or in connection with this Agreement amicably through good-faith discussions between their senior representatives within thirty (30) days. Failing such resolution, the dispute shall be referred to arbitration by a sole arbitrator appointed by mutual consent under the Arbitration and Conciliation Act, 1996. The seat and venue of arbitration shall be [city], India, and the proceedings shall be conducted in English.",
+          "source": "Starter clause library (review with legal before use)"
+        }
+      },
+      {
+        "id": "bp-missing-signatures",
+        "ruleKey": "bp:missing:signatures",
+        "check": "boilerplate",
+        "category": "Missing clause",
+        "title": "No execution & signatures clause",
+        "detail": "A standard service / vendor agreement usually includes an execution & signatures clause.",
+        "severity": "medium",
+        "status": "issue",
+        "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
+        "suggestion": {
+          "text": "IN WITNESS WHEREOF, the Parties have caused this Agreement to be executed by their duly authorised representatives on the date first written above.",
+          "source": "Starter clause library (review with legal before use)"
+        }
+      },
+      {
+        "id": "bp-missing-taxes",
+        "ruleKey": "bp:missing:taxes",
+        "check": "boilerplate",
+        "category": "Missing clause",
+        "title": "No taxes clause",
+        "detail": "A standard service / vendor agreement usually includes a taxes clause.",
+        "severity": "medium",
+        "status": "issue",
+        "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
+        "suggestion": {
+          "text": "All amounts are [inclusive/exclusive] of applicable GST. Each Party shall bear its own taxes, and any tax deducted at source shall be supported by the relevant certificate issued within the statutory time.",
+          "source": "Starter clause library (review with legal before use)"
+        }
+      },
+      {
+        "id": "bp-missing-ip",
+        "ruleKey": "bp:missing:ip",
+        "check": "boilerplate",
+        "category": "Missing clause",
+        "title": "No intellectual property clause",
+        "detail": "A standard service / vendor agreement usually includes an intellectual property clause.",
+        "severity": "medium",
+        "status": "issue",
+        "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
+        "suggestion": {
+          "text": "Each Party retains ownership of its pre-existing intellectual property. Intellectual property created under this Agreement shall be owned by [Party], which grants the other Party a non-exclusive, royalty-free licence to use it for non-commercial, charitable purposes.",
+          "source": "Starter clause library (review with legal before use)"
+        }
+      },
+      {
+        "id": "bp-missing-warranties",
+        "ruleKey": "bp:missing:warranties",
+        "check": "boilerplate",
+        "category": "Missing clause",
+        "title": "No representations & warranties clause",
+        "detail": "A standard service / vendor agreement usually includes a representations & warranties clause.",
+        "severity": "medium",
+        "status": "issue",
+        "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
+        "suggestion": {
+          "text": "Each Party represents that it is duly registered and validly existing under the laws of India, has full power and authority to enter into this Agreement, and that the person signing on its behalf is duly authorised to do so.",
+          "source": "Starter clause library (review with legal before use)"
+        }
+      },
+      {
+        "id": "bp-missing-force_majeure",
+        "ruleKey": "bp:missing:force_majeure",
+        "check": "boilerplate",
+        "category": "Missing clause",
+        "title": "No force majeure clause",
+        "detail": "A standard service / vendor agreement usually includes a force majeure clause.",
+        "severity": "medium",
+        "status": "issue",
+        "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
+        "suggestion": {
+          "text": "Neither Party shall be liable for any delay or failure to perform its obligations caused by events beyond its reasonable control, including natural disasters, epidemics, war, civil unrest or acts of government. The affected Party shall notify the other Party promptly, and the Parties shall agree in good faith on revised timelines. If the event continues for more than ninety (90) days, either Party may terminate this Agreement by written notice.",
+          "source": "Starter clause library (review with legal before use)"
+        }
+      },
+      {
+        "id": "bp-missing-assignment",
+        "ruleKey": "bp:missing:assignment",
+        "check": "boilerplate",
+        "category": "Missing clause",
+        "title": "No assignment & subcontracting clause",
+        "detail": "A standard service / vendor agreement usually includes an assignment & subcontracting clause.",
+        "severity": "medium",
+        "status": "issue",
+        "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
+        "suggestion": {
+          "text": "Neither Party may assign or transfer its rights or obligations under this Agreement without the prior written consent of the other Party.",
+          "source": "Starter clause library (review with legal before use)"
+        }
+      },
+      {
+        "id": "bp-missing-data_protection",
+        "ruleKey": "bp:missing:data_protection",
+        "check": "boilerplate",
+        "category": "Missing clause",
+        "title": "No data protection clause",
+        "detail": "A standard service / vendor agreement usually includes a data protection clause.",
+        "severity": "medium",
+        "status": "issue",
+        "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
+        "suggestion": {
+          "text": "Each Party shall process personal data received under this Agreement only for the purposes of this Agreement and in compliance with the Digital Personal Data Protection Act, 2023 and the rules made under it, including obtaining valid consent where required, implementing reasonable security safeguards, and notifying the other Party without undue delay of any personal data breach.",
+          "source": "Starter clause library (review with legal before use)"
+        }
+      },
+      {
+        "id": "bp-onesided-termination-at-will-or-without-notice",
+        "ruleKey": "bp:one-sided:termination-at-will-or-without-notice",
+        "check": "boilerplate",
+        "category": "One-sided term",
+        "status": "issue",
+        "severity": "medium",
+        "title": "Termination at will or without notice",
+        "detail": "One party can end the contract at any time or without notice. Check whether this right is mutual and whether spent or committed funds are protected.",
+        "quote": "Termination The Vendor may terminate this Agreement at any time without notice.",
+        "page": 2,
+        "recommendation": "Make termination for convenience mutual, require at least 30 days' written notice, and protect costs already incurred or committed."
+      },
+      {
+        "id": "biz-starter-1",
+        "ruleKey": "biz:starter-1",
+        "check": "business",
+        "category": "Business rule",
+        "title": "Payment within 45 days",
+        "severity": "medium",
+        "recommendation": "Negotiate payment or disbursement within 45 days of invoice or milestone.",
+        "status": "issue",
+        "detail": "60 days, above the 45-day limit. Example rule: payments and disbursements should not take longer than 45 days.",
+        "quote": "Invoices are payable within 60 days of receipt. 3.",
+        "page": 1
+      },
+      {
+        "id": "biz-starter-2",
+        "ruleKey": "biz:starter-2",
+        "check": "business",
+        "category": "Business rule",
+        "title": "No automatic renewal",
+        "severity": "medium",
+        "recommendation": "Replace automatic renewal with renewal by mutual written agreement.",
+        "status": "issue",
+        "detail": "Example rule: contracts should not renew without a fresh decision.",
+        "quote": "Term This Agreement starts on 1 June 2026 and shall automatically renew for further periods of one year unless either party gives notice.",
+        "page": 1
+      },
+      {
+        "id": "bp-missing-notices",
+        "ruleKey": "bp:missing:notices",
+        "check": "boilerplate",
+        "category": "Missing clause",
+        "title": "No notices clause",
+        "detail": "A standard service / vendor agreement usually includes a notices clause.",
+        "severity": "low",
+        "status": "issue",
+        "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
+        "suggestion": {
+          "text": "All notices under this Agreement shall be in writing and delivered by hand, registered post or email to the addresses set out above, and shall be deemed received on delivery, or for email, on the next working day after sending.",
+          "source": "Starter clause library (review with legal before use)"
+        }
+      },
+      {
+        "id": "bp-missing-entire_agreement",
+        "ruleKey": "bp:missing:entire_agreement",
+        "check": "boilerplate",
+        "category": "Missing clause",
+        "title": "No entire agreement clause",
+        "detail": "A standard service / vendor agreement usually includes an entire agreement clause.",
+        "severity": "low",
+        "status": "issue",
+        "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
+        "suggestion": {
+          "text": "This Agreement, together with its schedules, constitutes the entire agreement between the Parties regarding its subject matter and supersedes all prior discussions and understandings.",
+          "source": "Starter clause library (review with legal before use)"
+        }
+      },
+      {
+        "id": "bp-missing-amendment",
+        "ruleKey": "bp:missing:amendment",
+        "check": "boilerplate",
+        "category": "Missing clause",
+        "title": "No amendment clause",
+        "detail": "A standard service / vendor agreement usually includes an amendment clause.",
+        "severity": "low",
+        "status": "issue",
+        "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
+        "suggestion": {
+          "text": "No amendment to this Agreement shall be effective unless made in writing and signed by the authorised representatives of both Parties.",
+          "source": "Starter clause library (review with legal before use)"
+        }
+      },
+      {
+        "id": "legal-it-tds",
+        "ruleKey": "legal:it-tds",
+        "check": "legal",
+        "category": "Income tax",
+        "title": "TDS on fees",
+        "detail": "Fees are payable but TDS is not mentioned.",
+        "severity": "medium",
+        "status": "warning",
+        "reference": "Income-tax Act: tax deduction at source on professional and contract fees (1961 Act s.194J/194C; renumbered under the Income-tax Act, 2025)",
+        "recommendation": "State that fees are subject to TDS at the applicable rate and that TDS certificates will be issued."
+      },
+      {
+        "id": "legal-gst-services",
+        "ruleKey": "legal:gst-services",
+        "check": "legal",
+        "category": "GST",
+        "title": "GST on fees",
+        "detail": "The contract does not say how GST applies to the fees.",
+        "severity": "medium",
+        "status": "warning",
+        "reference": "CGST Act, 2017: whether fees include or exclude GST, and who issues the tax invoice",
+        "recommendation": "Say whether fees are inclusive or exclusive of GST and require a valid tax invoice with the supplier's GSTIN."
+      },
+      {
+        "id": "legal-execution-authority",
+        "ruleKey": "legal:execution-authority",
+        "check": "legal",
+        "category": "Stamp duty & execution",
+        "title": "Signing authority",
+        "detail": "There is no execution block or statement of signing authority.",
+        "severity": "medium",
+        "status": "warning",
+        "reference": "Indian Contract Act, 1872 and the entities' constitutions: signatories need authority (e.g. board resolution) to bind the organisation",
+        "recommendation": "Add an execution block with each signatory's name and designation, and a representation that they are duly authorised."
+      },
+      {
+        "id": "legal-it-pan",
+        "ruleKey": "legal:it-pan",
+        "check": "legal",
+        "category": "Income tax",
+        "title": "PAN details",
+        "detail": "Neither party's PAN appears in the contract.",
+        "severity": "low",
+        "status": "warning",
+        "reference": "Income-tax Act: PAN is needed for receipts, TDS credit and donor reporting",
+        "recommendation": "Include each party's PAN in the parties clause or a schedule."
+      },
+      {
+        "id": "legal-stamp-duty",
+        "ruleKey": "legal:stamp-duty",
+        "check": "legal",
+        "category": "Stamp duty & execution",
+        "title": "Stamp duty",
+        "detail": "Stamp duty is not mentioned.",
+        "severity": "low",
+        "status": "warning",
+        "reference": "Indian Stamp Act, 1899, s.35 and state stamp acts: an unstamped agreement is not admissible in evidence until duty and penalty are paid",
+        "recommendation": "Execute the agreement on stamp paper or e-stamp of the right value for the state of execution, and say which party bears the duty."
+      },
+      {
+        "id": "legal-ethics-anti-bribery",
+        "ruleKey": "legal:ethics-anti-bribery",
+        "check": "legal",
+        "category": "Anti-corruption & sanctions",
+        "title": "Anti-bribery commitment",
+        "detail": "There is no anti-bribery commitment.",
+        "severity": "low",
+        "status": "warning",
+        "reference": "Prevention of Corruption Act, 1988; foreign funders often also require compliance with the US FCPA or UK Bribery Act",
+        "recommendation": "Add a mutual anti-bribery and anti-corruption clause."
+      },
+      {
+        "id": "legal-law-governing",
+        "ruleKey": "legal:law-governing",
+        "check": "legal",
+        "category": "Governing law & disputes",
+        "title": "Governing law",
+        "detail": "The contract is governed by Indian law.",
+        "severity": "info",
+        "status": "pass",
+        "quote": "Governing law and jurisdiction This Agreement is governed by the laws of India and the courts of Bengaluru have exclusive jurisdiction.",
+        "page": 2,
+        "reference": "Choice of law: an Indian non-profit should contract under Indian law where possible, since FCRA, CSR and tax obligations are Indian"
+      },
+      {
+        "id": "legal-law-dispute-forum",
+        "ruleKey": "legal:law-dispute-forum",
+        "check": "legal",
+        "category": "Governing law & disputes",
+        "title": "Dispute forum",
+        "detail": "A dispute forum is set out.",
+        "severity": "info",
+        "status": "pass",
+        "quote": "Governing law and jurisdiction This Agreement is governed by the laws of India and the courts of Bengaluru have exclusive jurisdiction.",
+        "page": 2,
+        "reference": "Arbitration and Conciliation Act, 1996: the seat decides which courts supervise the arbitration"
+      },
+      {
+        "id": "biz-starter-3",
+        "ruleKey": "biz:starter-3",
+        "check": "business",
+        "category": "Business rule",
+        "title": "Large contracts need leadership sign-off",
+        "severity": "info",
+        "status": "pass",
+        "detail": "No amounts above ₹50 lakh."
+      }
+    ],
+    "clauses": [
+      {
+        "heading": "Preamble",
+        "clauseType": "parties",
+        "page": 1,
+        "quote": "SERVICES AGREEMENT This Services Agreement is made between The Nudge Institute (\"Client\") and Swiftline Events LLP (\"Vendor\").",
+        "similarity": null
+      },
+      {
+        "heading": "Services",
+        "clauseType": "payment",
+        "page": 1,
+        "quote": "1. Services The Vendor shall provide event management services for the Client's annual convening as described in Schedule 1. 2. Fees and payment The Client shall pay the Vendor a total fee of Rs.…",
+        "similarity": null
+      },
+      {
+        "heading": "Term",
+        "clauseType": "term",
+        "page": 1,
+        "quote": "3. Term This Agreement starts on 1 June 2026 and shall automatically renew for further periods of one year unless either party gives notice.",
+        "similarity": null
+      },
+      {
+        "heading": "Liability",
+        "clauseType": "liability",
+        "page": 1,
+        "quote": "4. Liability The Client shall be liable for all losses suffered by the Vendor howsoever arising. The Vendor's liability shall not exceed the fees paid.",
+        "similarity": null
+      },
+      {
+        "heading": "Indemnity",
+        "clauseType": "indemnity",
+        "page": 2,
+        "quote": "5. Indemnity The Client shall indemnify the Vendor against all claims of any kind.",
+        "similarity": null
+      },
+      {
+        "heading": "Termination",
+        "clauseType": "termination",
+        "page": 2,
+        "quote": "6. Termination The Vendor may terminate this Agreement at any time without notice.",
+        "similarity": null
+      },
+      {
+        "heading": "Confidentiality",
+        "clauseType": "confidentiality",
+        "page": 2,
+        "quote": "7. Confidentiality The Vendor shall keep the Client's information confidential.",
+        "similarity": null
+      },
+      {
+        "heading": "Governing law and jurisdiction",
+        "clauseType": "governing_law",
+        "page": 2,
+        "quote": "8. Governing law and jurisdiction This Agreement is governed by the laws of India and the courts of Bengaluru have exclusive jurisdiction. Schedule 1: event planning, venue booking, catering and…",
+        "similarity": null
+      }
+    ],
+    "comparedWith": [],
+    "coverage": {
+      "expected": 20,
+      "present": 9,
+      "basis": "baseline",
+      "basisCount": 0
+    },
+    "checksRun": {
+      "legalRules": 8,
+      "businessRules": 3,
+      "repositoryDocs": 0,
+      "libraryClauses": 0
+    },
+    "ai": {
+      "status": "off"
+    }
+  }
+}

@@ -15,7 +15,7 @@ This project is the contract review tool, not the^delta prize admin tool describ
 - Request and response bodies over 4.5 MB fail in functions, so uploads go browser → Blob directly (`src/lib/upload-client.ts` + `/api/upload`); ingest routes then receive only the blob pathname (`readContractUpload` in `src/lib/api.ts`). Keep this path for any new upload.
 - Files are streamed to the browser through `/api/files/[id]` (never buffered, never public URLs).
 - The filesystem is read-only on Vercel: anything written must go through `src/lib/storage.ts`.
-- Sign-in: `APP_PASSWORD` turns on the shared-password gate in `src/middleware.ts`; the session cookie is a hash of the password and `AUTH_SECRET`. Every new page and API route is protected automatically by the middleware matcher.
+- Sign-in: `APP_PASSWORD` turns sign-in on (`src/middleware.ts`). People have their own accounts (`User`, roles admin, legal, member); the team password works only until the first account exists. The session cookie is an HMAC-signed token naming the person, keyed by `AUTH_SECRET`. Every new page and API route is protected automatically by the middleware matcher, but the middleware only checks the signature: a route that needs an active account or a role must call `currentUser()` itself.
 - Postgres rejects NUL bytes in text; `extract.ts` strips them.
 - Scanned PDFs are OCR'd in the browser (`src/lib/ocr-client.ts`, tesseract.js, loaded on demand) and the per-page text travels with the upload as `ocrPages`; the server only uses it for pages with no text layer (`mergeOcr`) and sets `Document.textSource = "ocr"`. Render pages with pdf.js `intent: "print"`: the default display intent waits on animation frames and stalls in background tabs. Anything that re-ingests a stored file (e.g. `to-repository`) must pass the stored `pagesJson` as `ocrPages`, or scanned contracts lose their text.
 
@@ -35,8 +35,9 @@ Follows The/Nudge design system ("Proof System"): brown `#693d30` text on warm p
 
 - `src/lib/contracts/`: clause segmentation, clause and contract-type classification, ingestion. Contract type is driven by title phrases (`TITLE_PHRASES` in `classify.ts`) plus a CSR override; generic keywords are capped. Matching runs on whitespace-flattened text because PDF line breaks split phrases.
 - `src/lib/checks/`: `boilerplate.ts` (repository comparison, one-sided terms), `legal/rules.ts` (all legal rules with references), `business.ts` + `business-kinds.ts` (configurable rules), `keyterms.ts`, `model-clauses.ts` (starter wording used before the repository has examples).
-- `src/lib/contracts/entity-profiles.ts`: each entity's constitution (so far AIC NCore Developmental Impact Foundation, a Section 8 company, read from its incorporation certificate, MoA and AoA). Its checks are legal rules under "Entity constitution" in `src/lib/checks/legal/aic.ts`, applied only when the review's entity is `aic`. AIC wins entity detection when named in the first 4,000 characters.
-- `src/lib/review/`: result types, risk score, `run.ts` orchestration.
+- Entities (`src/lib/contracts/entities.ts`) are The/Nudge (`nudge`), AIC delta (`delta`) and the*spark (`spark`). the*delta is run by AIC NCore Developmental Impact Foundation, a Section 8 company: there is no separate AIC entity, and AIC's names and CIN detect `delta`. Its constitution (read from its incorporation certificate, MoA and AoA) is in `src/lib/contracts/entity-profiles.ts`; its checks are legal rules under "Entity constitution" in `src/lib/checks/legal/aic.ts`, applied to every `delta` contract. Their ids keep the `aic-` prefix (rule keys never change). Stored `aic` values from before were migrated to `delta` (migration 0010, `LEGACY_ENTITIES`).
+- `src/lib/review/`: result types and risk score (`types.ts`); `engine.ts` is the whole review as a pure function (`computeReview`, reads nothing from the database); `run.ts` only loads its inputs and saves the result. Keep that boundary.
+- `src/lib/portability/`: full export and import (`bundle.ts`, tables found from the Prisma schema at run time) and the code-defined knowledge catalogue (`knowledge.ts`). `docs/rebuild/` is the guide for rebuilding the tool elsewhere (e.g. an internal ERP).
 - `src/components/viewer/`: PDF and HTML viewers; `match.ts` finds a quote in rendered text for highlighting.
 - `src/components/review/ReviewWorkspace.tsx`: the right-hand review panel.
 
@@ -45,3 +46,12 @@ Follows The/Nudge design system ("Proof System"): brown `#693d30` text on warm p
 - Every finding should carry a `quote` copied from the contract where possible: the viewer uses it to scroll to and highlight the passage.
 - Legal rule references must be accurate. The Income-tax Act, 2025 replaced the 1961 Act from 1 April 2026; rules cite 1961 section numbers with that note rather than guessing new numbers.
 - Business rules are data (the `BusinessRule` table), not code. New rule kinds go in `business-kinds.ts` and `runBusinessCheck`.
+
+## Keeping the tool portable
+
+The tool must stay migratable to another system with nothing left behind. With every change:
+
+- New knowledge defined in code (types, rules, thresholds, prompts) goes into `knowledgeCatalogue()`; then `npm run knowledge` and commit `docs/rebuild/knowledge.json` (`npm run knowledge -- --check` fails when stale).
+- A change in review output: `npm run spec` shows the difference; if intended, `npm run spec -- --update` and commit `spec/expected`. A new rule gets a fixture in `spec/fixtures` (invented text only, never a real contract).
+- A new table needs no export code (found from the schema), but document it in `docs/rebuild/data-model.md`. New endpoints, screens or behaviour go in the matching `docs/rebuild/*.md`.
+- Browser-only state, external services and secrets are not in the export; say so in `docs/rebuild/export-format.md` if you add any.

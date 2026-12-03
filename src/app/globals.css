@@ -706,3 +706,7 @@ button.term__value:hover { text-decoration-color: var(--brown-700); }
 .entity-limits ul { margin: var(--space-2) 0 0; padding-left: 1.1em; font-size: var(--text-sm); line-height: 1.6; }
 .entity-limits li { margin-bottom: var(--space-2); }
 .entity-limits li .caption { white-space: nowrap; }
+
+/* full export, on the team page */
+.export-card { margin-top: var(--space-8); display: grid; gap: var(--space-3); justify-items: start; }
+.export-card .summary { max-width: 70ch; }

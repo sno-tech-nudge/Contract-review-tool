@@ -1,0 +1,483 @@
+{
+  "riskScore": 82,
+  "result": {
+    "contractType": "grant",
+    "entity": "nudge",
+    "facts": {
+      "values": {},
+      "source": {}
+    },
+    "detectedType": "grant",
+    "detectedConfidence": 0.98,
+    "detectedLearned": false,
+    "summary": "Grant agreement, worth USD 250,000. 16 issues found, 6 of them serious. Start with: payment into the FCRA account at SBI, New Delhi; no dispute resolution clause; no scope & deliverables clause.",
+    "summarySource": "rules",
+    "keyTerms": [
+      {
+        "label": "Value",
+        "value": "USD 250,000",
+        "quote": "Grant The Grantor shall give the Grantee a grant of USD 250,000 to run a livelihoods programme for women in rural Odisha.",
+        "page": 1
+      },
+      {
+        "label": "Payments",
+        "value": "In tranches"
+      },
+      {
+        "label": "Notice period",
+        "value": "sixty days",
+        "quote": "Termination Either party may end this Agreement with sixty days' written notice.",
+        "page": 2
+      },
+      {
+        "label": "Governing law",
+        "value": "England",
+        "quote": "Governing law This Agreement is governed by the laws of England and Wales.",
+        "page": 2
+      }
+    ],
+    "findings": [
+      {
+        "id": "legal-fcra-account",
+        "ruleKey": "legal:fcra-account",
+        "check": "legal",
+        "category": "FCRA",
+        "title": "Payment into the FCRA account at SBI, New Delhi",
+        "detail": "Foreign funds must be received only in the designated FCRA account at SBI, New Delhi Main Branch, and the contract does not say so.",
+        "severity": "critical",
+        "status": "issue",
+        "reference": "FCRA 2010, s.17 (as amended 2020): foreign contribution must first be received in the designated FCRA account at SBI, New Delhi Main Branch",
+        "recommendation": "Specify that all payments will be made only to the recipient's designated FCRA account at State Bank of India, New Delhi Main Branch, and include those bank details."
+      },
+      {
+        "id": "bp-missing-dispute_resolution",
+        "ruleKey": "bp:missing:dispute_resolution",
+        "check": "boilerplate",
+        "category": "Missing clause",
+        "title": "No dispute resolution clause",
+        "detail": "A standard grant agreement usually includes a dispute resolution clause.",
+        "severity": "high",
+        "status": "issue",
+        "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
+        "suggestion": {
+          "text": "The Parties shall first attempt to resolve any dispute arising out of or in connection with this Agreement amicably through good-faith discussions between their senior representatives within thirty (30) days. Failing such resolution, the dispute shall be referred to arbitration by a sole arbitrator appointed by mutual consent under the Arbitration and Conciliation Act, 1996. The seat and venue of arbitration shall be [city], India, and the proceedings shall be conducted in English.",
+          "source": "Starter clause library (review with legal before use)"
+        }
+      },
+      {
+        "id": "bp-missing-scope",
+        "ruleKey": "bp:missing:scope",
+        "check": "boilerplate",
+        "category": "Missing clause",
+        "title": "No scope & deliverables clause",
+        "detail": "A standard grant agreement usually includes a scope & deliverables clause.",
+        "severity": "high",
+        "status": "issue",
+        "recommendation": "Add the clause, or confirm with the counterparty why it has been left out."
+      },
+      {
+        "id": "bp-missing-confidentiality",
+        "ruleKey": "bp:missing:confidentiality",
+        "check": "boilerplate",
+        "category": "Missing clause",
+        "title": "No confidentiality clause",
+        "detail": "A standard grant agreement usually includes a confidentiality clause.",
+        "severity": "high",
+        "status": "issue",
+        "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
+        "suggestion": {
+          "text": "Each Party shall keep confidential all non-public information received from the other Party in connection with this Agreement and shall use it only for the purposes of this Agreement. This obligation does not apply to information that is or becomes public through no fault of the receiving Party, or that must be disclosed by law, regulation or order of a competent authority. These obligations shall survive for three (3) years after the expiry or termination of this Agreement.",
+          "source": "Starter clause library (review with legal before use)"
+        }
+      },
+      {
+        "id": "legal-fcra-registration",
+        "ruleKey": "legal:fcra-registration",
+        "check": "legal",
+        "category": "FCRA",
+        "title": "FCRA registration number",
+        "detail": "The contract shows signs of foreign funding but does not state the recipient's FCRA registration or prior permission.",
+        "severity": "high",
+        "status": "issue",
+        "reference": "FCRA 2010, s.11: foreign contribution may only be accepted with registration or prior permission",
+        "recommendation": "Record the recipient's FCRA registration number (or prior permission reference) and its validity in the parties or representations clause."
+      },
+      {
+        "id": "legal-law-governing",
+        "ruleKey": "legal:law-governing",
+        "check": "legal",
+        "category": "Governing law & disputes",
+        "title": "Governing law",
+        "detail": "The contract is governed by a foreign law, which makes enforcing or defending it in India harder and costlier.",
+        "severity": "high",
+        "status": "issue",
+        "quote": "Governing law This Agreement is governed by the laws of England and Wales.",
+        "page": 2,
+        "reference": "Choice of law: an Indian non-profit should contract under Indian law where possible, since FCRA, CSR and tax obligations are Indian",
+        "recommendation": "Make the contract governed by the laws of India."
+      },
+      {
+        "id": "bp-missing-ip",
+        "ruleKey": "bp:missing:ip",
+        "check": "boilerplate",
+        "category": "Missing clause",
+        "title": "No intellectual property clause",
+        "detail": "A standard grant agreement usually includes an intellectual property clause.",
+        "severity": "medium",
+        "status": "issue",
+        "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
+        "suggestion": {
+          "text": "Each Party retains ownership of its pre-existing intellectual property. Intellectual property created under this Agreement shall be owned by [Party], which grants the other Party a non-exclusive, royalty-free licence to use it for non-commercial, charitable purposes.",
+          "source": "Starter clause library (review with legal before use)"
+        }
+      },
+      {
+        "id": "bp-missing-anti_bribery",
+        "ruleKey": "bp:missing:anti_bribery",
+        "check": "boilerplate",
+        "category": "Missing clause",
+        "title": "No anti-bribery & ethics clause",
+        "detail": "A standard grant agreement usually includes an anti-bribery & ethics clause.",
+        "severity": "medium",
+        "status": "issue",
+        "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
+        "suggestion": {
+          "text": "Each Party shall comply with all applicable anti-bribery and anti-corruption laws, including the Prevention of Corruption Act, 1988, and shall not offer, give or accept any bribe or improper payment in connection with this Agreement.",
+          "source": "Starter clause library (review with legal before use)"
+        }
+      },
+      {
+        "id": "bp-missing-compliance",
+        "ruleKey": "bp:missing:compliance",
+        "check": "boilerplate",
+        "category": "Missing clause",
+        "title": "No compliance with laws clause",
+        "detail": "A standard grant agreement usually includes a compliance with laws clause.",
+        "severity": "medium",
+        "status": "issue",
+        "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
+        "suggestion": {
+          "text": "Each Party shall comply with all laws applicable to it in performing this Agreement, including, where applicable, the Foreign Contribution (Regulation) Act, 2010, the Companies Act, 2013 and the Income-tax Act.",
+          "source": "Starter clause library (review with legal before use)"
+        }
+      },
+      {
+        "id": "bp-missing-force_majeure",
+        "ruleKey": "bp:missing:force_majeure",
+        "check": "boilerplate",
+        "category": "Missing clause",
+        "title": "No force majeure clause",
+        "detail": "A standard grant agreement usually includes a force majeure clause.",
+        "severity": "medium",
+        "status": "issue",
+        "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
+        "suggestion": {
+          "text": "Neither Party shall be liable for any delay or failure to perform its obligations caused by events beyond its reasonable control, including natural disasters, epidemics, war, civil unrest or acts of government. The affected Party shall notify the other Party promptly, and the Parties shall agree in good faith on revised timelines. If the event continues for more than ninety (90) days, either Party may terminate this Agreement by written notice.",
+          "source": "Starter clause library (review with legal before use)"
+        }
+      },
+      {
+        "id": "bp-missing-assignment",
+        "ruleKey": "bp:missing:assignment",
+        "check": "boilerplate",
+        "category": "Missing clause",
+        "title": "No assignment & subcontracting clause",
+        "detail": "A standard grant agreement usually includes an assignment & subcontracting clause.",
+        "severity": "medium",
+        "status": "issue",
+        "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
+        "suggestion": {
+          "text": "Neither Party may assign or transfer its rights or obligations under this Agreement without the prior written consent of the other Party.",
+          "source": "Starter clause library (review with legal before use)"
+        }
+      },
+      {
+        "id": "bp-missing-warranties",
+        "ruleKey": "bp:missing:warranties",
+        "check": "boilerplate",
+        "category": "Missing clause",
+        "title": "No representations & warranties clause",
+        "detail": "A standard grant agreement usually includes a representations & warranties clause.",
+        "severity": "medium",
+        "status": "issue",
+        "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
+        "suggestion": {
+          "text": "Each Party represents that it is duly registered and validly existing under the laws of India, has full power and authority to enter into this Agreement, and that the person signing on its behalf is duly authorised to do so.",
+          "source": "Starter clause library (review with legal before use)"
+        }
+      },
+      {
+        "id": "bp-missing-notices",
+        "ruleKey": "bp:missing:notices",
+        "check": "boilerplate",
+        "category": "Missing clause",
+        "title": "No notices clause",
+        "detail": "A standard grant agreement usually includes a notices clause.",
+        "severity": "low",
+        "status": "issue",
+        "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
+        "suggestion": {
+          "text": "All notices under this Agreement shall be in writing and delivered by hand, registered post or email to the addresses set out above, and shall be deemed received on delivery, or for email, on the next working day after sending.",
+          "source": "Starter clause library (review with legal before use)"
+        }
+      },
+      {
+        "id": "bp-missing-entire_agreement",
+        "ruleKey": "bp:missing:entire_agreement",
+        "check": "boilerplate",
+        "category": "Missing clause",
+        "title": "No entire agreement clause",
+        "detail": "A standard grant agreement usually includes an entire agreement clause.",
+        "severity": "low",
+        "status": "issue",
+        "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
+        "suggestion": {
+          "text": "This Agreement, together with its schedules, constitutes the entire agreement between the Parties regarding its subject matter and supersedes all prior discussions and understandings.",
+          "source": "Starter clause library (review with legal before use)"
+        }
+      },
+      {
+        "id": "bp-missing-amendment",
+        "ruleKey": "bp:missing:amendment",
+        "check": "boilerplate",
+        "category": "Missing clause",
+        "title": "No amendment clause",
+        "detail": "A standard grant agreement usually includes an amendment clause.",
+        "severity": "low",
+        "status": "issue",
+        "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
+        "suggestion": {
+          "text": "No amendment to this Agreement shall be effective unless made in writing and signed by the authorised representatives of both Parties.",
+          "source": "Starter clause library (review with legal before use)"
+        }
+      },
+      {
+        "id": "bp-missing-branding",
+        "ruleKey": "bp:missing:branding",
+        "check": "boilerplate",
+        "category": "Missing clause",
+        "title": "No branding & publicity clause",
+        "detail": "A standard grant agreement usually includes a branding & publicity clause.",
+        "severity": "low",
+        "status": "issue",
+        "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
+        "suggestion": {
+          "text": "Neither Party shall use the name, logo or trademarks of the other Party in any publicity, communication or material without the other Party's prior written consent.",
+          "source": "Starter clause library (review with legal before use)"
+        }
+      },
+      {
+        "id": "legal-fcra-admin-cap",
+        "ruleKey": "legal:fcra-admin-cap",
+        "check": "legal",
+        "category": "FCRA",
+        "title": "Administrative costs within 20%",
+        "detail": "No administrative or overhead percentage is stated. Confirm the budget keeps these costs within 20%.",
+        "severity": "high",
+        "status": "warning",
+        "reference": "FCRA 2010, s.8(1)(b): administrative expenses from foreign contribution are capped at 20% of the contribution received in the year",
+        "recommendation": "Keep administrative and overhead costs funded by this grant at or below 20%, and say so in the budget clause."
+      },
+      {
+        "id": "legal-execution-authority",
+        "ruleKey": "legal:execution-authority",
+        "check": "legal",
+        "category": "Stamp duty & execution",
+        "title": "Signing authority",
+        "detail": "There is no execution block or statement of signing authority.",
+        "severity": "medium",
+        "status": "warning",
+        "reference": "Indian Contract Act, 1872 and the entities' constitutions: signatories need authority (e.g. board resolution) to bind the organisation",
+        "recommendation": "Add an execution block with each signatory's name and designation, and a representation that they are duly authorised."
+      },
+      {
+        "id": "legal-law-dispute-forum",
+        "ruleKey": "legal:law-dispute-forum",
+        "check": "legal",
+        "category": "Governing law & disputes",
+        "title": "Dispute forum",
+        "detail": "The contract does not say how or where disputes will be resolved.",
+        "severity": "medium",
+        "status": "warning",
+        "reference": "Arbitration and Conciliation Act, 1996: the seat decides which courts supervise the arbitration",
+        "recommendation": "Provide for amicable resolution first, then arbitration seated in an Indian city (or the courts of that city)."
+      },
+      {
+        "id": "legal-it-pan",
+        "ruleKey": "legal:it-pan",
+        "check": "legal",
+        "category": "Income tax",
+        "title": "PAN details",
+        "detail": "Neither party's PAN appears in the contract.",
+        "severity": "low",
+        "status": "warning",
+        "reference": "Income-tax Act: PAN is needed for receipts, TDS credit and donor reporting",
+        "recommendation": "Include each party's PAN in the parties clause or a schedule."
+      },
+      {
+        "id": "legal-it-registration",
+        "ruleKey": "legal:it-registration",
+        "check": "legal",
+        "category": "Income tax",
+        "title": "Tax-exempt status and donor receipts",
+        "detail": "The recipient's tax-exempt registration and receipt process are not mentioned.",
+        "severity": "low",
+        "status": "warning",
+        "reference": "Income-tax Act (1961 Act s.12A/12AB and s.80G, Form 10BE; carried into the Income-tax Act, 2025 from 1 April 2026)",
+        "recommendation": "State the recipient's 12A/12AB and 80G registration numbers and when the donation receipt (Form 10BE or its successor) will be issued."
+      },
+      {
+        "id": "legal-stamp-duty",
+        "ruleKey": "legal:stamp-duty",
+        "check": "legal",
+        "category": "Stamp duty & execution",
+        "title": "Stamp duty",
+        "detail": "Stamp duty is not mentioned.",
+        "severity": "low",
+        "status": "warning",
+        "reference": "Indian Stamp Act, 1899, s.35 and state stamp acts: an unstamped agreement is not admissible in evidence until duty and penalty are paid",
+        "recommendation": "Execute the agreement on stamp paper or e-stamp of the right value for the state of execution, and say which party bears the duty."
+      },
+      {
+        "id": "legal-ethics-anti-bribery",
+        "ruleKey": "legal:ethics-anti-bribery",
+        "check": "legal",
+        "category": "Anti-corruption & sanctions",
+        "title": "Anti-bribery commitment",
+        "detail": "There is no anti-bribery commitment.",
+        "severity": "low",
+        "status": "warning",
+        "reference": "Prevention of Corruption Act, 1988; foreign funders often also require compliance with the US FCPA or UK Bribery Act",
+        "recommendation": "Add a mutual anti-bribery and anti-corruption clause."
+      },
+      {
+        "id": "legal-fcra-no-transfer",
+        "ruleKey": "legal:fcra-no-transfer",
+        "check": "legal",
+        "category": "FCRA",
+        "title": "Onward transfer of foreign funds",
+        "detail": "No onward transfer of funds is contemplated.",
+        "severity": "info",
+        "status": "pass",
+        "reference": "FCRA 2010, s.7 (as amended 2020): foreign contribution cannot be transferred to any other person or organisation"
+      },
+      {
+        "id": "legal-fcra-utilisation",
+        "ruleKey": "legal:fcra-utilisation",
+        "check": "legal",
+        "category": "FCRA",
+        "title": "Use of funds limited to the purpose",
+        "detail": "Funds are restricted to the stated purpose.",
+        "severity": "info",
+        "status": "pass",
+        "quote": "Use of funds The Grantee shall use the grant only for the purposes in the approved budget and shall return any unspent amount at the end of the grant period.",
+        "page": 1,
+        "reference": "FCRA 2010, s.8(1)(a): foreign contribution must be used only for the purpose for which it was received"
+      },
+      {
+        "id": "biz-starter-1",
+        "ruleKey": "biz:starter-1",
+        "check": "business",
+        "category": "Business rule",
+        "title": "Payment within 45 days",
+        "severity": "info",
+        "status": "pass",
+        "detail": "No timelines above 45 days."
+      },
+      {
+        "id": "biz-starter-2",
+        "ruleKey": "biz:starter-2",
+        "check": "business",
+        "category": "Business rule",
+        "title": "No automatic renewal",
+        "severity": "info",
+        "status": "pass",
+        "detail": "None of the restricted wording appears."
+      },
+      {
+        "id": "biz-starter-3",
+        "ruleKey": "biz:starter-3",
+        "check": "business",
+        "category": "Business rule",
+        "title": "Large contracts need leadership sign-off",
+        "severity": "info",
+        "status": "pass",
+        "detail": "No amounts above ₹50 lakh."
+      }
+    ],
+    "clauses": [
+      {
+        "heading": "Preamble",
+        "clauseType": "parties",
+        "page": 1,
+        "quote": "GRANT AGREEMENT This Grant Agreement is made between the Harbourlight Foundation, a charitable foundation registered in the United Kingdom (\"Grantor\"), and The Nudge Institute, a company registered…",
+        "similarity": null
+      },
+      {
+        "heading": "Grant",
+        "clauseType": "other",
+        "page": 1,
+        "quote": "1. Grant The Grantor shall give the Grantee a grant of USD 250,000 to run a livelihoods programme for women in rural Odisha.",
+        "similarity": null
+      },
+      {
+        "heading": "Disbursement",
+        "clauseType": "payment",
+        "page": 1,
+        "quote": "2. Disbursement The grant shall be paid in two tranches into the Grantee's bank account. Each tranche shall be released within 30 days of the Grantor approving the progress report.",
+        "similarity": null
+      },
+      {
+        "heading": "Use of funds",
+        "clauseType": "fund_use",
+        "page": 1,
+        "quote": "3. Use of funds The Grantee shall use the grant only for the purposes in the approved budget and shall return any unspent amount at the end of the grant period.",
+        "similarity": null
+      },
+      {
+        "heading": "Reporting",
+        "clauseType": "reporting",
+        "page": 1,
+        "quote": "4. Reporting The Grantee shall send a narrative and financial report every six months.",
+        "similarity": null
+      },
+      {
+        "heading": "Audit",
+        "clauseType": "audit",
+        "page": 2,
+        "quote": "5. Audit The Grantor may audit the Grantee's books relating to the grant on reasonable notice.",
+        "similarity": null
+      },
+      {
+        "heading": "Termination",
+        "clauseType": "termination",
+        "page": 2,
+        "quote": "6. Termination Either party may end this Agreement with sixty days' written notice. On termination the Grantee shall return any unspent funds.",
+        "similarity": null
+      },
+      {
+        "heading": "Indemnity",
+        "clauseType": "indemnity",
+        "page": 2,
+        "quote": "7. Indemnity The Grantee shall indemnify the Grantor against any loss arising from the Grantee's breach of this Agreement. 8. Governing law This Agreement is governed by the laws of England and…",
+        "similarity": null
+      }
+    ],
+    "comparedWith": [],
+    "coverage": {
+      "expected": 24,
+      "present": 11,
+      "basis": "baseline",
+      "basisCount": 0
+    },
+    "checksRun": {
+      "legalRules": 12,
+      "businessRules": 3,
+      "repositoryDocs": 0,
+      "libraryClauses": 0
+    },
+    "ai": {
+      "status": "off"
+    }
+  }
+}

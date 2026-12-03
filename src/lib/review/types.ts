@@ -78,14 +78,14 @@ export const SEVERITY_LABEL: Record<Severity, string> = {
 
 // Issues count fully, warnings half. The total is eased onto 0-100 so a few
 // serious problems already read as high risk without everything saturating.
-const WEIGHT: Record<Severity, number> = { critical: 25, high: 12, medium: 5, low: 2, info: 0 };
+export const RISK_WEIGHT: Record<Severity, number> = { critical: 25, high: 12, medium: 5, low: 2, info: 0 };
 
 export function riskScore(findings: Finding[]): number {
   let points = 0;
   for (const f of findings) {
     if (isMuted(f)) continue;
-    if (f.status === "issue") points += WEIGHT[f.severity];
-    else if (f.status === "warning") points += WEIGHT[f.severity] / 2;
+    if (f.status === "issue") points += RISK_WEIGHT[f.severity];
+    else if (f.status === "warning") points += RISK_WEIGHT[f.severity] / 2;
   }
   return Math.round(100 * (1 - Math.exp(-points / 80)));
 }

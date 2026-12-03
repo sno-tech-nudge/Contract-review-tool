@@ -1,0 +1,10 @@
+{
+  "title": "Mutual non-disclosure agreement",
+  "description": "Invented. A short mutual NDA for the delta prize, with the type and entity given rather than detected. It is signed in The Nudge Institute's name, so the AIC delta constitution checks warn that AIC NCore is not named as the party.",
+  "contractType": "nda",
+  "entity": "delta",
+  "counterparty": "Northwind Analytics Private Limited",
+  "pages": [
+    "MUTUAL NON-DISCLOSURE AGREEMENT\n\nThis Agreement is made between The Nudge Institute, acting for the delta prize, and Northwind Analytics Private Limited.\n\n1. Confidential information\nConfidential information means any information shared by one party with the other in connection with the delta prize, whether written or oral.\n\n2. Obligations\nEach party shall use the other's confidential information only to evaluate a possible collaboration and shall not disclose it to anyone except its employees who need to know.\n\n3. Exclusions\nThese obligations do not apply to information that is public, already known to the receiving party, or required to be disclosed by law.\n\n4. Term\nThe obligations last for three years from the date of disclosure.\n\n5. Return of information\nOn request, each party shall return or destroy the other's confidential information.\n\n6. Governing law\nThis Agreement is governed by the laws of India.\n\nSigned for The Nudge Institute\nSigned for Northwind Analytics Private Limited"
+  ]
+}

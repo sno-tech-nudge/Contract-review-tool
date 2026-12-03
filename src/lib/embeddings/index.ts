@@ -13,7 +13,7 @@ export type Vector = Float32Array<ArrayBufferLike>;
 
 // Searches are phrased differently from the passages they look for; BGE
 // expects this prefix on the search side only.
-const QUERY_PREFIX = "Represent this sentence for searching relevant passages: ";
+export const QUERY_PREFIX = "Represent this sentence for searching relevant passages: ";
 
 type Extractor = (texts: string[], options: { pooling: "cls"; normalize: boolean }) => Promise<{ data: Float32Array; dims: number[] }>;
 let extractor: Promise<Extractor> | null = null;

@@ -1,0 +1,958 @@
+# Review engine: rebuild specification
+
+This document describes, in pipeline order, everything the contract review engine computes, precisely enough to reimplement it in another system and get the same findings, scores and wording. It describes the code as it stands; where the code does something odd, that is described too (and collected in [section 20](#20-quirks-a-rebuild-must-copy-or-consciously-fix)) so that a rebuild can either copy it or change it on purpose.
+
+Built-in lists and numbers (contract types, clause types and their keyword signals, baseline clause lists, entity signals and profiles, legal rule metadata, model clauses, thresholds, risk weights) are exported to [`knowledge.json`](knowledge.json), generated from `src/lib/portability/knowledge.ts` by `npm run knowledge` (`npm run knowledge -- --check` fails if the committed copy is stale). This document refers to it as `K` (for example `K.clauseTypes`) and explains how each value is used rather than repeating the lists. Rule logic (which regexes, in which order) is only here.
+
+## Contents
+
+1. [Conventions](#1-conventions)
+2. [Pipeline overview](#2-pipeline-overview)
+3. [Text extraction](#3-text-extraction)
+4. [DocText: flat text, sentences, find](#4-doctext-flat-text-sentences-find)
+5. [Contract type detection](#5-contract-type-detection)
+6. [Entity detection and profiles](#6-entity-detection-and-profiles)
+7. [Clause segmentation](#7-clause-segmentation)
+8. [Clause typing](#8-clause-typing)
+9. [Word matching: TF-IDF](#9-word-matching-tf-idf)
+10. [Learned types and the meaning layer](#10-learned-types-and-the-meaning-layer)
+11. [Boilerplate check](#11-boilerplate-check)
+12. [Custom clauses](#12-custom-clauses)
+13. [Legal checks](#13-legal-checks)
+14. [Key terms, amounts and contract facts](#14-key-terms-amounts-and-contract-facts)
+15. [Business rules](#15-business-rules)
+16. [Calibration from feedback](#16-calibration-from-feedback)
+17. [Assembling the result](#17-assembling-the-result)
+18. [Clause library import and interpretation](#18-clause-library-import-and-interpretation)
+19. [Finding catalogue](#19-finding-catalogue)
+20. [Quirks a rebuild must copy or consciously fix](#20-quirks-a-rebuild-must-copy-or-consciously-fix)
+21. [Checking a rebuild against this engine](#21-checking-a-rebuild-against-this-engine)
+
+---
+
+## 1. Conventions
+
+- **Regexes are JavaScript (ECMAScript 2018+).** They rely on: variable-length lookbehind (`(?<!non[\s-]*)`), lookahead, lazy quantifiers, `\b` meaning an ASCII word boundary (`\w` = `[A-Za-z0-9_]`), and the `i` flag folding ASCII case. A rebuild in .NET can use them almost verbatim (use `RegexOptions.ECMAScript` only where it does not break lookbehind; otherwise check `\w`/`\b` stay ASCII). Python `re` cannot do variable-length lookbehind: use the `regex` package. Java needs bounded lookbehind rewrites.
+- **Flags matter.** Most patterns are case-insensitive (`/i`). A few are deliberately case-sensitive; this is called out each time. Note the helper semantics in section 4: `find` keeps the pattern's own flags, `findAll` always uses `gi`, `has` always uses `i`.
+- **"Lower-cased" means `String.prototype.toLowerCase()`; "collapsed" means every run of whitespace (`\s+`) replaced by one space.**
+- **Rounding**: `Math.round(x * 100) / 100` is "rounded to 2 decimals"; percentages shown to people are `Math.round(x * 100)`.
+- **Sorting is stable** (JavaScript `Array.prototype.sort` is stable). Where two items tie, the earlier one in input order wins. "Best" searches use strict `>`, so the first maximum wins.
+- `lowerLabel(label)` lower-cases every word that is one capital followed by lower-case letters, keeping acronyms: "Grant agreement" → "grant agreement", "CSR agreement" stays, "MoU" stays, "Partnership / collaboration" → "partnership / collaboration". Used whenever a label sits mid-sentence. Plurals are formed by appending `s` to the lowered label (so "MoUs", "service / vendor agreements"), except where `pluralTypeName` is used (section 18).
+
+## 2. Pipeline overview
+
+Entry point: `computeReview(input: ReviewInputs): Promise<ReviewResult>` in `src/lib/review/engine.ts`. It does no database reads itself except the embedding cache (section 10). `runReview` in `src/lib/review/run.ts` loads the inputs and stores the result.
+
+### 2.1 Inputs (`ReviewInputs`) and how `run.ts` fills them
+
+| Input | Source in `runReview` |
+| --- | --- |
+| `pages: string[]` | `Document.pagesJson` (one string per page, stored at ingest, section 3) |
+| `contractType` | `opts.contractType` if it is a valid key; else `Document.contractType` if non-empty; else `detected.type` |
+| `detected` | `guessContractType(pages.join("\n\n"), models)` (section 5) |
+| `entity` | `normaliseEntity(Document.entity)`: `nudge`, `delta`, `spark` or empty, set at ingest; a legacy `aic` becomes `delta` (section 6) |
+| `factsJson`, `counterparty` | `Document.factsJson`, `Document.counterparty` (reviewer-entered) |
+| `repository` | every `Document` with `kind = "REPOSITORY"`: `id, title, contractType, entity, isTemplate, text, clauses[{heading, text, clauseType}]`. No `orderBy` (see section 20) |
+| `library` | `LibraryClause` rows ordered by `position` ascending |
+| `customClauses` | `CustomClause` rows ordered by `category`, then `name` |
+| `businessRules` | `BusinessRule` rows ordered by `createdAt` ascending (starter rules are seeded once first, section 15) |
+| `disabledLegalRules` | ids of `LegalRuleSetting` rows with `enabled = false` |
+| `calibration` | section 16 |
+| `models` | TF-IDF nearest-neighbour models from `TrainingExample` rows (section 10) |
+| `clauseExamples` | every `TrainingExample` with `kind = "clause_type"`, `fromPerson = !sourceId.startsWith("library:")` |
+| `useMeaning` | always `true` in `run.ts` |
+| `previous` | the review's earlier result if the review exists and is `COMPLETE` |
+| `ai` | `{status: "pending", model}` if an Anthropic key is configured, else `{status: "off"}` |
+
+If `opts.contractType` was given and accepted, `run.ts` also records it as a training example (`learnContractType`), before computing. If the chosen type differs from the stored one, the document's type is updated.
+
+### 2.2 Steps
+
+`REVIEW_STAGES` (`K.reviewStages`) are progress labels only. The computation is:
+
+1. `doc = new DocText(pages)` (section 4).
+2. `segments = segment(doc)` (section 7).
+3. If `useMeaning`: `semantic = embedReview(...)` (section 10). If it returned vectors, `segments = applyLearnedTypes(segments, semantic.segments, clauseExamples)`; otherwise (model unavailable) `segments = segment(doc, learnedClauseType)` i.e. re-segment with the word-matching override.
+4. `boilerplate = runBoilerplateCheck(...)` (section 11).
+5. Custom clauses (section 12): `custom = runCustomClauseCheck(...)`; its findings are appended to the boilerplate findings; coverage becomes `expected += custom.expected`, `present += min(custom.present, custom.expected)`.
+6. `legal = runLegalCheck(doc, contractType, disabledLegalRules, entity)` (section 13).
+7. `keyTerms = extractKeyTerms(doc)`; `facts = contractFacts(doc, keyTerms, factsJson, counterparty)` (section 14).
+8. `business = runBusinessCheck(doc, segments, contractType, businessRules, {entity, facts})` (section 15).
+9. `findings = sortFindings(applyCalibration([...boilerplate, ...legal, ...business], contractType, calibration))` (sections 16, 17).
+10. Keep earlier AI findings and summary; build the result (section 17). `run.ts` then stores `riskScore(result.findings)`.
+
+### 2.3 Output (`ReviewResult`, `src/lib/review/types.ts`)
+
+`contractType`, `entity`, `facts {values, source}`, `detectedType`, `detectedConfidence`, `detectedLearned`, `summary`, `summarySource ("rules" | "ai")`, `keyTerms[]`, `findings[]`, `clauses[]` (one `ClauseMatch` per segment), `comparedWith[]` (top 5 repository documents), `coverage {expected, present, basis, basisCount}`, `checksRun {legalRules, businessRules, repositoryDocs, libraryClauses}`, `ai {status, model?, error?}`.
+
+A `Finding` has `id`, `check` (`boilerplate | legal | business | ai`), `category`, `title`, `detail`, `severity` (`critical | high | medium | low | info`), `status` (`issue | warning | pass`), optional `quote`, `page`, `recommendation`, `reference`, `suggestion {text, source, documentId?}`, `ruleKey`, and `learning {effect, reason, originalSeverity}` when calibration changed it.
+
+---
+
+## 3. Text extraction
+
+`src/lib/extract.ts`, called from `ingest` in `src/lib/contracts/ingest.ts`. Accepted extensions (`ACCEPTED_TYPES`, chosen by the file name's last extension, lower-cased): `.pdf`, `.docx`, `.txt`. Anything else is rejected.
+
+### 3.1 Raw text per type
+
+- **PDF** (`extractPdf`, via `unpdf`'s pdf.js `getDocumentProxy` then `page.getTextContent()` for each page). `pageItemsToText` rebuilds lines from the text items in their given order:
+  - skip items whose `str` is not a string;
+  - `y = item.transform[5]` (baseline); if there was a previous `y`, this item has a `y`, `|y - lastY| > 2`, and the output does not already end in `\n`, append `\n` first;
+  - append `item.str`; if `item.hasEOL`, append `\n`; remember `y` as `lastY` (only when the item has one).
+  - Then: `[ \t]+` → one space; ` *\n *` → `\n`; `\n{3,}` → `\n\n`; trim.
+  - `pageCount = numPages`; one string per page.
+- **Word .docx**: `mammoth.extractRawText`, `\n{3,}` → `\n\n`, trimmed; returned as **one page** (`pageCount = 1`).
+- **Text**: the buffer decoded as UTF-8, trimmed, one page.
+
+### 3.2 Cleaning (`cleanPage(page, fromOcr)`)
+
+Applied to every extracted page with `fromOcr = false`, and to OCR text with `fromOcr = true`:
+
+1. Remove NUL characters (`\u0000`): Postgres rejects them.
+2. Split into lines; drop any line matching the e-stamp fine print
+   `/authenticity of this stamp|onus of checking the legitimacy|in case of any discrepancy please inform|^\s*statutory alert/i`.
+3. If `fromOcr`, also drop lines that do not `looksLikeText`:
+   - an empty (after trim) line is kept (paragraph break);
+   - a bare clause number `/^\(?[0-9ivxIVX]{1,4}[.)]?$/` is kept;
+   - otherwise keep only if `words >= 1` and `letters / length >= 0.5` and (`words >= 2` or `length <= 40`), where `letters` = count of `[A-Za-z]`, `words` = count of `[A-Za-z]{3,}`, `length` = trimmed length.
+4. Re-join with `\n`, `\n{3,}` → `\n\n`, trim.
+
+### 3.3 OCR merge (`mergeOcr(pages, ocrPages)`)
+
+Scanned PDFs are OCR'd in the browser (`src/lib/ocr-client.ts`: pdf.js renders each page whose text items hold fewer than 30 non-space characters at 1700 px wide with `intent: "print"`, tesseract.js `eng` recognises it; the array has `null` for pages with a text layer). The server merges:
+
+- If `ocrPages` is not an array, or its length differs from `pages.length`, nothing is merged (`usedOcr = false`).
+- If the total length of the string entries exceeds `MAX_OCR_CHARS = 2_000_000`, nothing is merged.
+- For each page: if the OCR entry is not a string, or the extracted page has `>= SCANNED_PAGE_CHARS (30)` non-whitespace characters, keep the extracted page. Otherwise `cleaned = cleanPage(ocr, true)`; if empty keep the extracted page, else use `cleaned` and set `usedOcr = true`.
+- `Document.textSource = usedOcr ? "ocr" : "pdf"` (also `"pdf"` for .docx and .txt).
+
+Anything that re-ingests a stored file (filing a review into the repository) passes the stored `pagesJson` as `ocrPages`, so scanned pages keep their text.
+
+### 3.4 Ingest checks and stored values
+
+After merging, `doc = new DocText(pages)`; if `doc.full` has fewer than 50 non-whitespace characters the upload is rejected. The document stores `text = doc.full`, `pagesJson = JSON(pages)`, `pageCount` (from extraction), the detected or given contract type and entity, and its clauses from segmentation (heading cut to 200 characters, `clauseType = segment.type`, page, position). At ingest the segmentation uses **both** learned-type mechanisms: `segment(doc, learnedClauseType)` and then, if embeddings load, `applyLearnedTypes` (section 10). Stored clause types can later be corrected by people; the boilerplate check trusts the stored type first.
+
+---
+
+## 4. DocText: flat text, sentences, find
+
+`src/lib/text/locate.ts`, class `DocText`. Every check works on one of these.
+
+- `pages`: as given. Page `i` (0-based) starts at offset `starts[i] = sum over earlier pages of (length + 2)`.
+- `full = pages.join("\n\n")`.
+- `flat = full.replace(/([^\n])\n(?!\n)/g, "$1 ")`: every single line break (one not followed by another `\n` and not preceded by one) becomes a space. Same length as `full`, so offsets line up. Double breaks (paragraphs and page joins) stay.
+- `lower = flat.toLowerCase()`.
+- `pageAt(offset)`: the last page whose start is `<= offset`, 1-based (1 for offsets before the first start).
+
+### 4.1 Sentence boundaries (`isBoundary(i)`, on `flat`)
+
+Position `i` is a boundary when:
+- `flat[i]` is `;`, or
+- `flat[i]` is `\n` and `flat[i+1]` is `\n`, or
+- `flat[i]` is `.` and the next character is whitespace (or the end of text, treated as a space), and the five characters before `i` (`flat.slice(max(0, i-5), i)`) do **not** match `ABBREVIATIONS`:
+  `/(?:\b(?:rs|no|nos|co|ltd|pvt|inc|viz|sr|mr|ms|mrs|dr|st|cl|sec|art|vs|etc|e\.g|i\.e))$/i`.
+
+A full stop not followed by whitespace ("3.1", "Rs.500") is never a boundary.
+
+### 4.2 `sentenceAt(index, max = 280): {quote, page}`
+
+1. `start = index`; while `start > 0`, `!isBoundary(start - 1)` and `index - start < max * 0.6` (168): `start--`.
+2. `end = index`; while `end < flat.length`, `!isBoundary(end)` and `end - start < max`: `end++`.
+3. If `end - start < 50` and `end < flat.length - 1` (a match on a bare heading): `end++`; skip whitespace; then extend again while not a boundary and `end - start < max`.
+4. `quote = flat.slice(start, min(end + 1, flat.length))`, collapsed, leading `[\s,;:)\]]+` removed, trimmed. The boundary character itself (`.` or `;`) is included.
+5. `page = pageAt(index)` (the page of the match, not of the sentence start).
+
+### 4.3 Searching
+
+- `find(pattern)`: `new RegExp(pattern.source, pattern.flags without "g")`, executed once on `flat`. Returns `{...sentenceAt(match.index), match}` or `null`. **Keeps the pattern's own flags**, so a pattern without `i` is case-sensitive.
+- `findAll(pattern, limit = 20)`: `new RegExp(pattern.source, "gi")` on `flat`, collecting up to `limit` matches, each with `sentenceAt`; on an empty match advance `lastIndex` by one. **Always case-insensitive**, whatever the pattern's flags.
+- `has(pattern)`: `new RegExp(pattern.source, "i").test(flat)`. Always case-insensitive.
+- `unwrapLines(text)`: `([^\n])\n(?!\n)` → `"$1 "`, `[ \t]{2,}` → one space, trim. Used for suggestion text from repository clauses.
+- `excerpt(text, max = 280)`: collapse and trim; if longer than `max`, cut to `max`, drop the trailing partial word (`/\s\S*$/`), append `…`.
+
+Quotes in findings are what the viewer searches for to highlight; reproduce them exactly.
+
+---
+
+## 5. Contract type detection
+
+### 5.1 The phrase counter (`count(text, phrase, cap)`, `src/lib/contracts/classify.ts`)
+
+Used for contract types and clause types. For a phrase:
+- prefix `\b` if the phrase starts with a word character, else nothing;
+- suffix, if the phrase ends with a word character: when the phrase's **last word** has 5 or more characters, `(?:\w{0,12})\b` (stems take any ending: "indemn" matches "indemnifies"); when shorter, `(?:\w{0,4})\b` (so "term" matches "terms" but not "termination"); if the phrase ends with a non-word character (e.g. `rs.`, `₹`), no suffix;
+- the phrase itself is regex-escaped; flags `gi`.
+- The count is the number of matches, stopping at `cap` (default 5).
+
+### 5.2 Keyword and title scoring (`detectContractType(fullText)`)
+
+- `all` = `fullText` collapsed and lower-cased; `head = all.slice(0, 6000)` (`K.contractTypeDetection.headCharacters`): signed copies often start with stamp paper, so titles are searched in the opening pages.
+- For each type except `other`:
+  - `generic = Σ over K.contractTypes[t].signals of (count(head, s, 2) * 2 + count(all, s, 5))`;
+  - `score = min(12, generic)` (`genericSignalCap`);
+  - if **any** of `K.contractTypes[t].titlePhrases` occurs in `head` (`count(head, p, 1) > 0`), add `titleWeight` once (40; 20 for `mou`, because CSR projects are often called MoUs).
+- **CSR override**: `csrMentions = count(all, "corporate social responsibility", 5) + count(all, "csr", 5) + 2 * count(all, "section 135", 2) + 2 * count(all, "schedule vii", 2)`. If `csrMentions >= 2` (`csrOverrideMentions`), add 35 (`csrOverrideBonus`) to `csr`. Money given under a company's CSR obligation is a CSR agreement whatever it calls itself.
+- Sort descending by score (stable, in `K.contractTypes` order for ties). If the top score is below 4 (`minimumScore`): `{type: "other", confidence: 0.3}`. Else `confidence = min(0.98, first / (first + second + 1))` rounded to 2 decimals.
+
+### 5.3 Learned override (`guessContractType`, `src/lib/learning/index.ts`)
+
+- `models.contractType` is a `NearestExamples` built from `TrainingExample` rows with `kind = "contract_type"` (one per document a person typed; `text = contractSample(fullText)` = collapsed text, first 6000 characters). See section 9 for the vectors.
+- `match = nearest(contractSample(fullText))`. If `match.similarity >= 0.5` (`K.thresholds.learnedTypes.contractMatch`) **and** `match.label !== rules.type`, return `{type: match.label, confidence: round2(similarity), learned: true}`. Otherwise `{...rules, learned: false}`.
+- Only a person's explicit choice becomes an example (type picker, folder upload, repository edit). Carried-over guesses pass `learnType: false`.
+
+---
+
+## 6. Entity detection and profiles
+
+`src/lib/contracts/entities.ts`. Entities: `nudge` (The/Nudge), `delta` (label "AIC delta": the*delta is run by AIC NCore Developmental Impact Foundation, so AIC's names and CIN are among its signals) and `spark`. Signals: `K.entities[].signals`.
+
+`detectEntity(text)`:
+1. `flat` = text collapsed and lower-cased.
+2. Check, in order, `delta`, `spark`, `nudge`, each against the whole text (plain substring); the first with any signal wins (the programmes' own names beat The/Nudge, which may also be named in their agreements; a contract naming AIC NCore is a delta contract).
+3. Otherwise empty.
+
+Legacy value: contracts filed while AIC NCore was a separate entity carried `aic`. Migration `0010_aic_is_delta` rewrites stored values, and `normaliseEntity` maps `aic` to `delta` wherever an entity is read (`run.ts` passes `normaliseEntity(Document.entity)` to the engine). A rebuild importing old data should apply the same mapping.
+
+Detection runs at ingest when no entity is given; reviewers can change it. In a review the entity:
+- ranks repository suggestions (section 11.6),
+- scopes custom clauses and business rules (sections 12, 15),
+- switches on the AIC NCore constitution rules for `delta` (section 13.5),
+- is used to tell our own party from the counterparty (section 14.3).
+
+**Entity profiles** (`src/lib/contracts/entity-profiles.ts`, `K.entities[].profile`; only `delta` has one, AIC NCore's) hold the legal name, CIN, PAN, TAN, registered office, directors, objects and limits read from the MoA and AoA. The AIC rules (section 13.5) read `legalName`, `cin`, `pan`, `tan`, `registeredOffice` and `directors` (each director's name is the text before `" ("`).
+
+---
+
+## 7. Clause segmentation
+
+`segment(doc, learned?)` in `src/lib/contracts/segment.ts`. Works on `doc.full` (real line breaks).
+
+### 7.1 Lines
+
+Split `full` on `\n`; each line is trimmed; empty lines are dropped; each kept line records `start` = its offset in `full` (offset of the raw line plus the index of the trimmed text within it).
+
+### 7.2 Patterns
+
+```js
+ARTICLE        = /^\W{0,2}(?:article|part)\s*[-–—:.]*\s*([ivxlc]{1,5}|[1Il|]{1,3}|\d{1,2})\b\s*[-–—:.]*\s*(.*)$/i
+LETTER_SECTION = /^([A-H])[.)]\s+([A-Z][^.]{2,70})$/            // case-sensitive
+SPECIAL        = /^\W{0,2}(schedule|annexure|annex|appendix|exhibit)\b\s*([A-Z0-9IVX]{0,4})\b\s*[-–—:.]?\s*(.*)$/i
+WITNESS        = /^(?:in witness whereof|agreed and accepted|signed and delivered|signed,? sealed and delivered|for and on behalf of)/i
+TOP            = /^(?:(?:clause|section)\s+)?(\d{1,2})(?:\.0)?(?:[.),]\s*|\s+(?=[A-Z]{2}))(?=[A-Za-z(“"])(.*)$/i
+SUB            = /^(\d{1,2})\.(\d{1,2})\.?\s+(?=[A-Za-z(“"])(.*)$/
+MIN_UNTITLED   = 160   // K.segmentation.minUntitledClauseCharacters
+```
+
+`TOP` accepts "3.", "3)", "12," (OCR for "12."), "Clause 3", "3.0", and "3 TERMINATION". Because of the `i` flag the `(?=[A-Z]{2})` lookahead accepts any two letters, so "3 months" also matches (section 20).
+
+Helpers:
+- `isCaps(line)`: length 4 to 80, at least 4 letters, all letters upper-case, and not ending in `,` or `;`.
+- `readsLikeText(line)`: `letters` = `[A-Za-z]` count, `words` = `[A-Za-z]{3,}` count, `chars` = non-whitespace count; true when (`words >= 2` or (`words == 1` and `line.length <= 40`)) and `letters / max(1, chars) >= 0.55`.
+- `endsSentence(line)`: true if there is no such line, or it ends with one of `.:;)]"”`, or its length is `<= 40`, or `isCaps(line)`.
+- `titleOf(rest)` (the title written at the start of a point):
+  1. `t` = `rest` with leading `[-–—:.\s]+` removed, trimmed.
+  2. `m = /^(.{3,70}?)(?::\s|:$|\s[-–—]\s|\.\s+(?=[A-Z])|\.$)/.exec(t)`. If it matches and `m[1]` has no `,` or `;`, has at most 9 space-separated words and starts with `[A-Z(“"]`: title = `m[1]` without a trailing `.` or `:`, **titled**.
+  3. Else if `t.length <= 70`, `t` starts with `[A-Z]`, does not end in `.`, `;` or `,`, has at most 9 words, and (`isCaps(t)` or at least 60% of its words start with `[A-Z(&]`): title = `t`, **titled**.
+  4. Else: `first` = `t` up to the first whitespace preceded by `.` (`t.split(/(?<=\.)\s/)[0]`); title = `first` without trailing `.`/`:` if `first.length <= 70`, otherwise the first 8 words of `t` + `…`; **not titled**.
+
+### 7.3 Finding boundaries (`findBoundaries`)
+
+Pre-pass:
+- `articles` = number of lines where `ARTICLE` matches, group 2 does **not** start with `[a-z(]` (case-sensitive test), and the previous line `endsSentence`.
+- `letters` = number of lines matching `LETTER_SECTION`.
+- `sectioned = articles >= 2 || letters >= 2`.
+
+State: `section` (undefined), `inAnnex = false`, `last = 0` (last top-level number), `lastSub = 0`, `started = !sectioned` (in a sectioned contract, numbered points before the first section are recitals and ignored).
+
+For each line `i` (`text`, `prev` = previous line's text), the first rule that fires wins:
+
+1. **Witness**: `WITNESS` matches → boundary `{heading: "Execution", titled, kind: "witness"}`. State unchanged.
+2. **Special** (schedule, annexure, annex, appendix, exhibit): `SPECIAL` matches, and group 3 does **not** match `/^\(?[a-z]/` (case-sensitive), and (`text.length <= 70` or `text` matches `/^\W{0,2}\w+\s*[A-Z0-9IVX]{0,4}\s*[-–—:]/`, case-sensitive), and `endsSentence(prev)` → `section = text` without a trailing `:` or `.`; boundary `{heading: section, titled, kind: "special"}`; `inAnnex = true` (never reset); `last = 0`.
+3. **Section** (only when `sectioned && !inAnnex`):
+   - `ARTICLE` matches with the same two conditions as the pre-pass → title = group 2 without leading `[-–—:.\s]+`, trimmed. If that is empty and the next line exists, is `<= 80` characters, matches neither `TOP` nor `SUB`, and `readsLikeText`, the next line is the title ("ARTICLE IV" / "Undertakings"). `section` = title without trailing `.`/`:`, or the whole line if there is no title. Boundary `kind: "section"`; `started = true`; `last = lastSub = 0`.
+   - else `LETTER_SECTION` matches (and `letters >= 2`) → `section` = group 2 trimmed; boundary `kind: "section"`; `started = true`; `last = lastSub = 0`.
+4. If `!started` or `!readsLikeText(text)`: skip the line.
+5. **Sub-point**: `SUB` matches and `!inAnnex`; `n`, `m` = the two numbers. Accept when (`n == last` or `last == 0` or `sectioned`) and `lastSub < m <= lastSub + 3`. Boundary `{heading: titleOf(group 3).title, section, titled, kind: "point"}`; `lastSub = m` (`last` is not changed).
+6. **Top-level point**: `TOP` matches; `n` = group 1. Accept when `last < n <= last + 3` (numbering gaps from OCR) or `n == 1` (a restart begins a new list). Then `{title, titled} = titleOf(group 2)`. In an annex, an untitled point is skipped (table rows and list items; `last` is not updated). If `!sectioned && !inAnnex`, `section = titled ? title : undefined` (so following sub-points sit in it). Boundary `{heading: title, section: (sectioned || inAnnex) ? section : undefined, titled, kind: "point"}`; `last = n`; `lastSub = 0`.
+
+**Fallback** (`capsBoundaries`): if fewer than 3 boundaries are of kind `point` or `section`, discard them and use, for every line `i > 0` that is (`isCaps` or matches `SPECIAL`) and `readsLikeText`, a boundary `{heading: line without trailing . or :, titled, kind: "caps"}`.
+
+### 7.4 From boundaries to pieces
+
+If there are at least 3 boundaries:
+1. If the first boundary is not on the first line: a `Preamble` piece from offset 0 to that line's start.
+2. For each boundary `b` (index `i`): `end` = start of the next boundary's line, or `full.length` for the last. The piece starts at `pendingStart` if set (then cleared), else at `b`'s line start. `body = full.slice(b.lineStart, end).trim()`.
+   - **Heading with nothing under it**: if `b` is not the last boundary, `body.length <= b.line.length + 30`, and `b.kind !== "point"`: set `pendingStart` to this piece's start and drop it; the next piece absorbs it (its heading is the next boundary's).
+   - **Short untitled point**: if `b.kind == "point"`, `!b.titled`, `body.length < 160`, a previous piece exists and its heading is not `Preamble`: extend the previous piece's `end` to `end` (merge up).
+   - otherwise push `{heading, section, start, end}`.
+
+If there are fewer than 3 boundaries (unstructured text): split `full` on `/\n\s*\n/` into paragraphs. Walk them accumulating `chunkLen += p.length` and `offset += p.length + 2`; when `chunkLen >= 600` or at the last paragraph, push a piece `full.slice(chunkStart, offset)` with heading `titleOf(first line of the trimmed chunk).title`, then start a new chunk at `offset`.
+
+### 7.5 Segments
+
+For each piece (index `i` among pieces):
+- `text = full.slice(start, end).trim()`; `heading = piece.heading || text.slice(0, 60)`.
+- `isPreamble = heading == "Preamble" || (i <= 1 && pageAt(start) == 1)` (the parties are sometimes in a numbered recital).
+- `section` kept only if different from the heading.
+- `page = pageAt(start)`; `start` kept.
+- Classification: `classifyClause(heading, text, isPreamble)` (section 8), then `withLearned` with `learned?.(heading, text)`: if a learned type is given, differs from the keyword type, and the keyword type is not `parties`, it becomes the primary type: `types = [learned, ...types without learned]`.
+
+Then drop segments whose `text.length <= 20` and number the rest `position = 0, 1, 2…`.
+
+---
+
+## 8. Clause typing
+
+`classifyClause(heading, text, isPreamble = false)` in `src/lib/contracts/classify.ts`. Clause type definitions: `K.clauseTypes[]` with `heading`, `body`, optional `strong`, and `importance`.
+
+- `h` = heading collapsed and lower-cased; `body` = first 1500 characters of `text`, collapsed and lower-cased (the body includes the heading line, because segment text starts at the boundary line).
+- For each type except `other`:
+  - `headingHits = Σ count(h, k, 1)` over `heading` phrases (each phrase at most 1);
+  - `bodyHits = Σ count(body, k, 3)` over `body` phrases;
+  - `strongHits = Σ count(body, k, 1)` over `strong` phrases;
+  - `score = 5 * headingHits + bodyHits + 3 * min(2, strongHits)`;
+  - if `score > 0`, record `{type, score, headingHit: headingHits > 0 || strongHits > 0}`.
+- If `isPreamble` and `body` matches `/between|hereinafter|whereas/i`: add `{type: "parties", score: 50, headingHit: true}`.
+- Sort by score descending (stable; ties in `K.clauseTypes` order).
+- If nothing scored or the top score is below 2: `{type: "other", types: [], score: 0}`.
+- Else `type` = top; `types` = unique list of top, then (in score order) every recorded type with `headingHit` or `score >= max(4, 0.6 * top.score)`; `score` = top score.
+
+`types` matters: a clause counts as present for every type in it (coverage, business `REQUIRE_CLAUSE`), and repository clauses are compared against any segment of a type they carry.
+
+---
+
+## 9. Word matching: TF-IDF
+
+`src/lib/text/similarity.ts`. Used for learned-type nearest neighbours, repository and library comparison, whole-document similarity and custom clauses.
+
+- `normalise(text)`: lower-case; `“”` → `"`; `‘’` → `'`; collapse whitespace; trim.
+- `tokenize(text)`: `normalise`, replace every `[^a-z0-9\s]` with a space, split on single spaces, keep tokens with length > 2 that are not stopwords and not all digits, then `stem` each.
+- Stopwords: the fixed list in `STOPWORDS` (a, an, the, and, or, of, to, in, on, for, by, with, at, from, as, is, are, be, been, being, shall, will, may, must, this, that, these, those, such, any, all, each, other, its, it, his, her, their, them, they, he, she, we, our, us, you, your, not, no, nor, than, then, there, here, herein, hereof, hereto, hereunder, thereof, thereto, under, upon, into, onto, over, within, without, between, per, via, so, if, but, also, which, who, whom, whose, what, when, where, while, do, does, did, done, has, have, had, having, can, could, would, should).
+- `stem(word)`: remove one trailing match of `/(ations?|ing|ed|es|s|ly|ment|ments)$/` (alternation order matters: `ments` is never reached because `s` matches first), then cut to 12 characters.
+- `TfIdf(corpus)`: `docs` = number of token lists; `df[t]` = number of lists containing `t`.
+- `vector(tokens)`: for each distinct token with count `f`: `(1 + ln f) * (ln((1 + docs) / (1 + df[t])) + 1)`. Tokens unseen in the corpus get `df = 0`.
+- `cosine(a, b)`: dot product over shared tokens divided by `sqrt(|a|² |b|²)`; 0 if either is empty.
+
+`NearestExamples` (`src/lib/learning/classifier.ts`): builds one `TfIdf` over all example token lists; `nearest(text)` returns the example with the highest cosine (first wins ties) as `{label, similarity}`, or null with no examples. Nearest neighbour rather than naive Bayes, because NB was confidently wrong on our contracts; only close matches are followed.
+
+---
+
+## 10. Learned types and the meaning layer
+
+### 10.1 Word-matching learned types
+
+`loadLearnedModels()` builds `contractType` and `clauseType` `NearestExamples` from all `TrainingExample` rows (`kind = "contract_type"` / `"clause_type"`). Clause examples include both people's corrections and the clause library's typed versions (`sourceId` starting `library:`). Example text: `clauseSample(heading, text)` = `${heading} ${text.slice(0, 1500)}`, collapsed.
+
+`learnedClauseType(heading, text, models)`: nearest clause example; return its label if `similarity >= 0.6` (`K.thresholds.learnedTypes.clauseMatch`), else null. Used as the `learned` override in `segment` (section 7.5) when the meaning layer is not available, and always at ingest.
+
+### 10.2 Embeddings (`src/lib/embeddings/index.ts`)
+
+- Model `Xenova/bge-small-en-v1.5` (`K.embeddings.model`), run in-process with `@huggingface/transformers` `pipeline("feature-extraction", model, {dtype: "q8"})` (the 8-bit quantised ONNX weights). Output: CLS pooling, normalised, 384 dimensions. A rebuild should use the same quantised weights; full-precision weights give slightly different scores near thresholds.
+- Passages are embedded as-is. Queries (only used by the Ask feature, not the review) get the prefix `K.embeddings.queryPrefix`.
+- `windows(text)`: collapse whitespace and trim. If the result is at most 1400 characters, one window (`" "` if empty). Otherwise windows `flat.slice(i, i + 1400)` for `i = 0, 1100, 2200, 3300` (at most 4, so text beyond 4700 characters is not read).
+- Windows are run in batches of 16. A text with several windows gets the element-wise sum of its window vectors, re-normalised to unit length.
+- Similarity is the dot product (vectors are unit length, so it is the cosine).
+- Cache: key `sha256("${model}|${kind}|${collapsed, trimmed text}")` where `kind` is `passage` or `query` and the text already carries any query prefix; vectors stored as raw little-endian float32 bytes in the `Embedding` table, inserted in batches of 50 with duplicates skipped.
+- `tryEmbedPassages(texts)` returns null instead of throwing if the model cannot load; every caller then falls back to word matching.
+
+### 10.3 The review's meaning layer (`src/lib/review/semantic.ts`)
+
+Thresholds (`K.thresholds.meaning`): `SAME_MEANING = 0.85` (same thing in different words), `SAME_CLAUSE = 0.9` (the same clause, lightly edited). Measured: copied library wording 0.93 to 0.98; our clauses meaning the same as a library clause 0.85 to 0.87; wrong-topic pairs 0.82 and below.
+
+`embedReview({segments, repositoryClauses, libraryClauses})` embeds, in one call:
+- each segment as `${heading} ${text}`,
+- each repository clause (all documents' clauses, in document then clause order) as `${heading} ${text}`,
+- each library entry as `${title} ${text}`,
+
+and returns `{segments, repository, library}` vector arrays aligned with those inputs, or null.
+
+`applyLearnedTypes(segments, segmentVectors, examples)`:
+- If there are no examples, or their embedding fails, return the segments unchanged. Example texts are the stored `clauseSample` strings.
+- For each segment whose type is not `parties`: find the single example with the highest similarity. If it is below 0.9, leave the segment. Otherwise:
+  - example from a person and its label differs from the segment's type → the label becomes the primary type (`types = [label, ...others]`);
+  - example from the library and its label is not yet in `types` → append it as a secondary type;
+  - otherwise unchanged.
+
+`bestMatch(target, candidates, allow)`: the highest-similarity allowed candidate `{index, score}`, or null.
+
+---
+
+## 11. Boilerplate check
+
+`runBoilerplateCheck({doc, segments, contractType, repository, library, entity, semantic})` in `src/lib/checks/boilerplate.ts`.
+
+Constants (`K.thresholds.boilerplate`): `ALIGNED = 0.55`, `DIFFERENT = 0.25`, `LIBRARY_MATCH = 0.45`. Hard-coded in the code and not in `knowledge.json`: template bonus `0.03`, repository-learned coverage `>= 2` documents and `>= 60%` share, unfamiliar clause word cut-off `0.2`, meaning cut-off `0.72`, minimum length `200`, minimum repository size `3`.
+
+`slug(t)` = lower-case, runs of `[^a-z0-9]` → `-`, trim leading and trailing `-`.
+
+### 11.1 Shared vocabulary
+
+- Repository clause tokens: `tokenize(clause.text)` (text only).
+- Segment tokens: `tokenize(segment.text)`.
+- Library tokens: `tokenize(`${title} ${text}`)`.
+- One `TfIdf` over all three: `[...repository clauses, ...library, ...segments]`.
+- Library entries become `LibraryClause`s: `types = [clauseType]`, `validTypes = validFor.split(";")` (non-empty), `us = (jurisdiction == "us")`, `vector`.
+- Repository clauses become `RepoClause`s with doc id, entity, title, `isTemplate`, doc type, heading, text, vector, and `types = [stored clauseType, ...classifyClause(heading, text).types without it]` (the stored type first: people may have corrected it; `isPreamble` is not passed).
+
+Library helpers:
+- `meantFor(l, type)`: `l.validTypes` empty or contains `type`.
+- `fits(l, type)`: `!l.us && meantFor(l, type)`.
+- `libraryChoice(entries, type)`: among entries that `fit`, the first whose `validTypes` contains `type`; else the first with `variant == "standard"`; else the first.
+- `librarySource(l)` = `Clause library: ${topic} (${label}${variant == "standard" ? ", standard" : ""})`.
+
+### 11.2 Whole-document similarity (`comparedWith`)
+
+A separate `TfIdf` over `[...repository docs' tokenize(text), tokenize(doc.full)]`. Cosine of this contract against each repository document; sort descending; keep the top 5; round to 2 decimals. `docScores` maps those 5 ids to their rounded similarity (others count as 0 in ranking).
+
+### 11.3 Expected clauses and coverage
+
+- `sameType` = repository documents with `contractType` equal to the review's type.
+- If `sameType.length >= 2` (basis `repository`): for each such document, the **set** of all types across its clauses' `types` lists (secondary types included); `typeCounts[t]` = number of documents containing `t`. `learned` = types other than `other` with `count >= 2` and `count / sameType.length >= 0.6`. `expected` = unique `[...learned, ...baseline types for this contract type whose importance is high]` (`K.contractTypes[].baselineExpectedClauses`, importance from `K.clauseTypes`).
+- Otherwise (basis `baseline`): `expected` = the full baseline list for the contract type.
+
+A type is **present** if any segment's `types` contains it, or `presentInText(doc, type)`:
+1. For each heading phrase `w` of the type (regex-escaped):
+   - own line, on `doc.full`, flags `gi`: `(^|\n)\s*(?:\d{1,2}(?:\.\d{1,2})*\.?\s*)?(${w}[a-z]*)\b[^\n]{0,40}(\n|[.:])`. Present if any match's group 2 starts with a capital letter (headings start with a capital; "transfer to the bank account" is a wrapped sentence);
+   - inline, on `doc.flat`, flag `i`: `\b\d{1,2}\.\d{1,2}\.?\s+${w}[a-z]*\s*[:.\-–]` ("18.2 Amendment: …").
+2. Any `strong` phrase occurs as a substring of lower-cased `flat`.
+3. At least 2 different `body` phrases occur as substrings of `doc.lower`.
+
+`coverage = {expected: expected.length, present: number present, basis, basisCount: sameType.length}`.
+
+### 11.4 Missing clauses
+
+For each expected type not present:
+
+- `id: bp-missing-${type}`, `ruleKey: bp:missing:${type}`, `check: boilerplate`, `category: "Missing clause"`, `status: issue`, `severity` = the clause type's `importance`.
+- `title`: `No ${lowerLabel(clause label)} clause`.
+- `detail`: if basis is `repository` and `typeCounts[type]` is non-zero: `Found in ${count} of ${sameType.length} ${lowerLabel(contract label)}s in the repository, but not in this contract.` Otherwise: `A standard ${lowerLabel(contract label)} usually includes ${a|an} ${lowerLabel(clause label)} clause.` (`an` when the clause label starts with a vowel).
+- `recommendation`: "Add the clause, or confirm with the counterparty why it has been left out."
+- `suggestion`: `pickSuggestion` (11.6). No quote.
+
+### 11.5 Clause-by-clause comparison
+
+For each segment `s` (index `i`, TF-IDF vector `v`):
+
+1. **Repository reference**: candidates = repository clauses whose `types` include `s.type` (none when `s.type == "other"`). `best` = the one with the highest `cosine(v, c.vector) + (c.isTemplate ? 0.03 : 0)`; `bestScore` starts at `-1`.
+2. **Library version (words)**: consider library entries whose type is in `s.types` (when `s.type == "other"`: only entries of type `other`). `lib` = highest cosine above 0 (strict `>`); if `libScore < 0.45` then `lib = null`.
+3. **Library version (meaning)**: if there is no `lib`, meaning is available and `s.type != "other"`: the best library vector among entries whose type is in `s.types`; if its score `>= 0.9`, it becomes `lib` and `libScore` is the meaning score.
+4. `libraryIsReference = lib && libScore > bestScore`; if so `bestScore = libScore`.
+5. `similarity = (best || libraryIsReference) ? min(1, round2(bestScore)) : null`.
+6. `quote = excerpt(s.text, 200)`; `label` = clause type label; `importance` = clause type importance.
+7. `reference` = `librarySource(lib)` if the library is the reference, else `best.docTitle`. `referenceSuggestion` = the library text (`displayClauseText`, section 18) with its source, or the repository clause (`unwrapLines(text)`, source = doc title + ` (approved template)` if a template, `documentId`).
+8. **Same meaning**: if meaning is available, `similarity !== null`, `similarity < 0.55` and `s.type != "other"`: best repository vector among clauses whose `types` include `s.type`, and best library vector among non-US entries whose type equals `s.type`; take the higher of the two (source = repository doc title, or `librarySource`). If it is `>= 0.85`, `sameMeaning` is that.
+9. **Wording finding**, when `reference`, `similarity !== null`, and `s.type` is neither `parties` nor `signatures`. Common: `id: bp-wording-${s.position}`, `ruleKey: bp:wording:${s.type}`, `category: label`, `quote`, `page: s.page`.
+   - `sameMeaning` → `pass`, `info`, title `${label} means the same as standard wording`, detail `Worded differently, but it says the same as "${source}" (${pct(score)}% match in meaning).`
+   - else `similarity >= 0.55` → `pass`, `info`, title `${label} follows standard wording`, detail `${pct}% similar to "${reference}".`
+   - else → `warning`, severity one step lower than `importance` (`critical→high→medium→low`, `low` and `info` stay; the code's special case for `info` importance cannot arise because `other` has no reference). Title `${label} differs from standard wording` when `similarity >= 0.25`, else `${label} is drafted unlike anything in the repository`. Detail `Closest standard wording is "${reference}" at ${pct}% similarity. Compare the two before accepting this wording.` Recommendation "Read this clause against the standard version and keep any departures deliberate." Suggestion `referenceSuggestion`.
+10. **US law** (any segment, any type): `usRef = usLawReference(s.text)` (section 18.3). If found: `id: lib-us-law-${position}`, `ruleKey: lib:us-law:${s.type}`, `category: "Clause library"`, `warning`, `medium`, title `${label} clause relies on US law`, detail `It refers to "${usRef}", which only has meaning under US law` + (if `lib`: `, like the clause library's "${lib.topic}" (${lib.label}) it closely follows`) + `. In a contract under Indian law it may have no effect or the wrong one.` Recommendation "Replace it with an Indian-law equivalent, or delete it if it does not apply to this contract." Suggestion: if `lib`, `libraryChoice(entries with the same topic)`, shown with `displayClauseText` and `librarySource`.
+11. **Wrong context**: if `lib` and `!meantFor(lib, contractType)`: `alt = libraryChoice(other entries with the same topic, excluding lib)`. `id: lib-context-${position}`, `ruleKey: lib:context:${s.type}`, `category: "Clause library"`, `warning`, severity `medium` if the clause type's importance is high else `low`. Title `${lib.topic}: version meant for ${validForPhrase(lib.validTypes)}`. Detail `This clause follows the clause library's "${lib.label}" version (${pct(libScore)}% similar), which is meant for ${validForPhrase(...)}, not ${pluralTypeName(contractType)}.` + (alt ? ` For this kind of contract the library uses "${alt.label}".` : ` The library has no version for this kind of contract.`). Recommendation depends on `alt`; suggestion `alt`.
+12. **Unfamiliar clause**: if `s.type == "other"`, there is at least one repository clause, at least 3 repository documents, and `s.text.length > 200`: `top` = highest TF-IDF cosine against every repository clause and every library entry; `meaning` = highest meaning score against every repository clause and library entry (0 without meaning). If `top < 0.2` and `meaning < 0.72`: `id: bp-unfamiliar-${position}`, `ruleKey: bp:unfamiliar`, `category: "Unfamiliar clause"`, `warning`, `low`, title `Unfamiliar clause: ${s.heading}`, fixed detail, quote and page.
+13. The `ClauseMatch` row: `heading`, `section`, `clauseType`, `page`, `quote`, `similarity`, `matchedDocument` (`best` doc, only when the library is not the reference), `library` (when `lib`: topic, label, variant, `round2(libScore)`, `validFor`, `fits = meantFor(lib) && !usRef`).
+
+### 11.6 Suggested wording for a missing clause (`pickSuggestion`)
+
+1. `candidates` = repository clauses whose **primary** type (`types[0]`) is the missing type, sorted by rank descending (stable): `rank = (isTemplate ? 2 : 0) + (docType == contractType ? 1 : 0) + (entity && docEntity == entity ? 1 : 0) + docScores[docId] (0 if not in the top 5)`. This puts our own entity's wording first.
+2. `whole` = library entries of that type whose topic (lower-cased) contains one of the type's heading phrases (the clause itself, not one aspect of it). `lib = libraryChoice(whole, contractType)`.
+3. In order: the top candidate if it is a template; `lib` if its `validTypes` include the contract type; the top candidate; the starter wording `K.modelClauses.clauses[type]` with source `K.modelClauses.source`; `lib`; nothing.
+
+### 11.7 One-sided terms
+
+Each pattern is searched with `doc.find` (first match). On a hit: `id: bp-onesided-${slug(title)}`, `ruleKey: bp:one-sided:${slug(title)}`, `category: "One-sided term"`, `status: issue`, the quote and page of the hit, and the fixed title, detail, severity and recommendation in `RISKY_TERMS`:
+
+| Title (slug) | Pattern | Severity |
+| --- | --- | --- |
+| Unlimited liability (`unlimited-liability`) | `/unlimited liability\|liability (?:shall be \|is )?unlimited/i` | high |
+| Indemnity extends to indirect or consequential losses | `/indemnif[^.]{0,200}(?:indirect\|consequential\|loss of profits?\|special damages)/i` | medium |
+| Termination at will or without notice | `/terminat[^.]{0,120}(?:at any time\|without (?:any )?(?:prior )?notice\|without (?:assigning\|giving\|stating) (?:any )?reasons?)/i` | medium |
+| One party can change the terms alone | `/(?:may\|reserves? the right to)\s+(?:amend\|modify\|vary\|change)[^.]{0,100}(?:at any time\|unilaterally\|(?:its\|their) sole discretion)/i` | medium |
+| Pre-existing intellectual property may be transferred | `/(?:assign\|vest\|belong)[^.]{0,140}(?:pre-?existing\|background) (?:intellectual property\|ip)/i` | high |
+| Full refund of funds, including spent amounts | `/refund (?:the )?(?:entire\|full\|whole\|total\|all(?: of the)?) (?:grant\|amount\|funds?\|contribution)/i` | high |
+| Clawback right (`clawback-right`) | `/claw-?back/i` | medium |
+
+(`\|` in the table is a literal `|` in the regex.)
+
+### 11.8 Output
+
+`{findings, clauses, comparedWith, coverage}`; findings in the order: missing clauses (expected order), then per segment (wording, US law, context, unfamiliar), then one-sided terms.
+
+---
+
+## 12. Custom clauses
+
+`src/lib/library/custom.ts`. Clauses the team defines in the clause library (operational terms, programme requirements). Stored fields: `name`, `category` (one of `K.clauseCategories` keys), `description`, `phrases` (`;`-separated, each at least 3 characters, at most 20, cleaned by `cleanCustomClause`), `standardText` (up to 8000 characters), `contractTypes` and `entities` (`;`-separated keys), `required` (default true), `severity` (`critical | high | medium | low`, else `medium`), `enabled`.
+
+Constants (`K.thresholds.customClauses`): `DIFFERENT = 0.3`, `PRESENT = 0.45`.
+
+1. **Applies** when `enabled` and (no contract types or includes the review's type) and (no entities or (the review has an entity and it is listed)).
+2. A `TfIdf` over `[...segment tokens, ...tokenize(standardText) for every applicable clause]` (clauses without wording contribute empty documents, which still count in `docs`).
+3. Meaning: only when the review's meaning layer worked; the engine embeds the `standardText` of every custom clause that has one (applicable or not) as passages; `meaning(s)` = dot product of the segment vector and the clause's vector, else 0.
+4. `similarityOf(s)` = null if there is no standard wording; else `words = cosine(segment vector, standard vector)`; if `meaning(s) >= 0.85` return `max(words, meaning)`, else `words`.
+5. **Where is it?** For each `p` in `[...phrases, name]` in order:
+   - for a phrase: `escape(p)` with whitespace runs → `\s+`, flag `i` (substring anywhere, no word boundaries);
+   - for the name: `(?:^|\n)\s*(?:\d{1,2}(?:\.\d{1,2})*[.)]?\s*)?${escaped name}\b`, flag `i`.
+   - `doc.find`; on the first hit: `where = {quote, page, phrase: p, segment: first segment whose collapsed lower-cased text contains p lower-cased}`.
+   - If no phrase hit and there is standard wording: the segment with the highest `similarityOf` (strictly above 0); if `>= 0.45`, `where = {quote: excerpt(text, 200), page, segment, phrase: ""}`.
+6. Findings (common: `id: custom-${id}`, `ruleKey: custom:${id}`, `check: boilerplate`, `category: "Your clauses"`, suggestion source `Your clause library: ${name}`):
+   - **Found** (`present++` if required). `sim = where.segment ? similarityOf(segment) : null`.
+     - `sim !== null && sim < 0.3` → `warning`, `low`, title `${name} differs from your standard wording`, detail `The clause is there, but only ${pct}% similar to the wording in your clause library.` + (` It should cover: ${description}` if any), quote `excerpt(segment.text, 200)`, suggestion the standard wording.
+     - otherwise → `pass`, `info`, title `${name} is included`, detail `${pct}% similar to your standard wording.` if `sim` is known, else `Found "${phrase}".` when found by a phrase other than the name, else `Found a clause with this heading.`; quote and page from `where`.
+   - **Not found** → `status: required ? issue : warning`, `severity: required ? clause severity : low`, title `No ${name} clause` or `Optional clause not found: ${name}`, detail `${description} ` (if any) + `Your clause library ${requires|suggests} it in ${scopePhrase} (${category label lower-cased}).`, recommendation "Add it using your standard wording." (with wording) or "Add the clause, or confirm with the counterparty why it is left out.", suggestion the standard wording if any. No quote.
+   - `scopePhrase` = `validForPhrase(contractTypes)` or `every contract`, then `, for ${entity labels joined by " and "}` if entities are set.
+7. Returns `{findings, expected: number of applicable required clauses, present}`.
+
+---
+
+## 13. Legal checks
+
+`src/lib/checks/legal/index.ts`, `rules.ts`, `aic.ts`. Rule metadata (id, law, title, reference, severity, `appliesWhen`, recommendation) is in `K.legalRules`; law labels in `K.laws`. Rules look for wording: a pass means the contract addresses the point, not that it is legally sufficient. Income-tax references cite 1961 Act section numbers with a note that the Income-tax Act, 2025 replaced it from 1 April 2026.
+
+### 13.1 Framework
+
+`runLegalCheck(doc, contractType, disabled, entity)`:
+1. `ctx = buildContext(doc, contractType, entity)` (13.2).
+2. For each rule in `LEGAL_RULES` order (FCRA, CSR, income tax, GST, DPDP, stamp, Contract Act, disputes, ethics, safeguarding, then the AIC rules): skip if its id is disabled or `applies(ctx)` is false; otherwise `rulesRun++` and `outcome = evaluate(ctx)`.
+3. Finding: `id: legal-${rule.id}`, `ruleKey: legal:${rule.id}`, `check: legal`, `category: K.laws[law].label`, `title`, `detail: outcome.detail`, `severity: outcome.status == "pass" ? "info" : rule.severity`, `status: outcome.status`, `quote: outcome.evidence?.quote` (omitted if empty), `page` only when there is a quote, `reference`, `recommendation` only when not a pass.
+
+Evaluation helpers:
+- `requireWording(re, found, missing, missingStatus = "issue")`: `doc.find(re)`; a hit → pass with that evidence; none → `missingStatus` (`issue` or `warning`) with no evidence.
+- `percentagesNear(ctx, words)`: `doc.findAll(new RegExp(`(?:${words.source})[^.%]{0,100}?(\d{1,2}(?:\.\d+)?)\s?(?:%|per ?cent)`, "gi"), 10)`; values are `Number(group 1)` with their location. `words` for both overhead rules is `/administrative|admin|overheads?|indirect cost/`.
+- `GRANTISH = ["grant", "csr", "partnership", "donation", "mou"]`.
+- `INDIAN_PLACES = /india|andhra|arunachal|assam|bihar|chhattisgarh|goa|gujarat|haryana|himachal|jharkhand|karnataka|kerala|madhya|maharashtra|manipur|meghalaya|mizoram|nagaland|odisha|punjab|rajasthan|sikkim|tamil|telangana|tripura|uttar|uttarakhand|bengal|delhi|jammu|ladakh|puducherry|chandigarh/i`.
+
+### 13.2 Context signals (`buildContext`)
+
+All found with `doc.find` (first match, with location) unless noted.
+
+| Signal | Value |
+| --- | --- |
+| `foreign` (the money itself is foreign) | `FOREIGN_MONEY` below |
+| `foreignLink` (any foreign connection) | `foreign` if set, else `/united states of america\|\busa\b\|u\.s\.a\|united kingdom\|switzerland\|netherlands\|germany\|singapore\|overseas\|subsidiary of\|parent company\|foreign (?:holding\|shareholding)/i` |
+| `csr` | if the contract type is `csr`: `/corporate social responsibility\|\bcsr\b\|section 135/i`, or a placeholder `{quote: "", page: 1}` when nothing matches (so it is always set); otherwise `/corporate social responsibility\|section 135\|schedule vii/i` |
+| `personalData` | `/personal data\|personal information\|beneficiar(?:y\|ies)'? (?:data\|details\|information\|records)\|aadhaar\|phone numbers?\|mobile numbers?\|household (?:survey\|data)\|health (?:data\|records)\|biometric\|personally identifiable\|\bpii\b\|data principal/i` |
+| `children` | `/\bchild(?:ren)?\b\|\bminors?\b\|adolescents?\|students?\|school ?children\|\bgirls?\b\|anganwadi/i` |
+| `donation` (boolean) | type is `donation`, or `doc.has(/\bdonation\b\|\bdonor\b/i)` |
+| `services` (boolean) | type is `service` or `consultancy`, or `doc.has(/professional fees\|service fees\|consultancy fees\|invoice/i)` |
+| `branding` | `/logo\|branding\|publicity\|acknowledg(?:e\|ement)\|press release\|use of (?:the )?name/i` |
+
+```js
+FOREIGN_MONEY = /(?<!non[\s-]*)foreign contribution|(?<!non[\s–—-]*)\bfcra\b|(?:\b(?:usd|eur|gbp|chf)|us\$)\s?\d|[$€£]\s?\d[\d,.]{2,}|\d[\d,.]*\s?(?:usd|eur|gbp|chf|dollars|euros?|pounds sterling)\b|incorporated (?:in|under the laws of) (?:the )?(?:state of )?(?!india)[a-z]+|delaware|501\(c\)\(3\)/i
+```
+A currency counts only next to an amount (scanned stamps produce stray `£` and `€`), and "non-FCRA" means domestic money.
+
+### 13.3 Rule table (general rules)
+
+"Pass", "Fails" give the outcome; "Wording" names the pattern listed in 13.4. Severity applies to issues and warnings; passes are always `info`.
+
+| Id | Law | Applies when | Pass | Fails (status) | Severity |
+| --- | --- | --- | --- | --- | --- |
+| `fcra-registration` | FCRA | `foreign` | FCRA registration wording found | not found (issue) | high |
+| `fcra-account` | FCRA | `foreign` | designated FCRA account / SBI New Delhi Main Branch wording found | not found (issue) | critical |
+| `fcra-no-transfer` | FCRA | `foreign` | no onward-transfer wording | sub-grant / re-grant / pass-through / transfer to partners found (issue, quoted) | critical |
+| `fcra-admin-cap` | FCRA | `foreign` | a percentage near admin/overhead words, first one `<= 20` (quoted) | any such percentage `> 20` (issue, quoted); none stated (warning) | high |
+| `fcra-utilisation` | FCRA | `foreign` | "use solely/only/exclusively for" or "purpose for which received" wording | not found (warning) | medium |
+| `fcra-foreign-source-csr` | FCRA | `csr` set or type `csr` | no foreign-parent wording and no `foreignLink` | foreign-parent wording found, else `foreignLink` (warning, quoted) | high |
+| `csr-registration` | CSR | `csr` | CSR-1 / CSR registration wording | not found (issue) | high |
+| `csr-schedule-vii` | CSR | `csr` | "Schedule VII" | not found (warning) | medium |
+| `csr-12a-80g` | CSR | `csr` | 12A / 12AB / 80G | not found (issue) | medium |
+| `csr-utilisation-certificate` | CSR | `csr` | utilisation certificate wording | not found (issue) | medium |
+| `csr-unspent` | CSR | `csr` | unspent / unutilised / balance returned wording | not found (warning) | medium |
+| `csr-admin-overheads` | CSR | `csr` | percentage near admin/overhead words, first `<= 5` | any `> 5` (issue, quoted); none stated (warning) | high |
+| `csr-impact-assessment` | CSR | `csr` | impact assessment wording | not found (warning) | low |
+| `csr-capital-assets` | CSR | `csr` and `doc.has(ASSETS)` | asset ownership wording | not found (warning) | medium |
+| `csr-excluded-activities` | CSR | `csr` | no excluded-activity wording | employees-only / political / marketing wording found (issue, quoted) | high |
+| `it-pan` | Income tax | type is not `nda` | PAN wording | not found (warning) | low |
+| `it-registration` | Income tax | type in `GRANTISH`, or `donation` | 12A / 80G / 10BE / tax-exempt wording | not found (warning) | low |
+| `it-tds` | Income tax | `services` | TDS wording | not found (warning) | medium |
+| `gst-services` | GST | `services` | GST wording | not found (warning) | medium |
+| `gst-sponsorship` | GST | type in `GRANTISH` and `branding` | no sponsorship wording (evidence: the `branding` hit) | sponsorship / prominent funder branding wording (warning, quoted) | medium |
+| `dpdp-clause` | Data protection | `personalData` | data protection wording | not found (issue) | high |
+| `dpdp-consent` | Data protection | `personalData` | `/consent/i` | not found (warning) | medium |
+| `dpdp-breach` | Data protection | `personalData` | breach notification wording | not found (warning) | medium |
+| `dpdp-transfer` | Data protection | `personalData` and `foreignLink` | data location / transfer wording | not found (warning) | low |
+| `stamp-duty` | Stamp duty & execution | always | stamp wording | not found (warning) | low |
+| `execution-authority` | Stamp duty & execution | always | signing authority wording | not found (warning) | medium |
+| `contract-restraint` | Contract Act | `doc.has(RESTRAINT)` | never | always a warning, quoting `RESTRAINT` | medium |
+| `contract-penalty` | Contract Act | `doc.has(/penalt(?:y\|ies)\|liquidated damages/i)` | never | always a warning, quoting the same pattern | low |
+| `law-governing` | Governing law & disputes | always | Indian law wording; or a "governed by the laws of X" where X contains an Indian place | foreign governing law (issue, quoted); none stated (issue) | high |
+| `law-dispute-forum` | Governing law & disputes | always | arbitration or courts wording (if no foreign seat) | foreign seat or foreign courts (issue, quoted); no forum (warning) | medium |
+| `ethics-anti-bribery` | Anti-corruption & sanctions | type is not `nda` | `/brib\|corrupt\|kickback\|fcpa\|improper payment/i` | not found (warning) | low |
+| `ethics-sanctions` | Anti-corruption & sanctions | `doc.has(SANCTIONS)` | never | always a warning, quoting `SANCTIONS` | medium |
+| `safeguarding-children` | Safeguarding & workplace | `children` | `/safeguard\|child protection\|pocso\|protection of children/i` | not found (warning) | medium |
+| `posh` | Safeguarding & workplace | type `employment` or `consultancy` | `/sexual harassment\|\bposh\b\|internal (?:complaints )?committee/i` | not found (warning) | low |
+
+Pass and fail detail texts are fixed strings in `rules.ts`, except where a value is interpolated: `fcra-admin-cap` ("An administrative or overhead share of ${v}% is mentioned, above the 20% limit." / "Administrative share of ${v}% is within the limit."), `csr-admin-overheads` (same with 5%).
+
+### 13.4 Exact patterns (general rules)
+
+All are case-insensitive. For `requireWording` rules the pattern is the pass condition.
+
+```js
+// fcra-registration
+/fcra (?:registration|reg\.?|no\.?|number)|registration (?:number|no\.?) under (?:the )?(?:fcra|foreign contribution)|prior permission under|registered under (?:the )?foreign contribution/i
+// fcra-account
+/new delhi main branch|\bndmb\b|fcra (?:designated )?(?:bank )?account|designated fcra account|state bank of india[^.]{0,60}(?:new delhi|fcra)/i
+// fcra-no-transfer (a hit is the issue)
+/sub-?grant|re-?grant|on-?grant|pass[- ]through|transfer (?:any (?:part|portion) of )?(?:the )?(?:grant|funds?|contribution)[^.]{0,40}to (?:any )?(?:other|third|partner|implementing)|disburse[^.]{0,60}to (?:its )?(?:implementing )?partners?/i
+// fcra-utilisation
+/(?:utili[sz]e|use|apply|spend)[^.]{0,80}(?:solely|only|exclusively)[^.]{0,40}(?:for|towards)|purpose for which[^.]{0,40}(?:received|granted|registered)/i
+// fcra-foreign-source-csr (a hit, or else ctx.foreignLink, is the warning)
+/subsidiary of|parent company|foreign (?:holding|shareholding|company)|incorporated (?:in|under the laws of) (?!india)[a-z]+|group compan(?:y|ies) (?:outside|abroad)/i
+// csr-registration
+/csr-?1|csr0\d{6,}|csr registration|registration number[^.]{0,40}(?:csr|ministry of corporate affairs)|registered with the (?:ministry of corporate affairs|central government)[^.]{0,40}csr/i
+// csr-schedule-vii
+/schedule vii|schedule 7|schedule seven/i
+// csr-12a-80g
+/12a|12ab|80g/i
+// csr-utilisation-certificate
+/utili[sz]ation certificate|\buc\b|certificate of utili[sz]ation|certified by (?:a |the )?(?:chartered accountant|statutory auditor|chief financial officer|cfo)/i
+// csr-unspent
+/unspent|unutili[sz]ed|balance (?:funds|amount)[^.]{0,40}(?:return|refund|carr)/i
+// csr-impact-assessment
+/impact assessment|impact evaluation|third[- ]party evaluation/i
+// csr-capital-assets: applies when doc.has(ASSETS); passes on OWNERSHIP
+ASSETS    = /capital asset|equipment|construction|building|infrastructure|vehicle|furniture|computers?\b/i
+OWNERSHIP = /(?:ownership|title|vest|held by|belong)[^.]{0,120}assets?|assets?[^.]{0,120}(?:ownership|title|vest|held by|belong)/i
+// csr-excluded-activities (a hit is the issue)
+/(?:only|exclusively|solely) (?:for|benefit(?:ing)?) (?:the )?(?:company'?s? )?employees|political (?:party|contribution|campaign)|(?:marketing|promotion) of (?:the )?company'?s? (?:products|services|brand)/i
+// it-pan
+/\bpan\b|permanent account number/i
+// it-registration
+/12a|12ab|80g|10be|tax[- ]exempt|exempt under section/i
+// it-tds
+/\btds\b|tax deducted at source|deduct(?:ion of)? tax|withholding tax|194j|194c/i
+// gst-services
+/\bgst\b|goods and services tax|\bigst\b|\bcgst\b|gstin/i
+// gst-sponsorship (a hit is the warning)
+/(?:display|prominent|feature|promot|advertis)[^.]{0,80}(?:logo|brand|name)[^.]{0,40}(?:funder|donor|company|grantor)|sponsor(?:ship)?/i
+// dpdp-clause
+/data protection|digital personal data protection|\bdpdp\b|privacy polic|protect(?:ion of)? (?:the )?personal data/i
+// dpdp-breach
+/breach[^.]{0,40}(?:data|personal|security)|(?:data|security) breach|unauthori[sz]ed (?:access|disclosure)|security incident/i
+// dpdp-transfer
+/(?:outside|out of) india|cross-?border|stored in india|locali[sz]ation|anonymi[sz]ed|aggregate(?:d)? data/i
+// stamp-duty
+/stamp duty|stamp paper|e-?stamp|duly stamped|non-judicial/i
+// execution-authority
+/authori[sz]ed signator|duly authori[sz]ed|board resolution|in witness whereof|signed (?:for and )?on behalf of/i
+// contract-restraint
+RESTRAINT = /non-?compete|shall not (?:engage|work|be employed|provide (?:similar )?services) (?:with|for) any|on an exclusive basis|exclusivity|exclusive (?:partner|funding|arrangement|engagement|rights)/i
+// ethics-sanctions
+SANCTIONS = /terroris|sanction(?:s|ed) list|\bofac\b|\bsdn\b|designated person/i
+```
+
+`law-governing`:
+1. `india = find(/(?:governed by|construed in accordance with|subject to)[^.]{0,60}laws? of (?:the republic of )?india|indian law/i)` → pass.
+2. `foreign = find(/(?:governed by|construed in accordance with)[^.]{0,60}laws? of (?:the )?(?:state of )?([a-z ]{3,40})/i)`; if group 1 matches `INDIAN_PLACES` → pass (quoting it); else issue (quoting it).
+3. Neither → issue "No governing law is stated."
+
+`law-dispute-forum`:
+1. `foreignSeat = find(/(?:seat|venue|place) of (?:the )?arbitration[^.]{0,60}(?:london|singapore|new york|geneva|paris|hong kong|washington|stockholm|dubai)|(?:courts?|tribunals?) (?:of|at|in) (?:london|singapore|new york|england|geneva|washington|the united states)/i)` → issue.
+2. `forum = find(/arbitrat|jurisdiction of (?:the )?courts?|courts? (?:at|of|in) [a-z]+/i)` → pass.
+3. Else warning.
+
+### 13.5 AIC NCore rules (`aic.ts`)
+
+All apply only when the review's entity is `delta` (the*delta is run by AIC NCore, so its constitution applies to every delta contract), plus the extra condition shown. They read the `delta` profile (section 6).
+
+Shared machinery:
+- `NAME_RE = /\baic[\s-]*n[\s-]?core(?:\s+(?:developmental|development|dev\.?)(?:\s+impact)?)?(?:\s+impact)?(?:\s+foundation)?(?:\s*(?:private|pvt\.?)?\s*(?:limited|ltd\.?)\b)?/gi`. `mentions(doc)` = every match in `flat` (up to 200) with start, end and text.
+- `normalise(s)` = lower-case, `-` → space, collapse spaces, first `\bn core\b` → `ncore`, drop one trailing `.`, trim. The correct name is the profile's legal name lower-cased.
+- `OTHER_ORG` (case-sensitive: names are capitalised, AIC's own description is not):
+  `/\b(?:[A-Z][A-Za-z&.'-]*\s+){1,6}(?:Private Limited|PRIVATE LIMITED|Pvt\.? Ltd\.?|Limited|LIMITED|Ltd\.?|LLP|Trust|TRUST|Society|SOCIETY|Foundation|FOUNDATION|Institute|INSTITUTE|University|UNIVERSITY|Bank|BANK)\b|\b(?:and|AND)\s+[A-Z]/`
+- `belongsToAic(index, reach = 600)`: the last mention ending at or before `index` with `index - end <= 600`; null if none or if `OTHER_ORG` matches the text between that mention's end and `index`.
+- Identifier patterns (run through `findAll`, so effectively case-insensitive; values upper-cased): `CIN_RE = /\b[UL]\d{5}[A-Z]{2}\d{4}[A-Z]{3}\d{6}\b/`, `PAN_RE = /\b[A-Z]{3}[CPHFATBLJG][A-Z]\d{4}[A-Z]\b/`, `TAN_RE = /\b[A-Z]{4}\d{5}[A-Z]\b/`, up to 30 each.
+- `IN_OBJECTS = /incubat|\bstart-?ups?\b|innovat|entrepreneur|atal innovation mission|niti aayog|mentor|accelerat|capacity building|intellectual property|lab(?:oratory)? facilit|co-?working|founders?\b/i`
+- `OUTSIDE_OBJECTS = /\btrading (?:in|of) (?:goods|commodities|securities)|\bsale of goods\b|real estate development|money[- ]?lending|\blend(?:ing)? (?:money|funds) to\b|political (?:party|campaign|activit)|election campaign|chit fund|accept(?:ing|ance of)? (?:public )?deposits from (?:the )?public/i`
+- `OUTSIDE_INDIA = /\boutside (?:the territory of )?india\b|\boverseas (?:operations|programmes?|programs?|offices?|entit(?:y|ies)|activit(?:y|ies))|\b(?:operations|activities|programmes?|programs?|office) (?:abroad|outside india)/i`
+- `RESTRICTED = /(?:only|exclusively|restricted to|limited to)[^.;]{0,60}\b(?:hindus?|muslims?|christians?|sikhs?|jains?|buddhists?|parsis?|caste|religio|creed)/i`
+- `OTHER_STATE = /andhra|arunachal|assam|bihar|chhattisgarh|goa|gujarat|haryana|himachal|jharkhand|kerala|madhya|maharashtra|mumbai|manipur|meghalaya|mizoram|nagaland|odisha|punjab|rajasthan|sikkim|tamil|chennai|telangana|hyderabad|tripura|uttar|uttarakhand|bengal|kolkata|delhi|gurugram|gurgaon|noida|jammu|ladakh|puducherry|chandigarh/i`
+
+`describedAs(ctx)`: for each mention, `window = flat.slice(end, end + 300)`, cut at the first `/\b(?:and|between)\b\s+[A-Z]/` if its index is above 0. If the window matches `/section\s*8|not[- ]for[- ]profit company/i` → `{ok: true}`; else if it matches `/(?:a )?(?:society|trust)\s+registered|companies act,?\s*1956|private limited company|public limited company/i` → `{ok: false, as: '"<match>"'}`, located at the match. First mention that gives either result wins; otherwise null.
+
+`aicIdentifiers(ctx)`: for CIN, PAN, TAN (each only if the profile has it): every match equal to the profile value is `ok`; any other match that `belongsToAic` is wrong.
+
+`officeStated(ctx)`: for each mention, `window = flat.slice(end, end + 400)`; find `/registered (?:office|address)|having its (?:registered )?office|office at|address(?:ed)? at/i`; skip if `OTHER_ORG` matches the window before it; return `rest = window.slice(officeIndex, officeIndex + 220)` with the sentence at that point. First qualifying mention.
+
+`equityTaken(doc)`: among `findAll(/(?:subscri(?:be|ption)|acquir(?:e|ing)|acquisition|invest(?:ment)?|allot(?:ment)?|issue)[^.]{0,120}(?:equity shares|equity stake|preference shares|\bccps\b|\bccds?\b|compulsorily convertible|convertible notes?|\bsafe\b|debentures)|equity (?:stake|holding)|in (?:exchange|lieu) (?:for|of)[^.]{0,60}(?:equity|shares)/i, 20)`, the first whose sentence quote matches `/\baic\b|incubator|n-?core|the foundation/i`.
+
+| Id | Applies when (entity `delta` and…) | Pass | Fails (status) | Severity |
+| --- | --- | --- | --- | --- |
+| `aic-legal-name` | always | every "full" mention (one containing impact, foundation, limited or ltd) normalises to the legal name | a full mention that does not (issue; reason: adds Limited/Private if `/limited\|ltd\|pvt\|private/i`, else says "Development" if `/development\s+impact/i`, else "differs"); only short mentions (warning); no mention (warning) | medium |
+| `aic-description` | `describedAs` found something | described as Section 8 / not-for-profit company | described as society, trust, 1956 Act company, private or public limited company (issue) | medium |
+| `aic-identifiers` | `aicIdentifiers` non-empty | all match the profile ("AIC's CIN and PAN match its records") | any wrong value (issue listing each) | medium |
+| `aic-registered-office` | `officeStated` found | `rest` matches `/560\s?099\|anekal\|narayanaghatta\|bellezea/i` | `OTHER_STATE` matches and no `/karnataka\|bengaluru\|bangalore/i` (issue); otherwise (warning) | low |
+| `aic-objects` | always | no `OUTSIDE_OBJECTS` and `IN_OBJECTS` found (quoted); or the type is `employment`, `lease`, `service`, `consultancy` or `nda` | `OUTSIDE_OBJECTS` found (warning, checked first); nothing in scope for other types (warning) | high |
+| `aic-territory` | `doc.has(OUTSIDE_INDIA)` | never | always a warning | medium |
+| `aic-no-profit-to-members` | always | neither condition below | among `findAll(/dividend\|distribut(?:e\|ion) of (?:its \|the )?(?:profits?\|surplus)\|share (?:in\|of) (?:the )?profits?\|profit[- ]shar/i, 20)` one whose quote matches `/member\|shareholder\|director\|promoter/i` and not `/investee\|start-?up\|incubatee\|portfolio/i` (warning); else among `findAll(<directors' names joined by \|>, 20)` one whose quote matches `/remunerat\|fees?\b\|honorari\|salary\|consideration\|payable\|paid\|compensation\|rent\b\|interest\b/i` (warning) | high |
+| `aic-equity` | `equityTaken` found | never | always a warning | high |
+| `aic-common-seal` | `doc.has(/common seal\|seal of (?:the )?(?:aic\|company\|foundation)\|under (?:its\|the) seal/i)` | `/resolution (?:of\|passed by) (?:the\|its) board\|board resolution\|in the presence of (?:two\|2) directors/i` | not found (warning, quoting the seal wording) | medium |
+| `aic-signatory` | always | `/authori[sz]ed signatory\|duly authori[sz]ed\|board resolution\|resolution (?:of\|passed by) (?:the\|its) board\|power of attorney\|authority to (?:sign\|execute)/i` | not found (warning) | medium |
+| `aic-aim-grant` | `doc.has(/(?:atal innovation mission\|niti aayog\|\baim\b)[^.]{0,120}(?:grant\|fund\|sanction\|support)\|(?:grant\|fund\|sanction)[^.]{0,120}(?:atal innovation mission\|niti aayog)/i)` | `/utili[sz]ation certificate\|gfr\|general financial rules\|audited statement of (?:accounts\|expenditure)\|statement of expenditure/i` | not found (warning) | medium |
+| `aic-open-to-all` | `doc.has(RESTRICTED)` | never | always an issue | high |
+
+Evidence for name, description, identifier and office findings is `sentenceAt` the relevant mention or match.
+
+---
+
+## 14. Key terms, amounts and contract facts
+
+### 14.1 Amounts (`src/lib/text/amounts.ts`)
+
+```js
+CURRENCY = /(₹|rs\.?|inr|rupees|usd|us\$|\$|eur|€|gbp|£)\s*([\d,]+(?:\.\d+)?)\s*(lakhs?|lacs?|crores?|cr\.?|million|mn|thousand)?|([\d,]+(?:\.\d+)?)\s*(lakhs?|lacs?|crores?|million)?\s*(?:indian )?(rupees|inr|usd|dollars|euros?)/gi
+MULT = { lakh: 1e5, lac: 1e5, crore: 1e7, cr: 1e7, million: 1e6, mn: 1e6, thousand: 1e3 }
+```
+
+`findAmounts(doc)`: `doc.findAll(CURRENCY, 200)`. For each match: symbol = group 1 or 6; number = group 2 or 4 with commas removed; unit = group 3 or 5, lower-cased, one trailing `s` or `.` removed. Skip if there is no symbol, the number is not finite, or it is 0. `value = number * (MULT[unit] ?? 1)`; skip if `value < 100` (section numbers, percentages). Currency: `₹ rs inr rupees` → INR; `usd us$ $ dollars` → USD; `eur € euro euros` → EUR; anything else (`gbp`, `£`) → GBP (the symbol is lower-cased with the first `.` removed first). `display` = `formatInr(value)` for INR, else `${currency} ${value.toLocaleString("en-US")}`.
+
+`formatInr(v)`: `>= 1e7` → `₹${(v/1e7).toFixed(v % 1e7 ? 2 : 0)} crore`; `>= 1e5` → `₹${(v/1e5).toFixed(v % 1e5 ? 2 : 0)} lakh`; else `₹` + `v.toLocaleString("en-IN")` (Indian digit grouping).
+
+### 14.2 Key terms (`extractKeyTerms`, `src/lib/checks/keyterms.ts`)
+
+In this order, each with the quote and page of its match:
+
+1. **Parties** (`findParties`): `doc.findAll(/hereinafter (?:jointly |collectively )?(?:referred to as|called)\s*(?:the\s+)?["“'‘]?([A-Za-z/&.\- ]{2,40})["”'’]?/gi, 8)`. For each: `role` = group 1 cleaned (`clean` = collapse, strip leading `[\s,:;"“”'(]+` and trailing `[\s,:;"“”')]+`) with a leading `the ` removed. Skip if `role` matches `NOT_A_PARTY = /\b(date|project|programme|program|agreement|mou|moa|term|period|grant|fund|funds|budget|purpose|events?|default|services?|deliverables?|work|scheme|amount|contribution|assets?|premises|parties)\b/i` unless it contains `first` or `second`. Look at the 500 characters of `full` before the match; cut from the last of: "between" (case-insensitive), "AND" (case-sensitive), "\nand", " and\n", "\nand\n" (case-insensitive); strip a leading `between`/`and` with an optional colon. `organisationIn(window)`: collapse whitespace, run `ORG` and `ORG_CAPS` (below), take the earlier match, strip leading debris `/^(?:(?:[A-Za-z]{1,2}|the|and|of)\s+)+/i`. Skip if none or already listed. Label: `role` in title case if shorter than 30 characters, else `Party`. At most 4 parties.
+   ```js
+   ORG      = /\b((?:[A-Z][A-Za-z&.'’-]*|of|for|and|the|de)(?:\s+(?:[A-Z][A-Za-z&.'’-]*|of|for|and|the|de)){0,9}\s+(?:Private\s+Limited|Pvt\.?\s+Ltd\.?|Limited|Ltd\.?|LLP|Foundation|Trust|Society|Bank(?:\s+of\s+[A-Z][A-Za-z]+)*|Company|Corporation|Institute|University|Association|Council|Authority|Ministry(?:\s+of\s+[A-Z][A-Za-z ]+)?|Mission|Federation|Fund|Inc\.?))\b/
+   ORG_CAPS = /\b([A-Z][A-Z&.'’-]+(?:\s+(?:[A-Z][A-Z&.'’-]+|OF|FOR|AND|THE)){0,9}\s+(?:PRIVATE\s+LIMITED|LIMITED|LTD\.?|LLP|FOUNDATION|TRUST|SOCIETY|BANK(?:\s+OF\s+[A-Z]+)*|COMPANY|CORPORATION|INSTITUTE|UNIVERSITY|ASSOCIATION|COUNCIL|AUTHORITY|FUND))\b/
+   ```
+   (Both case-sensitive.)
+2. **Date**: `DATE` (below) after `(?:dated|made (?:on|this)|entered into (?:on|this)|executed (?:on|this)|effective (?:date|from|as of)[^.\d]{0,30}|commenc\w* (?:on|from))[^.\d]{0,25}`, flag `i`; value = cleaned date.
+   ```js
+   MONTH = (?:January|February|March|April|May|June|July|August|September|October|November|December|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sept?|Oct|Nov|Dec)\.?
+   DATE  = (\d{1,2}(?:st|nd|rd|th)?\s+(?:day of\s+)?MONTH,?\s+\d{4}|MONTH\s+\d{1,2}(?:st|nd|rd|th)?,?\s+\d{4}|\d{1,2}[./-]\d{1,2}[./-]\d{2,4})
+   ```
+3. **Term**: `/(?:period|term|duration|tenure) of\s+((?:\w+\s+)?\(?\d{0,3}\)?\s*(?:calendar )?(?:months?|years?|days))/i`; value cleaned with the first `\s*\(\d+\)` removed ("twelve (12) months" → "twelve months"). If there is no term: **Ends** from `(?:until|till|up to|ending on|expire on)\s+` + `DATE` (flag `i`).
+4. **Value**: the largest INR amount → label `Value`. The largest non-INR amount → `Foreign value` if there is an INR value, else `Value`.
+5. **Payments**: `In tranches` (no quote) if `findAll(/\b(?:tranche|instal+ment)s?\b/i, 50)` finds 2 or more.
+6. **Notice period**: `/(\w+(?:\s*\(\d+\))?)\s+(?:calendar\s+)?days['’]?\s+(?:prior\s+|advance\s+)?(?:written\s+)?notice/i`; value `${digits} days` where digits = the number in brackets, else group 1 if all digits, else group 1 lower-cased.
+7. **Governing law**: `/(?:governed by|construed in accordance with)[^.]{0,40}laws? of (?:the )?(?:republic of )?([A-Za-z ]{3,30}?)(?:[.,;]| and )/i`; value cleaned and title-cased.
+8. **Disputes**: `/(?:seat|venue) of (?:the )?arbitration (?:shall be|is|will be)\s+(?:at |in )?([A-Z][A-Za-z ]{2,25})|courts? (?:at|of|in) ([A-Z][a-z]+(?: [A-Z][a-z]+)?)/` (**case-sensitive**, no `i`); value = group 1 or 2, cleaned.
+
+### 14.3 Contract facts (`src/lib/checks/facts.ts`, `facts-detect.ts`)
+
+Fields (`K.factFields`): `value` (rupees), `months`, `employees`, `counterparty`, plus `wording` for exception conditions.
+
+`contractFacts(doc, keyTerms, reviewerJson, storedCounterparty)`:
+- `value` = the largest INR amount (source `contract`).
+- `months = monthsFrom(Term key term value)` if the Term key term exists and gives a truthy number. `monthsFrom(text)`: `/(\d{1,3}|[a-z-]+)\s*(?:\(\d+\))?\s*[- ]?(months?|years?|days?)/i`; the number is the digits or a word from {one 1, two 2, three 3, four 4, five 5, six 6, seven 7, eight 8, nine 9, ten 10, eleven 11, twelve 12, eighteen 18, twenty 20, twenty-four 24, thirty 30, thirty-six 36}; years × 12; days → `round((n / 30) * 10) / 10`.
+- `counterparty` = `storedCounterparty` if set, else the first party from `findParties` whose name has no entity signal (`detectEntity(name)` is empty).
+- Then every non-empty (`!== undefined`, `null`, `""`) value in the reviewer's JSON for `value`, `months`, `employees`, `counterparty` overrides, with source `reviewer`. Invalid JSON counts as none.
+
+---
+
+## 15. Business rules
+
+`src/lib/checks/business.ts`, `business-kinds.ts` (`K.businessRuleKinds`). Rules are data (`BusinessRule` table): `name`, `description`, `kind`, `pattern`, `threshold`, `severity`, `guidance`, `appliesTo` (`;`-separated contract types), `entities` (`;`-separated), `exceptions` (JSON conditions), `enabled`.
+
+Starter rules (`K.starterBusinessRules`) are inserted once, the first time any review runs (`ensureStarterRules`, guarded by a `Meta` row `starter-business-rules`).
+
+For each rule in order:
+1. Skip if not `enabled` or not applicable: `appliesTo` empty or includes the type, **and** `entities` empty or (the review has an entity and it is listed). Otherwise `rulesRun++` (even for an unknown `kind`).
+2. **Exceptions** (`evaluateExceptions(parseConditions(exceptions), facts, doc.full)`). Conditions are `{field, op, value}`; `cleanConditions` keeps at most 10 valid ones, forces `op` to `lt`/`gt` (default `lt`) for numeric fields and `contains` for `counterparty`/`wording`, and strips `,`, `₹` and spaces from numbers. Evaluated in order; the first that holds excuses the rule:
+   - `wording`: the contract text (collapsed, lower-cased) contains the value (lower-cased, collapsed).
+   - `counterparty`: if the fact is unknown, the condition is noted as unknown; else excused when the counterparty name contains the value (case-insensitive).
+   - numeric (`value`, `months`, `employees`): unknown fact → noted; else excused when `actual < limit` (`lt`) or `actual > limit` (`gt`).
+   - Excused → one `pass` finding, detail `Not applied: ${reason}.` where the reason is e.g. "contract value is ₹1.50 lakh, below ₹2 lakh", "the counterparty has 8 employees, fewer than 10", or "the contract says "…"".
+3. Common finding fields: `id: biz-${rule.id}`, `ruleKey: biz:${rule.id}`, `check: business`, `category: "Business rule"`, `title: rule.name`. A **pass** has `info` severity and no recommendation. A **flag** is an `issue` with the rule's severity and `recommendation = guidance` (if any). If some exception could not be checked, a flag's detail gets a full stop if it has none, then ` This rule does not apply when ${unknown conditions joined by ", or when "}: add that under Contract facts on the Overview to check.`
+4. By kind (phrases are `pattern` split on `;`, trimmed, lower-cased, empties dropped; each is regex-escaped and searched with `doc.find(..., "i")`, a plain substring match):
+   - `REQUIRE_PHRASE`: the first phrase found → pass "Required wording is present." with its quote; none → flag with `description` or `None of these appear: ${pattern}`.
+   - `FORBID_PHRASE`: the first phrase found → flag with `description` or `Contains "${matched text}".`, quoted; none → pass "None of the restricted wording appears."
+   - `REQUIRE_CLAUSE`: `pattern` is a clause type key; the first segment whose `types` include it → pass `${clause label} clause found.` with quote `segment.text.slice(0, 200)` (raw, not collapsed) and page; none → flag with `description` or `No ${lowerLabel(clause label)} clause.`
+   - `MAX_DAYS`: `limit = threshold ?? 0`; `doc.findAll(/(\d{1,3})\s*(?:\([a-z\s-]+\)\s*)?(?:calendar |working |business )?days/i, 100)` keeping matches whose number is `> limit` and (no phrases, or the match's sentence quote, lower-cased, contains any phrase). First such → flag `${n} days, above the ${limit}-day limit.` + ` ${description}` if any; none → pass `No timelines above ${limit} days.`
+   - `MAX_AMOUNT`: `limit = threshold ?? 0`; INR amounts `> limit`, largest first → flag `${display} is above ${formatInr(limit)}.` + ` ${description}`; none → pass `No amounts above ${formatInr(limit)}.`
+
+---
+
+## 16. Calibration from feedback
+
+`src/lib/learning/calibration.ts`. Thresholds: `K.thresholds.calibration`.
+
+### 16.1 Votes and overrides
+
+- Each `FindingFeedback` row has `ruleKey`, `contractType` (the review's type), `verdict` (`useful` or `not_relevant`; anything other than `useful` counts as not relevant) and `weight` (2 when the voter's role is `legal`, else 1).
+- `votes[ruleKey|type]` and `votes[ruleKey|*]` = sums of weights per verdict.
+- `RuleOverride` rows give `mode` `on`/`off` per `ruleKey|type` (type may be `*`).
+
+### 16.2 Decision (`decide(cal, ruleKey, type)`)
+
+1. `override` = the override for `ruleKey|type`, else for `ruleKey|*`.
+2. `useType` = (type votes total `>= 2`) or (all-type votes total `< 5`). `votes` = type votes if `useType`, else all-type votes; `scope` accordingly.
+3. `override == off` → muted. `override == on` → no effect.
+4. `p = (useful + 1) / (useful + notRelevant + 2)` (Laplace).
+5. In order: `notRelevant >= 3 && p <= 0.25` → muted; else `notRelevant >= 2 && p <= 0.45` → downgraded; else `useful >= 3 && p >= 0.8` → promoted; else none.
+
+### 16.3 Applying it (`applyCalibration(findings, type, cal)`)
+
+- `pass` findings are never changed.
+- The rule key is `finding.ruleKey`, or for old findings `ruleKeyOf`: `legal-x` → `legal:x`, `biz-x` → `biz:x`, else `${check}:${slug(category + " " + title)}` cut to 80 characters.
+- `muted` → `learning = {effect: "muted", reason, originalSeverity}`; severity unchanged. Muted findings stay in the list (never deleted) but are excluded from the risk score and from the rule summary's counts.
+- `downgraded` → severity one step down the order `critical, high, medium, low, info` (no change, and no `learning`, if it is already `info`).
+- `promoted` → unchanged if `critical` or `high` (only a rule can call something critical); otherwise one step up, with `learning`.
+- `reason` (`explain`): `where` = `for ${lowerLabel(type label)}s` when the scope is the type (and type is not `*`), else `across all contract types`. Off override: `Switched off by your team ${where}.` (where only for type scope). Promoted: `${useful} of ${total} reviews marked this useful ${where}.` Otherwise: `${notRelevant} of ${total} reviews marked this not relevant ${where}.`
+
+---
+
+## 17. Assembling the result
+
+### 17.1 Sorting (`sortFindings`)
+
+Stable sort by status (`issue` 0, `warning` 1, `pass` 2), then by severity in `K.severities.order` (`critical, high, medium, low, info`). Ties keep insertion order: boilerplate (missing, per clause, one-sided), custom, legal (rule order), business (rule order). Muted findings are sorted like any other.
+
+### 17.2 Earlier AI findings and summary
+
+AI findings come from a separate step (`POST /api/reviews/[id]/ai`, `src/lib/ai/claude.ts`): `id: ai-${n}`, `ruleKey: ai:${slug(category)}`, `check: ai`, `status: issue`, uncalibrated when first added; it also replaces the summary and key terms (`summarySource = "ai"`) and sets `ai.status = "done"`. On a re-run of the same review:
+
+- `previousAi` = the earlier result's `ai` findings, each with `learning` removed and severity restored to `learning.originalSeverity` if present, then re-calibrated.
+- If the earlier `summarySource` was `ai`: keep its `summary` and `summarySource`, and its `keyTerms` if non-empty (else the new rule-based ones). Otherwise `summary = ruleSummary(...)`, `summarySource = "rules"`, fresh key terms.
+- `findings = sortFindings([...calibrated rule findings, ...previousAi])`.
+- `ai` = the earlier `ai` block if its status was `done`, else the input's.
+
+### 17.3 Rule summary (`ruleSummary(type, keyTerms, unmutedFindings)`)
+
+Only the fresh rule findings that are not muted are passed in.
+1. `contractTypeLabel(type)`; if 2 or more party key terms (labels other than Date, Term, Ends, Value, Foreign value, Payments, Notice period, Governing law, Disputes): ` between ${first} and ${second}`; if a `Value` term: `, worth ${value}`; if a `Term`: `, for ${term}`, else if `Ends`: `, until ${ends}`; then `.`.
+2. `issues` = findings with status `issue`; `serious` = those with severity critical or high. No issues: ` No issues were found by the automated checks; warnings are worth a read before signing.` Otherwise ` ${n} issue(s) found` + either `, ${k} of them serious. Start with: ${first three serious titles, each with its first letter lower-cased if it is a capital followed by a lower-case letter, joined by "; "}.` or `, none of them serious.`
+
+### 17.4 Risk score and band (`src/lib/review/types.ts`)
+
+- Weights `K.risk.weights`: critical 25, high 12, medium 5, low 2, info 0.
+- `points` = Σ over findings that are not muted: the weight for an `issue`, half the weight for a `warning`, nothing for a `pass`. AI findings count.
+- `score = round(100 * (1 - e^(-points / 80)))`.
+- Band: `>= 50` "High risk" (clay); `>= 20` "Needs attention" (gold); else "Low risk" (moss).
+
+### 17.5 Other fields
+
+`checksRun = {legalRules: legal.rulesRun, businessRules: business.rulesRun, repositoryDocs: repository.length, libraryClauses: library.length}`. `detectedType`, `detectedConfidence`, `detectedLearned` come from `input.detected`. `facts = {values, source}` from section 14.3. `run.ts` stores `riskScore(result.findings)` and the JSON result.
+
+---
+
+## 18. Clause library import and interpretation
+
+### 18.1 Parsing the library PDF (`parseClauseLibrary`, `src/lib/library/parse.ts`)
+
+Structure is read from font and size, because plain text loses where one version ends and the next begins.
+
+1. **Lines**: for every page, walk text items (`str` present). `y = round(transform[5])`. An item whose `y` is within 2 of the current line's `y` is appended to it; otherwise the current line is closed and a new one starts with `font = item.fontName`, `size = round(|transform[0]|)`, `x = round(transform[4])`. Lines whose text is blank are dropped.
+2. `topicSize` = the largest size. If no line's trimmed text matches `SECTION = /^(Standard Clause|Alternative Clauses)$/i`, the file is not a library (empty result).
+3. `labelStyles` = the set of `font|size` of every line directly after a section marker. `headingFont` = the font of the first line at `topicSize`. `margin` = the smallest `x`.
+4. Walk the lines (`t` = trimmed text):
+   - size equals `topicSize` → new topic named `t`; section and current version reset.
+   - matches `SECTION` → section = `standard` or `alternative`; current version reset.
+   - no topic or no section yet → ignore.
+   - style in `labelStyles` → if there is a current version with no title and no body yet, append ` ${t}` to its label (a wrapped label); else start a new version `{variant: section, label: t, title: "", body: []}`.
+   - no current version → ignore.
+   - size 14 and the version has no title and no body yet → it is the title.
+   - otherwise body text: `isSubheading = font == headingFont && 11 < size < topicSize`; `startsItem = /^(?:\d{1,2}[.)]|\([a-z0-9]{1,4}\)|[a-z][.)])\s/i`. If neither, and there is a previous body line not starting with `\n`, append ` ${t}` to it (a wrapped line). Else push `\n${t}` for a subheading, or `"  ".repeat(max(0, round((x - margin) / 18))) + t`.
+5. Each version: label collapsed and trimmed; `text = body.join("\n")` with `\n{3,}` → `\n\n`, trimmed. Versions with empty text and topics with no versions are dropped.
+
+`displayClauseText(text)` replaces placeholders `#NAME#` (1 to 60 characters, no `#` or newline) with `[Name]` in title case: lower-cased, then the first character of each space-separated word upper-cased. Used whenever library wording is shown or suggested.
+
+### 18.2 Interpretation (`interpretClause`, `src/lib/library/interpret.ts`)
+
+For each version (`topic`, `label`, `title`, `text`):
+
+- **Clause type**: the first `TOPIC_TYPES` entry whose regex matches the topic; otherwise `classifyClause(`${topic} ${title}`, text).type`. Anything not a known clause type becomes `other`.
+
+  | Topic regex (case-insensitive) | Type |
+  | --- | --- |
+  | `registration\|rule 144\|stock\|shares\|capitali[sz]ation\|eligibility for plan\|participation\|administration\|offering period\|restrictions on transfer\|covenants of the company\|security interest\|erisa\|release of claims\|cooperation\|older workers\|further assurances` | other |
+  | `survival` | survival |
+  | `equitable relief\|remedies\|duty to mitigate` | remedies |
+  | `arbitration` | dispute_resolution |
+  | `definitions\|headings` | definitions |
+  | `no reliance` | entire_agreement |
+  | `limited warranty` | warranties |
+  | `securities law\|export control\|government end user` | compliance |
+  | `code of business conduct\|ethics` | anti_bribery |
+  | `data privacy\|data protection\|description of data\|standard of care\|back-up data` | data_protection |
+  | `intellectual property\|escrow of source\|customer restrictions\|licen[cs]e grant\|infringement\|independent development` | ip |
+  | `confidential\|leftovers\|exchange of information\|reverse engineering\|use of information\|required disclosure\|permitted disclosure\|marking\|notification of disclosure\|non-disclosure` | confidentiality |
+  | `non-competition\|non-solicitation\|non-disparagement` | non_solicitation |
+  | `effect of termination\|suspension of\|cancellation or termination` | termination |
+  | `insurance` | insurance |
+  | `liability for` | liability |
+  | `non-exclusivity` | relationship |
+  | `publications` | branding |
+  | `section 409a` | taxes |
+  | `fringe benefits\|severance benefits\|paid vacation\|medical benefits\|payroll deductions` | payment |
+  | `at-will employment` | term |
+  | `purpose\|support services\|software updates\|obligations\|facilities and equipment\|equipment and materials\|improvement opportunities\|changes to products\|product materials\|rights and duties\|terms of services\|free trial\|event\|menu\|dishes\|catering\|alcohol` | scope |
+
+- **validFor** (which contract types the version is meant for): every `CONTEXTS` entry whose regex matches the **label** contributes its types; only if none does, entries matching the **topic** are used. De-duplicated, in order.
+
+  | Regex (case-insensitive) | Types |
+  | --- | --- |
+  | `independent contractor\|consult` | consultancy |
+  | `employment\|executive\|severance\|retirement\|at-will\|fringe\|vacation\|medical benefit\|payroll\|employee cooperation\|stock purchase plan` | employment |
+  | `non-disclosure agreement\|\bnda\b\|confidentiality agreement` | nda |
+  | `data sharing` | partnership, mou |
+  | `services agreement\|\bsaas\b\|software as a service\|subscription\|software licen\|end user licen\|product sales\|product resale\|reseller\|distribution\|supply\|catering\|event\|menu\|guests\|dishes\|alcohol` | service |
+  | `lease\|licen[cs]e of premises` | lease |
+  | `grant agreement` | grant, csr |
+  | `incubat\|startup support` | incubation |
+
+  An empty list means "any contract".
+- **US law**: `jurisdiction = "us"` if `usLawReference(`${topic} ${label} ${title} ${text}`)` finds anything, else empty.
+
+### 18.3 US-law references
+
+```js
+US_LAW = /\bERISA\b|older workers benefit|\bOWBPA\b|section 409a|section 280g|rule 144|securities act of 1933|securities exchange act|exchange act of 1934|internal revenue code|\bHIPAA\b|employee stock purchase plan|registration rights|\bat-will\b|\bCOBRA\b|\bFLSA\b|federal (?:law|securities)|federal and state securities|state securities laws|united states securities|american arbitration association|\d+ U\.S\.C\.|united states (?:government|patent)|outside (?:of )?the united states|new york, new york|federal information security|federal, state,? (?:and|or) (?:local|other)/i
+```
+`usLawReference(text)` returns the first match in the collapsed text, or null. Used on library versions at import and on every contract segment during review (section 11.5).
+
+### 18.4 Phrases for findings
+
+`pluralTypeName(type)`: grant → "grant agreements", csr → "CSR agreements", mou → "MoUs", partnership → "partnership and collaboration agreements", service → "service and vendor agreements", consultancy → "consultancy agreements", nda → "NDAs", employment → "employment and fellowship agreements", donation → "donation agreements", incubation → "incubation agreements", lease → "leases and licences", other → "other contracts". `validForPhrase(types)`: empty → "any contract"; one → its plural; several → all but the last joined by ", ", then " or " and the last.
+
+### 18.5 Storing (`importLibrary`, `src/lib/library/index.ts`)
+
+- Key per version: `${slug(topic)}|${variant}|${slug(label)}` (slug: lower-case, non-alphanumeric runs → `-`, trimmed, at most 80 characters); a repeat within the same import gets `-2`, `-3`… on the label part.
+- Existing key: wording, source and jurisdiction are updated; clause type and validFor are updated only if a person has not edited the entry (`edited = false`). New key: created with the interpretation and the next `position`.
+- Each saved version is also a clause-type training example `library:${id}` with `clauseSample(title || topic, text)` and its clause type, except versions typed `other`, whose example is deleted (they would teach the classifier to drop real clauses into `other`). People's corrections to clause type or validFor set `edited = true` and resync the example.
+
+---
+
+## 19. Finding catalogue
+
+| Source | `id` | `ruleKey` | Status / severity |
+| --- | --- | --- | --- |
+| Missing clause | `bp-missing-<clauseType>` | `bp:missing:<clauseType>` | issue / clause importance |
+| Wording | `bp-wording-<position>` | `bp:wording:<clauseType>` | pass info, or warning one step below importance |
+| US law | `lib-us-law-<position>` | `lib:us-law:<clauseType>` | warning / medium |
+| Wrong context | `lib-context-<position>` | `lib:context:<clauseType>` | warning / medium (high-importance types) or low |
+| Unfamiliar | `bp-unfamiliar-<position>` | `bp:unfamiliar` | warning / low |
+| One-sided term | `bp-onesided-<slug(title)>` | `bp:one-sided:<slug(title)>` | issue / per term |
+| Custom clause | `custom-<clauseId>` | `custom:<clauseId>` | pass info; warning low (differs or optional missing); issue / clause severity (required missing) |
+| Legal | `legal-<ruleId>` | `legal:<ruleId>` | pass info, or the rule's outcome / rule severity |
+| Business | `biz-<ruleId>` | `biz:<ruleId>` | pass info, or issue / rule severity |
+| AI | `ai-<n>` | `ai:<slug(category)>` | issue / model's severity |
+
+Rule keys must never change: feedback, overrides and calibration are keyed on them. Ids must be stable across re-runs because feedback is stored per review and finding id; `position`-based ids are stable as long as segmentation of the same text is unchanged.
+
+---
+
+## 20. Quirks a rebuild must copy or consciously fix
+
+These are behaviours of the current code that look unintended. A rebuild that must match results exactly should copy them; fixing them changes results.
+
+1. **`TOP` treats any line starting "N word" as a numbered point.** The `(?=[A-Z]{2})` lookahead is meant to accept "3 TERMINATION" but the `i` flag makes it accept any two letters. A wrapped line such as "1 month's notice…" (any `n == 1`, or a number within 3 of the last) starts a bogus clause headed with its first words, and resets `last`. Short ones are merged back (under 160 characters), longer ones are not.
+2. **Rupee amounts inside words.** `CURRENCY` has no word boundary before `rs`, so "years 2025" reads as ₹2,025 and "members 150" as ₹150. A false amount changes the Value key term and the `value` fact (and so value exceptions) when it is the largest rupee amount found, and trips a `MAX_AMOUNT` rule whenever it is above the limit.
+3. **Custom clause headings are matched on flat text.** The name pattern starts with `(?:^|\n)`, but `find` searches `flat`, where single line breaks are spaces. A heading on its own line is found only at the very start of the document or after a blank line or page break; otherwise the check falls back to phrases and wording similarity.
+4. **Three-digit percentages.** `percentagesNear` captures `\d{1,2}`, so "100%" is read as 0% (the lazy gap absorbs the first digit) and passes the FCRA 20% and CSR 5% caps.
+5. **Unstructured chunk offsets drift.** The paragraph splitter uses `/\n\s*\n/` but advances offsets by `p.length + 2`, so a separator like `"\n \n"` shifts every later chunk's start by the extra characters.
+6. **Mixed similarity scales.** When a library version is recognised only by meaning (score `>= 0.9`), that embedding score is compared with, and reported as, the TF-IDF similarity of the clause (`similarity` and the "% similar" text).
+7. **Different learned-type rules with and without the model.** With embeddings, only a person's example (`>= 0.9`) can change a clause's primary type; library examples only add a secondary type. Without embeddings (and always at ingest), the TF-IDF nearest example (`>= 0.6`) changes the primary type whether it came from a person or from the library.
+8. **AIC identifier patterns become case-insensitive** because they are run through `findAll` (forced `gi`), so lower-case strings of the right shape count as CIN, PAN or TAN.
+9. **Row order is unspecified for repository documents and their clauses** (no `orderBy`). Ties in "best match" and in the stable ranking of suggestions are resolved by that order, so a rebuild should order them deterministically (for example by creation time) and accept that ties may resolve differently.
+10. **`textSource` is `"pdf"` for Word and text files** as well as text-layer PDFs.
+11. **Business rules with an unknown `kind`** are counted in `rulesRun` but produce no finding.
+12. **`REQUIRE_CLAUSE` pass quotes** use the raw first 200 characters of the segment (line breaks included, not collapsed), unlike other quotes.
+13. **Explain text for overrides**: an "off" override found at `*` level still says "for <type>s" when the vote scope happens to be the type.
+14. **The CSR override counts `schedule vii` with the short-word suffix**, so "schedule viii" also counts; likewise `csr` matches "csrs".
+
+## 21. Checking a rebuild against this engine
+
+`npm run spec` (`scripts/spec.ts`) runs `computeReview` on the invented contracts in `spec/fixtures` and compares each result with `spec/expected`. Its inputs are fixed so the output is deterministic: no repository, clause library, custom clauses, feedback or learned models; the three starter business rules with ids `starter-1` to `starter-3`; `useMeaning: false` (word matching only). Fixtures supply page text directly, so extraction (section 3) is not covered. The rest exercises sections 4 to 9 and 11 to 17 without the meaning layer, the repository comparison or calibration; those parts need their own tests in a rebuild, built from the formulas above. `npm run eval` scores segmentation and typing against a confidential set of real contracts that is not in the repository.

@@ -36,7 +36,7 @@ const SUB = /^(\d{1,2})\.(\d{1,2})\.?\s+(?=[A-Za-z(“"])(.*)$/;
 
 // A point shorter than this, with no title of its own, stays in the clause
 // above it: list items in schedules and process notes are not clauses.
-const MIN_UNTITLED = 160;
+export const MIN_UNTITLED = 160;
 
 function isCaps(line: string): boolean {
   const letters = line.replace(/[^A-Za-z]/g, "");

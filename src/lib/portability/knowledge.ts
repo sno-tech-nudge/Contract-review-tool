@@ -1,0 +1,98 @@
+import { CONTRACT_TYPES, CLAUSE_TYPES, CLAUSE_CATEGORIES, BASELINE_EXPECTED } from "../contracts/types";
+import { TITLE_PHRASES, GENERIC_CAP, TITLE_WEIGHT } from "../contracts/classify";
+import { MIN_UNTITLED } from "../contracts/segment";
+import { ENTITIES } from "../contracts/entities";
+import { ENTITY_PROFILES } from "../contracts/entity-profiles";
+import { LAWS, LEGAL_RULES } from "../checks/legal/rules";
+import { BUSINESS_RULE_KINDS } from "../checks/business-kinds";
+import { STARTER_RULES } from "../checks/business";
+import { FACT_FIELDS } from "../checks/facts";
+import { MODEL_CLAUSES, MODEL_CLAUSE_SOURCE } from "../checks/model-clauses";
+import { ALIGNED, DIFFERENT, LIBRARY_MATCH } from "../checks/boilerplate";
+import { DIFFERENT as CUSTOM_DIFFERENT, PRESENT as CUSTOM_PRESENT, SEVERITIES } from "../library/custom";
+import { THRESHOLDS as CALIBRATION } from "../learning/calibration";
+import { CONTRACT_MATCH, CLAUSE_MATCH } from "../learning";
+import { SAME_MEANING, SAME_CLAUSE } from "../review/semantic";
+import { EMBEDDING_MODEL, QUERY_PREFIX } from "../embeddings";
+import { REVIEW_STAGES } from "../review/engine";
+import { RISK_WEIGHT, SEVERITY_ORDER, SEVERITY_LABEL } from "../review/types";
+import { FULL_CONTRACT_LIMIT, SOURCES, INSTRUCTIONS as ASK_INSTRUCTIONS } from "../ai/ask";
+import { SYSTEM as AI_REVIEW_SYSTEM } from "../ai/claude";
+import { MIN_PASSWORD, ROLES, SETUP_DAYS } from "../users";
+import { SESSION_MAX_AGE, TEAM_SESSION_MAX_AGE } from "../auth";
+
+// Everything the tool knows that lives in code rather than in the database:
+// the lists, rules, thresholds and prompts a rebuild must carry over. Exported
+// as JSON in every data export (knowledge.json) and to docs/rebuild/knowledge.json
+// by `npm run knowledge`. Rule logic itself (when a rule applies, what wording
+// satisfies it) is in the source and described in docs/rebuild/review-engine.md.
+
+export const KNOWLEDGE_VERSION = 1;
+
+export function knowledgeCatalogue() {
+  return {
+    knowledgeVersion: KNOWLEDGE_VERSION,
+    contractTypes: Object.entries(CONTRACT_TYPES).map(([key, t]) => ({
+      key,
+      label: t.label,
+      signals: t.signals,
+      titlePhrases: TITLE_PHRASES[key as keyof typeof TITLE_PHRASES] ?? [],
+      titleWeight: key === "other" ? 0 : TITLE_WEIGHT(key as Parameters<typeof TITLE_WEIGHT>[0]),
+      baselineExpectedClauses: BASELINE_EXPECTED[key as keyof typeof BASELINE_EXPECTED],
+    })),
+    contractTypeDetection: { genericSignalCap: GENERIC_CAP, minimumScore: 4, csrOverrideMentions: 2, csrOverrideBonus: 35, headCharacters: 6000 },
+    clauseTypes: Object.entries(CLAUSE_TYPES).map(([key, t]) => ({ key, ...t })),
+    clauseCategories: CLAUSE_CATEGORIES,
+    segmentation: { minUntitledClauseCharacters: MIN_UNTITLED },
+    entities: Object.entries(ENTITIES).map(([key, e]) => ({ key, label: e.label, signals: e.signals, profile: ENTITY_PROFILES[key as keyof typeof ENTITY_PROFILES] ?? null })),
+    laws: Object.entries(LAWS).map(([key, l]) => ({ key, ...l })),
+    legalRules: LEGAL_RULES.map((r) => ({
+      id: r.id,
+      ruleKey: `legal:${r.id}`,
+      law: r.law,
+      title: r.title,
+      reference: r.reference,
+      severity: r.severity,
+      appliesWhen: r.appliesWhen,
+      recommendation: r.recommendation,
+    })),
+    businessRuleKinds: BUSINESS_RULE_KINDS,
+    starterBusinessRules: STARTER_RULES,
+    factFields: FACT_FIELDS,
+    modelClauses: { source: MODEL_CLAUSE_SOURCE, clauses: MODEL_CLAUSES },
+    severities: { order: SEVERITY_ORDER, labels: SEVERITY_LABEL, customClauseSeverities: SEVERITIES },
+    risk: {
+      weights: RISK_WEIGHT,
+      formula: "points = sum over unmuted findings of weight (issue) or weight/2 (warning); score = round(100 * (1 - exp(-points / 80)))",
+      bands: [
+        { min: 50, label: "High risk", tone: "clay" },
+        { min: 20, label: "Needs attention", tone: "gold" },
+        { min: 0, label: "Low risk", tone: "moss" },
+      ],
+    },
+    thresholds: {
+      boilerplate: { aligned: ALIGNED, different: DIFFERENT, libraryMatch: LIBRARY_MATCH },
+      customClauses: { different: CUSTOM_DIFFERENT, present: CUSTOM_PRESENT },
+      meaning: { sameMeaning: SAME_MEANING, sameClause: SAME_CLAUSE },
+      learnedTypes: { contractMatch: CONTRACT_MATCH, clauseMatch: CLAUSE_MATCH },
+      calibration: CALIBRATION,
+    },
+    embeddings: { model: EMBEDDING_MODEL, pooling: "cls", normalised: true, dimensions: 384, queryPrefix: QUERY_PREFIX },
+    reviewStages: REVIEW_STAGES,
+    ai: {
+      defaultModel: "claude-opus-5-5",
+      reviewSystemPrompt: AI_REVIEW_SYSTEM,
+      askInstructions: ASK_INSTRUCTIONS,
+      askFullContractLimitCharacters: FULL_CONTRACT_LIMIT,
+      askSourceCount: SOURCES,
+    },
+    auth: {
+      roles: ROLES,
+      minPasswordLength: MIN_PASSWORD,
+      setupLinkDays: SETUP_DAYS,
+      personSessionSeconds: SESSION_MAX_AGE,
+      teamSessionSeconds: TEAM_SESSION_MAX_AGE,
+      passwordHash: "scrypt, 16-byte salt, 64-byte key, stored as scrypt:<salt base64>:<key base64>",
+    },
+  };
+}

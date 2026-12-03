@@ -100,7 +100,7 @@ export function runBusinessCheck(
 
 // A few example rules so the business tab is not empty on day one. They are
 // clearly labelled as examples and can be edited or deleted.
-const STARTER_RULES = [
+export const STARTER_RULES = [
   {
     name: "Payment within 45 days",
     description: "Example rule: payments and disbursements should not take longer than 45 days.",

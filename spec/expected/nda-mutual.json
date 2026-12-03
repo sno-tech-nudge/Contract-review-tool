@@ -1,0 +1,234 @@
+{
+  "riskScore": 27,
+  "result": {
+    "contractType": "nda",
+    "entity": "delta",
+    "facts": {
+      "values": {
+        "counterparty": "Northwind Analytics Private Limited"
+      },
+      "source": {
+        "counterparty": "contract"
+      }
+    },
+    "detectedType": "nda",
+    "detectedConfidence": 0.93,
+    "detectedLearned": false,
+    "summary": "NDA. 2 issues found, 1 of them serious. Start with: no dispute resolution clause.",
+    "summarySource": "rules",
+    "keyTerms": [
+      {
+        "label": "Governing law",
+        "value": "India",
+        "quote": "Governing law This Agreement is governed by the laws of India.",
+        "page": 1
+      }
+    ],
+    "findings": [
+      {
+        "id": "bp-missing-dispute_resolution",
+        "ruleKey": "bp:missing:dispute_resolution",
+        "check": "boilerplate",
+        "category": "Missing clause",
+        "title": "No dispute resolution clause",
+        "detail": "A standard NDA usually includes a dispute resolution clause.",
+        "severity": "high",
+        "status": "issue",
+        "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
+        "suggestion": {
+          "text": "The Parties shall first attempt to resolve any dispute arising out of or in connection with this Agreement amicably through good-faith discussions between their senior representatives within thirty (30) days. Failing such resolution, the dispute shall be referred to arbitration by a sole arbitrator appointed by mutual consent under the Arbitration and Conciliation Act, 1996. The seat and venue of arbitration shall be [city], India, and the proceedings shall be conducted in English.",
+          "source": "Starter clause library (review with legal before use)"
+        }
+      },
+      {
+        "id": "bp-missing-definitions",
+        "ruleKey": "bp:missing:definitions",
+        "check": "boilerplate",
+        "category": "Missing clause",
+        "title": "No definitions clause",
+        "detail": "A standard NDA usually includes a definitions clause.",
+        "severity": "low",
+        "status": "issue",
+        "recommendation": "Add the clause, or confirm with the counterparty why it has been left out."
+      },
+      {
+        "id": "legal-execution-authority",
+        "ruleKey": "legal:execution-authority",
+        "check": "legal",
+        "category": "Stamp duty & execution",
+        "title": "Signing authority",
+        "detail": "There is no execution block or statement of signing authority.",
+        "severity": "medium",
+        "status": "warning",
+        "reference": "Indian Contract Act, 1872 and the entities' constitutions: signatories need authority (e.g. board resolution) to bind the organisation",
+        "recommendation": "Add an execution block with each signatory's name and designation, and a representation that they are duly authorised."
+      },
+      {
+        "id": "legal-law-dispute-forum",
+        "ruleKey": "legal:law-dispute-forum",
+        "check": "legal",
+        "category": "Governing law & disputes",
+        "title": "Dispute forum",
+        "detail": "The contract does not say how or where disputes will be resolved.",
+        "severity": "medium",
+        "status": "warning",
+        "reference": "Arbitration and Conciliation Act, 1996: the seat decides which courts supervise the arbitration",
+        "recommendation": "Provide for amicable resolution first, then arbitration seated in an Indian city (or the courts of that city)."
+      },
+      {
+        "id": "legal-aic-legal-name",
+        "ruleKey": "legal:aic-legal-name",
+        "check": "legal",
+        "category": "Entity constitution",
+        "title": "AIC's registered name",
+        "detail": "The contract does not name AIC NCore Developmental Impact Foundation. Check that the right entity is a party.",
+        "severity": "medium",
+        "status": "warning",
+        "reference": "Certificate of Incorporation (CIN U74999KA2018NPL113520); MoA cl. 1",
+        "recommendation": "Use the exact registered name, \"AIC NCore Developmental Impact Foundation\", with its CIN U74999KA2018NPL113520, in the parties clause and signature block."
+      },
+      {
+        "id": "legal-aic-signatory",
+        "ruleKey": "legal:aic-signatory",
+        "check": "legal",
+        "category": "Entity constitution",
+        "title": "Authority of AIC's signatory",
+        "detail": "The contract does not say who signs for AIC or under what authority. Its Board acts or delegates (AoA art. 30 and 35), so cite the resolution or delegation.",
+        "severity": "medium",
+        "status": "warning",
+        "reference": "Companies Act, 2013 s.179 (powers of the Board); AoA art. 30 (delegation to committees) and art. 35 (CEO, manager and other officers appointed by the Board)",
+        "recommendation": "Name AIC's signatory and their authority (Board resolution or delegation of powers), and keep a copy of the resolution with the signed contract."
+      },
+      {
+        "id": "legal-stamp-duty",
+        "ruleKey": "legal:stamp-duty",
+        "check": "legal",
+        "category": "Stamp duty & execution",
+        "title": "Stamp duty",
+        "detail": "Stamp duty is not mentioned.",
+        "severity": "low",
+        "status": "warning",
+        "reference": "Indian Stamp Act, 1899, s.35 and state stamp acts: an unstamped agreement is not admissible in evidence until duty and penalty are paid",
+        "recommendation": "Execute the agreement on stamp paper or e-stamp of the right value for the state of execution, and say which party bears the duty."
+      },
+      {
+        "id": "legal-law-governing",
+        "ruleKey": "legal:law-governing",
+        "check": "legal",
+        "category": "Governing law & disputes",
+        "title": "Governing law",
+        "detail": "The contract is governed by Indian law.",
+        "severity": "info",
+        "status": "pass",
+        "quote": "Governing law This Agreement is governed by the laws of India.",
+        "page": 1,
+        "reference": "Choice of law: an Indian non-profit should contract under Indian law where possible, since FCRA, CSR and tax obligations are Indian"
+      },
+      {
+        "id": "legal-aic-objects",
+        "ruleKey": "legal:aic-objects",
+        "check": "legal",
+        "category": "Entity constitution",
+        "title": "Purpose within AIC's objects",
+        "detail": "An operating contract (staff, premises, services or confidentiality). MoA cl. 3B lets AIC hire staff, keep offices and engage services to further its objects.",
+        "severity": "info",
+        "status": "pass",
+        "reference": "MoA cl. 3A and 3B (objects: setting up and running the Atal Incubation Centre for technology startups); Companies Act, 2013 s.8(1)"
+      },
+      {
+        "id": "legal-aic-no-profit-to-members",
+        "ruleKey": "legal:aic-no-profit-to-members",
+        "check": "legal",
+        "category": "Entity constitution",
+        "title": "No profit or benefit to AIC's members",
+        "detail": "No dividend, profit share or payment to AIC's members or directors was found.",
+        "severity": "info",
+        "status": "pass",
+        "reference": "MoA cl. 5: income applied only to the objects; no dividend, bonus or profit to members; members paid only expenses, reasonable interest or rent, or for services actually rendered. Companies Act, 2013 s.8(1)(c)"
+      },
+      {
+        "id": "biz-starter-1",
+        "ruleKey": "biz:starter-1",
+        "check": "business",
+        "category": "Business rule",
+        "title": "Payment within 45 days",
+        "severity": "info",
+        "status": "pass",
+        "detail": "No timelines above 45 days."
+      },
+      {
+        "id": "biz-starter-2",
+        "ruleKey": "biz:starter-2",
+        "check": "business",
+        "category": "Business rule",
+        "title": "No automatic renewal",
+        "severity": "info",
+        "status": "pass",
+        "detail": "None of the restricted wording appears."
+      },
+      {
+        "id": "biz-starter-3",
+        "ruleKey": "biz:starter-3",
+        "check": "business",
+        "category": "Business rule",
+        "title": "Large contracts need leadership sign-off",
+        "severity": "info",
+        "status": "pass",
+        "detail": "No amounts above ₹50 lakh."
+      }
+    ],
+    "clauses": [
+      {
+        "heading": "Preamble",
+        "clauseType": "parties",
+        "page": 1,
+        "quote": "MUTUAL NON-DISCLOSURE AGREEMENT This Agreement is made between The Nudge Institute, acting for the delta prize, and Northwind Analytics Private Limited.",
+        "similarity": null
+      },
+      {
+        "heading": "Confidential information",
+        "clauseType": "confidentiality",
+        "page": 1,
+        "quote": "1. Confidential information Confidential information means any information shared by one party with the other in connection with the delta prize, whether written or oral.",
+        "similarity": null
+      },
+      {
+        "heading": "Obligations",
+        "clauseType": "confidentiality",
+        "page": 1,
+        "quote": "2. Obligations Each party shall use the other's confidential information only to evaluate a possible collaboration and shall not disclose it to anyone except its employees who need to know.",
+        "similarity": null
+      },
+      {
+        "heading": "Exclusions",
+        "clauseType": "other",
+        "page": 1,
+        "quote": "3. Exclusions These obligations do not apply to information that is public, already known to the receiving party, or required to be disclosed by law.",
+        "similarity": null
+      },
+      {
+        "heading": "Term",
+        "clauseType": "term",
+        "page": 1,
+        "quote": "4. Term The obligations last for three years from the date of disclosure. 5. Return of information On request, each party shall return or destroy the other's confidential information. 6. Governing…",
+        "similarity": null
+      }
+    ],
+    "comparedWith": [],
+    "coverage": {
+      "expected": 7,
+      "present": 5,
+      "basis": "baseline",
+      "basisCount": 0
+    },
+    "checksRun": {
+      "legalRules": 8,
+      "businessRules": 3,
+      "repositoryDocs": 0,
+      "libraryClauses": 0
+    },
+    "ai": {
+      "status": "off"
+    }
+  }
+}

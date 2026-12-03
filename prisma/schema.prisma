@@ -192,7 +192,7 @@ model LearningEvent {
 // code, so the team can add to it and correct how each version is read.
 model LibraryClause {
   id           String   @id @default(cuid())
-  key          String   @unique // topic + label, so re-importing a file updates instead of duplicating
+  key          String   @unique // topic + variant + label, so re-importing a file updates instead of duplicating
   topic        String
   clauseType   String
   variant      String // standard | alternative

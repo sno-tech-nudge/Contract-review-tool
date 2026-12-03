@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Copy, Link2, Power, ShieldCheck, UserPlus } from "lucide-react";
+import { Copy, Link2, Power, ShieldCheck, UserPlus, Download } from "lucide-react";
 import { useToast } from "@/components/Toast";
 import { formatDate } from "@/components/ui";
 
@@ -233,6 +233,20 @@ export function TeamManager({
           </li>
         ))}
       </ul>
+
+      {isAdmin && (
+        <section className="card export-card">
+          <span className="kicker">Export everything</span>
+          <p className="summary">
+            One zip with every contract file, every review, the repository, clause library, rules, feedback and learning, team accounts (passwords stay hashed), the built-in checks
+            and thresholds, the database schema and the rebuild guide. Use it to back up the tool or to move it into another system. It contains confidential contracts: store it
+            accordingly.
+          </p>
+          <a className="btn btn--ghost btn--sm" href="/api/admin/export" download>
+            <Download /> Download full export
+          </a>
+        </section>
+      )}
     </main>
   );
 }

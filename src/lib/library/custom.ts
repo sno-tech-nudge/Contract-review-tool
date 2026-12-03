@@ -54,8 +54,8 @@ export function scopePhrase(c: Pick<CustomClause, "contractTypes" | "entities">)
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 // Below this the clause is there but worded unlike the team's standard;
 // above PRESENT a clause with no tell-tale phrase still counts as found.
-const DIFFERENT = 0.3;
-const PRESENT = 0.45;
+export const DIFFERENT = 0.3;
+export const PRESENT = 0.45;
 
 export function runCustomClauseCheck(input: {
   doc: DocText;

@@ -1,0 +1,515 @@
+{
+  "riskScore": 79,
+  "result": {
+    "contractType": "incubation",
+    "entity": "delta",
+    "facts": {
+      "values": {
+        "value": 20000,
+        "months": 12
+      },
+      "source": {
+        "value": "contract",
+        "months": "contract"
+      }
+    },
+    "detectedType": "incubation",
+    "detectedConfidence": 0.93,
+    "detectedLearned": false,
+    "summary": "Incubation agreement, worth ₹20,000, for twelve months. 16 issues found, 4 of them serious. Start with: no termination clause; no dispute resolution clause; no indemnity clause.",
+    "summarySource": "rules",
+    "keyTerms": [
+      {
+        "label": "Date",
+        "value": "1 March 2026",
+        "quote": "This Incubation Agreement is made on 1 March 2026 between AIC NCore, a private limited company having its office in Mumbai (\"AIC\"), and Brightleaf Farm Tech Private Limited, a company incorporated under the Companies Act, 2013 (\"Incubatee\").",
+        "page": 1
+      },
+      {
+        "label": "Term",
+        "value": "twelve months",
+        "quote": "Scope AIC shall provide the Incubatee with office space, mentoring and access to its network for a period of twelve months.",
+        "page": 1
+      },
+      {
+        "label": "Value",
+        "value": "₹20,000",
+        "quote": "Payment The Incubatee shall pay a facility fee of Rs. 20,000 per month within 90 days of each invoice.",
+        "page": 1
+      },
+      {
+        "label": "Governing law",
+        "value": "State Of New York",
+        "quote": "Governing law This Agreement shall be governed by the laws of the State of New York.",
+        "page": 2
+      }
+    ],
+    "findings": [
+      {
+        "id": "bp-missing-termination",
+        "ruleKey": "bp:missing:termination",
+        "check": "boilerplate",
+        "category": "Missing clause",
+        "title": "No termination clause",
+        "detail": "A standard incubation agreement usually includes a termination clause.",
+        "severity": "high",
+        "status": "issue",
+        "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
+        "suggestion": {
+          "text": "Either Party may terminate this Agreement by giving the other Party not less than thirty (30) days' written notice. Either Party may terminate this Agreement with immediate effect by written notice if the other Party commits a material breach that is not remedied within thirty (30) days of receiving written notice of the breach. On termination, the Grantee shall be entitled to retain funds already spent or irrevocably committed in accordance with the approved budget up to the date of termination.",
+          "source": "Starter clause library (review with legal before use)"
+        }
+      },
+      {
+        "id": "bp-missing-dispute_resolution",
+        "ruleKey": "bp:missing:dispute_resolution",
+        "check": "boilerplate",
+        "category": "Missing clause",
+        "title": "No dispute resolution clause",
+        "detail": "A standard incubation agreement usually includes a dispute resolution clause.",
+        "severity": "high",
+        "status": "issue",
+        "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
+        "suggestion": {
+          "text": "The Parties shall first attempt to resolve any dispute arising out of or in connection with this Agreement amicably through good-faith discussions between their senior representatives within thirty (30) days. Failing such resolution, the dispute shall be referred to arbitration by a sole arbitrator appointed by mutual consent under the Arbitration and Conciliation Act, 1996. The seat and venue of arbitration shall be [city], India, and the proceedings shall be conducted in English.",
+          "source": "Starter clause library (review with legal before use)"
+        }
+      },
+      {
+        "id": "bp-missing-indemnity",
+        "ruleKey": "bp:missing:indemnity",
+        "check": "boilerplate",
+        "category": "Missing clause",
+        "title": "No indemnity clause",
+        "detail": "A standard incubation agreement usually includes an indemnity clause.",
+        "severity": "high",
+        "status": "issue",
+        "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
+        "suggestion": {
+          "text": "Each Party shall indemnify the other Party against direct losses arising from its own breach of this Agreement, wilful misconduct or gross negligence. Neither Party shall be liable for indirect, consequential or special losses.",
+          "source": "Starter clause library (review with legal before use)"
+        }
+      },
+      {
+        "id": "legal-law-governing",
+        "ruleKey": "legal:law-governing",
+        "check": "legal",
+        "category": "Governing law & disputes",
+        "title": "Governing law",
+        "detail": "The contract is governed by a foreign law, which makes enforcing or defending it in India harder and costlier.",
+        "severity": "high",
+        "status": "issue",
+        "quote": "Governing law This Agreement shall be governed by the laws of the State of New York.",
+        "page": 2,
+        "reference": "Choice of law: an Indian non-profit should contract under Indian law where possible, since FCRA, CSR and tax obligations are Indian",
+        "recommendation": "Make the contract governed by the laws of India."
+      },
+      {
+        "id": "bp-missing-reporting",
+        "ruleKey": "bp:missing:reporting",
+        "check": "boilerplate",
+        "category": "Missing clause",
+        "title": "No reporting & monitoring clause",
+        "detail": "A standard incubation agreement usually includes a reporting & monitoring clause.",
+        "severity": "medium",
+        "status": "issue",
+        "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
+        "suggestion": {
+          "text": "The Grantee shall submit a narrative progress report and a financial report every [six months], and a final report together with a utilisation certificate within sixty (60) days of the end of the Project.",
+          "source": "Starter clause library (review with legal before use)"
+        }
+      },
+      {
+        "id": "bp-missing-ip",
+        "ruleKey": "bp:missing:ip",
+        "check": "boilerplate",
+        "category": "Missing clause",
+        "title": "No intellectual property clause",
+        "detail": "A standard incubation agreement usually includes an intellectual property clause.",
+        "severity": "medium",
+        "status": "issue",
+        "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
+        "suggestion": {
+          "text": "Each Party retains ownership of its pre-existing intellectual property. Intellectual property created under this Agreement shall be owned by [Party], which grants the other Party a non-exclusive, royalty-free licence to use it for non-commercial, charitable purposes.",
+          "source": "Starter clause library (review with legal before use)"
+        }
+      },
+      {
+        "id": "bp-missing-warranties",
+        "ruleKey": "bp:missing:warranties",
+        "check": "boilerplate",
+        "category": "Missing clause",
+        "title": "No representations & warranties clause",
+        "detail": "A standard incubation agreement usually includes a representations & warranties clause.",
+        "severity": "medium",
+        "status": "issue",
+        "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
+        "suggestion": {
+          "text": "Each Party represents that it is duly registered and validly existing under the laws of India, has full power and authority to enter into this Agreement, and that the person signing on its behalf is duly authorised to do so.",
+          "source": "Starter clause library (review with legal before use)"
+        }
+      },
+      {
+        "id": "bp-missing-liability",
+        "ruleKey": "bp:missing:liability",
+        "check": "boilerplate",
+        "category": "Missing clause",
+        "title": "No limitation of liability clause",
+        "detail": "A standard incubation agreement usually includes a limitation of liability clause.",
+        "severity": "medium",
+        "status": "issue",
+        "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
+        "suggestion": {
+          "text": "Except in the case of fraud, wilful misconduct or breach of confidentiality, the aggregate liability of either Party under this Agreement shall not exceed the total amount paid or payable under this Agreement.",
+          "source": "Starter clause library (review with legal before use)"
+        }
+      },
+      {
+        "id": "legal-aic-description",
+        "ruleKey": "legal:aic-description",
+        "check": "legal",
+        "category": "Entity constitution",
+        "title": "AIC described as a Section 8 company",
+        "detail": "AIC is described as \"private limited company\", but it is a Section 8 company incorporated under the Companies Act, 2013.",
+        "severity": "medium",
+        "status": "issue",
+        "quote": "This Incubation Agreement is made on 1 March 2026 between AIC NCore, a private limited company having its office in Mumbai (\"AIC\"), and Brightleaf Farm Tech Private Limited, a company incorporated under the Companies Act, 2013 (\"Incubatee\").",
+        "page": 1,
+        "reference": "Certificate of Incorporation; MoA (Form INC-13): incorporated under s.8 of the Companies Act, 2013",
+        "recommendation": "Describe AIC as a company incorporated under section 8 of the Companies Act, 2013 (a not-for-profit company), not as a trust, society or private limited company."
+      },
+      {
+        "id": "biz-starter-1",
+        "ruleKey": "biz:starter-1",
+        "check": "business",
+        "category": "Business rule",
+        "title": "Payment within 45 days",
+        "severity": "medium",
+        "recommendation": "Negotiate payment or disbursement within 45 days of invoice or milestone.",
+        "status": "issue",
+        "detail": "90 days, above the 45-day limit. Example rule: payments and disbursements should not take longer than 45 days.",
+        "quote": "Payment The Incubatee shall pay a facility fee of Rs. 20,000 per month within 90 days of each invoice.",
+        "page": 1
+      },
+      {
+        "id": "biz-starter-2",
+        "ruleKey": "biz:starter-2",
+        "check": "business",
+        "category": "Business rule",
+        "title": "No automatic renewal",
+        "severity": "medium",
+        "recommendation": "Replace automatic renewal with renewal by mutual written agreement.",
+        "status": "issue",
+        "detail": "Example rule: contracts should not renew without a fresh decision.",
+        "quote": "Term and renewal This Agreement shall automatically renew for successive periods of twelve months unless terminated.",
+        "page": 1
+      },
+      {
+        "id": "bp-missing-notices",
+        "ruleKey": "bp:missing:notices",
+        "check": "boilerplate",
+        "category": "Missing clause",
+        "title": "No notices clause",
+        "detail": "A standard incubation agreement usually includes a notices clause.",
+        "severity": "low",
+        "status": "issue",
+        "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
+        "suggestion": {
+          "text": "All notices under this Agreement shall be in writing and delivered by hand, registered post or email to the addresses set out above, and shall be deemed received on delivery, or for email, on the next working day after sending.",
+          "source": "Starter clause library (review with legal before use)"
+        }
+      },
+      {
+        "id": "bp-missing-entire_agreement",
+        "ruleKey": "bp:missing:entire_agreement",
+        "check": "boilerplate",
+        "category": "Missing clause",
+        "title": "No entire agreement clause",
+        "detail": "A standard incubation agreement usually includes an entire agreement clause.",
+        "severity": "low",
+        "status": "issue",
+        "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
+        "suggestion": {
+          "text": "This Agreement, together with its schedules, constitutes the entire agreement between the Parties regarding its subject matter and supersedes all prior discussions and understandings.",
+          "source": "Starter clause library (review with legal before use)"
+        }
+      },
+      {
+        "id": "bp-missing-amendment",
+        "ruleKey": "bp:missing:amendment",
+        "check": "boilerplate",
+        "category": "Missing clause",
+        "title": "No amendment clause",
+        "detail": "A standard incubation agreement usually includes an amendment clause.",
+        "severity": "low",
+        "status": "issue",
+        "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
+        "suggestion": {
+          "text": "No amendment to this Agreement shall be effective unless made in writing and signed by the authorised representatives of both Parties.",
+          "source": "Starter clause library (review with legal before use)"
+        }
+      },
+      {
+        "id": "bp-missing-relationship",
+        "ruleKey": "bp:missing:relationship",
+        "check": "boilerplate",
+        "category": "Missing clause",
+        "title": "No relationship of parties clause",
+        "detail": "A standard incubation agreement usually includes a relationship of parties clause.",
+        "severity": "low",
+        "status": "issue",
+        "recommendation": "Add the clause, or confirm with the counterparty why it has been left out."
+      },
+      {
+        "id": "legal-aic-registered-office",
+        "ruleKey": "legal:aic-registered-office",
+        "check": "legal",
+        "category": "Entity constitution",
+        "title": "AIC's registered office",
+        "detail": "AIC's registered office is given outside Karnataka. Its MoA places the registered office in Karnataka.",
+        "severity": "low",
+        "status": "issue",
+        "quote": "This Incubation Agreement is made on 1 March 2026 between AIC NCore, a private limited company having its office in Mumbai (\"AIC\"), and Brightleaf Farm Tech Private Limited, a company incorporated under the Companies Act, 2013 (\"Incubatee\").",
+        "page": 1,
+        "reference": "MoA cl. 2 (registered office in Karnataka); Certificate of Incorporation (address on record)",
+        "recommendation": "Give AIC's registered office as on record (140 Bellezea, Narayanaghatta Village, Muthanallur Circle, Anekal, Bengaluru 560099, Karnataka), or label any other address as an operating or correspondence address."
+      },
+      {
+        "id": "legal-aic-no-profit-to-members",
+        "ruleKey": "legal:aic-no-profit-to-members",
+        "check": "legal",
+        "category": "Entity constitution",
+        "title": "No profit or benefit to AIC's members",
+        "detail": "The contract mentions distributing profit or surplus to members or directors, which AIC's MoA forbids.",
+        "severity": "high",
+        "status": "warning",
+        "quote": "Any surplus earned by AIC from this arrangement shall be distributed among its members as dividend.",
+        "page": 1,
+        "reference": "MoA cl. 5: income applied only to the objects; no dividend, bonus or profit to members; members paid only expenses, reasonable interest or rent, or for services actually rendered. Companies Act, 2013 s.8(1)(c)",
+        "recommendation": "Remove any dividend, profit share or benefit to AIC's members or directors. A payment to a member is allowed only as out-of-pocket expenses, reasonable interest or rent, or pay for services actually rendered, and should be approved by the Board."
+      },
+      {
+        "id": "legal-aic-equity",
+        "ruleKey": "legal:aic-equity",
+        "check": "legal",
+        "category": "Entity constitution",
+        "title": "Shares or convertibles taken by AIC",
+        "detail": "AIC would take shares or convertible instruments in another company. Its MoA requires surplus funds to be invested only in the forms listed in s.11(5) of the Income-tax Act, which do not include shares of a private company.",
+        "severity": "high",
+        "status": "warning",
+        "quote": "Fees and equity In consideration of the support, the Incubatee shall allot to AIC equity shares amounting to 5% of its paid-up share capital.",
+        "page": 1,
+        "reference": "MoA cl. 3B(v): surplus funds may be invested only as listed in s.11(5) of the Income-tax Act (Income-tax Act, 1961 numbering; the Income-tax Act, 2025 applies from 1 April 2026); see also s.13(1)(d)",
+        "recommendation": "Before signing, confirm with finance and the tax adviser how AIC can hold these securities: which funds pay for them (e.g. a grant whose terms allow equity), whether they are taken as consideration for incubation services, and how they affect AIC's income-tax exemption."
+      },
+      {
+        "id": "legal-it-tds",
+        "ruleKey": "legal:it-tds",
+        "check": "legal",
+        "category": "Income tax",
+        "title": "TDS on fees",
+        "detail": "Fees are payable but TDS is not mentioned.",
+        "severity": "medium",
+        "status": "warning",
+        "reference": "Income-tax Act: tax deduction at source on professional and contract fees (1961 Act s.194J/194C; renumbered under the Income-tax Act, 2025)",
+        "recommendation": "State that fees are subject to TDS at the applicable rate and that TDS certificates will be issued."
+      },
+      {
+        "id": "legal-gst-services",
+        "ruleKey": "legal:gst-services",
+        "check": "legal",
+        "category": "GST",
+        "title": "GST on fees",
+        "detail": "The contract does not say how GST applies to the fees.",
+        "severity": "medium",
+        "status": "warning",
+        "reference": "CGST Act, 2017: whether fees include or exclude GST, and who issues the tax invoice",
+        "recommendation": "Say whether fees are inclusive or exclusive of GST and require a valid tax invoice with the supplier's GSTIN."
+      },
+      {
+        "id": "legal-law-dispute-forum",
+        "ruleKey": "legal:law-dispute-forum",
+        "check": "legal",
+        "category": "Governing law & disputes",
+        "title": "Dispute forum",
+        "detail": "The contract does not say how or where disputes will be resolved.",
+        "severity": "medium",
+        "status": "warning",
+        "reference": "Arbitration and Conciliation Act, 1996: the seat decides which courts supervise the arbitration",
+        "recommendation": "Provide for amicable resolution first, then arbitration seated in an Indian city (or the courts of that city)."
+      },
+      {
+        "id": "legal-aic-legal-name",
+        "ruleKey": "legal:aic-legal-name",
+        "check": "legal",
+        "category": "Entity constitution",
+        "title": "AIC's registered name",
+        "detail": "AIC is only referred to by a short name. State its full registered name and CIN in the parties clause.",
+        "severity": "medium",
+        "status": "warning",
+        "quote": "This Incubation Agreement is made on 1 March 2026 between AIC NCore, a private limited company having its office in Mumbai (\"AIC\"), and Brightleaf Farm Tech Private Limited, a company incorporated under the Companies Act, 2013 (\"Incubatee\").",
+        "page": 1,
+        "reference": "Certificate of Incorporation (CIN U74999KA2018NPL113520); MoA cl. 1",
+        "recommendation": "Use the exact registered name, \"AIC NCore Developmental Impact Foundation\", with its CIN U74999KA2018NPL113520, in the parties clause and signature block."
+      },
+      {
+        "id": "legal-aic-common-seal",
+        "ruleKey": "legal:aic-common-seal",
+        "check": "legal",
+        "category": "Entity constitution",
+        "title": "Use of AIC's common seal",
+        "detail": "The contract is to be executed under AIC's common seal without referring to a Board resolution. AoA art. 37 requires one, with two directors and the secretary present and signing.",
+        "severity": "medium",
+        "status": "warning",
+        "quote": "Common seal The common seal of AIC shall be affixed hereto in the presence of any one employee.",
+        "page": 2,
+        "reference": "AoA art. 37: seal affixed only under a Board (or authorised committee) resolution, in the presence of two directors and the secretary or a Board-appointed person, who all sign",
+        "recommendation": "Record the Board resolution authorising the seal, and have two directors and the secretary (or the Board's appointee) sign where it is affixed."
+      },
+      {
+        "id": "legal-aic-signatory",
+        "ruleKey": "legal:aic-signatory",
+        "check": "legal",
+        "category": "Entity constitution",
+        "title": "Authority of AIC's signatory",
+        "detail": "The contract does not say who signs for AIC or under what authority. Its Board acts or delegates (AoA art. 30 and 35), so cite the resolution or delegation.",
+        "severity": "medium",
+        "status": "warning",
+        "reference": "Companies Act, 2013 s.179 (powers of the Board); AoA art. 30 (delegation to committees) and art. 35 (CEO, manager and other officers appointed by the Board)",
+        "recommendation": "Name AIC's signatory and their authority (Board resolution or delegation of powers), and keep a copy of the resolution with the signed contract."
+      },
+      {
+        "id": "legal-it-pan",
+        "ruleKey": "legal:it-pan",
+        "check": "legal",
+        "category": "Income tax",
+        "title": "PAN details",
+        "detail": "Neither party's PAN appears in the contract.",
+        "severity": "low",
+        "status": "warning",
+        "reference": "Income-tax Act: PAN is needed for receipts, TDS credit and donor reporting",
+        "recommendation": "Include each party's PAN in the parties clause or a schedule."
+      },
+      {
+        "id": "legal-stamp-duty",
+        "ruleKey": "legal:stamp-duty",
+        "check": "legal",
+        "category": "Stamp duty & execution",
+        "title": "Stamp duty",
+        "detail": "Stamp duty is not mentioned.",
+        "severity": "low",
+        "status": "warning",
+        "reference": "Indian Stamp Act, 1899, s.35 and state stamp acts: an unstamped agreement is not admissible in evidence until duty and penalty are paid",
+        "recommendation": "Execute the agreement on stamp paper or e-stamp of the right value for the state of execution, and say which party bears the duty."
+      },
+      {
+        "id": "legal-ethics-anti-bribery",
+        "ruleKey": "legal:ethics-anti-bribery",
+        "check": "legal",
+        "category": "Anti-corruption & sanctions",
+        "title": "Anti-bribery commitment",
+        "detail": "There is no anti-bribery commitment.",
+        "severity": "low",
+        "status": "warning",
+        "reference": "Prevention of Corruption Act, 1988; foreign funders often also require compliance with the US FCPA or UK Bribery Act",
+        "recommendation": "Add a mutual anti-bribery and anti-corruption clause."
+      },
+      {
+        "id": "legal-execution-authority",
+        "ruleKey": "legal:execution-authority",
+        "check": "legal",
+        "category": "Stamp duty & execution",
+        "title": "Signing authority",
+        "detail": "Execution by authorised signatories is provided for.",
+        "severity": "info",
+        "status": "pass",
+        "quote": "IN WITNESS WHEREOF the parties have signed this Agreement.",
+        "page": 2,
+        "reference": "Indian Contract Act, 1872 and the entities' constitutions: signatories need authority (e.g. board resolution) to bind the organisation"
+      },
+      {
+        "id": "legal-aic-objects",
+        "ruleKey": "legal:aic-objects",
+        "check": "legal",
+        "category": "Entity constitution",
+        "title": "Purpose within AIC's objects",
+        "detail": "The contract concerns startups, incubation or innovation, which are AIC's objects.",
+        "severity": "info",
+        "status": "pass",
+        "quote": "INCUBATION AGREEMENT This Incubation Agreement is made on 1 March 2026 between AIC NCore, a private limited company having its office in Mumbai (\"AIC\"), and Brightleaf Farm Tech Private Limited, a company incorporated under the Companies Act, 2013 (\"Incubatee\").",
+        "page": 1,
+        "reference": "MoA cl. 3A and 3B (objects: setting up and running the Atal Incubation Centre for technology startups); Companies Act, 2013 s.8(1)"
+      },
+      {
+        "id": "biz-starter-3",
+        "ruleKey": "biz:starter-3",
+        "check": "business",
+        "category": "Business rule",
+        "title": "Large contracts need leadership sign-off",
+        "severity": "info",
+        "status": "pass",
+        "detail": "No amounts above ₹50 lakh."
+      }
+    ],
+    "clauses": [
+      {
+        "heading": "Preamble",
+        "clauseType": "parties",
+        "page": 1,
+        "quote": "INCUBATION AGREEMENT This Incubation Agreement is made on 1 March 2026 between AIC NCore, a private limited company having its office in Mumbai (\"AIC\"), and Brightleaf Farm Tech Private Limited, a…",
+        "similarity": null
+      },
+      {
+        "heading": "Scope",
+        "clauseType": "scope",
+        "page": 1,
+        "quote": "1. Scope AIC shall provide the Incubatee with office space, mentoring and access to its network for a period of twelve months.",
+        "similarity": null
+      },
+      {
+        "heading": "Fees and equity",
+        "clauseType": "payment",
+        "page": 1,
+        "quote": "2. Fees and equity In consideration of the support, the Incubatee shall allot to AIC equity shares amounting to 5% of its paid-up share capital. Any surplus earned by AIC from this arrangement shall…",
+        "similarity": null
+      },
+      {
+        "heading": "Payment",
+        "clauseType": "payment",
+        "page": 1,
+        "quote": "3. Payment The Incubatee shall pay a facility fee of Rs. 20,000 per month within 90 days of each invoice. 4. Term and renewal This Agreement shall automatically renew for successive periods of twelve…",
+        "similarity": null
+      },
+      {
+        "heading": "Confidentiality",
+        "clauseType": "confidentiality",
+        "page": 2,
+        "quote": "5. Confidentiality Each party shall keep the other's confidential information secret during the term of this Agreement. 6. Governing law This Agreement shall be governed by the laws of the State of…",
+        "similarity": null
+      },
+      {
+        "heading": "Execution",
+        "clauseType": "signatures",
+        "page": 2,
+        "quote": "IN WITNESS WHEREOF the parties have signed this Agreement. For AIC NCore Name: Programme associate For Brightleaf Farm Tech Private Limited Name: Director",
+        "similarity": null
+      }
+    ],
+    "comparedWith": [],
+    "coverage": {
+      "expected": 18,
+      "present": 7,
+      "basis": "baseline",
+      "basisCount": 0
+    },
+    "checksRun": {
+      "legalRules": 16,
+      "businessRules": 3,
+      "repositoryDocs": 0,
+      "libraryClauses": 0
+    },
+    "ai": {
+      "status": "off"
+    }
+  }
+}

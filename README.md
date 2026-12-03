@@ -3,7 +3,7 @@
 An internal tool for The/Nudge to review contracts before signing. Upload or drag in a contract and it is checked three ways:
 
 1. **Boilerplate**: compared clause by clause with the contracts in our repository. Flags missing clauses, wording that departs from our standard, unfamiliar clauses and one-sided terms, and offers the standard wording to copy.
-2. **Legal**: 34 built-in checks for Indian non-profits across FCRA, CSR (Companies Act s.135 and CSR Rules), income tax, GST, the DPDP Act, stamp duty and execution, the Contract Act, governing law and disputes, anti-corruption and safeguarding.
+2. **Legal**: 46 built-in checks: 34 for Indian non-profits across FCRA, CSR (Companies Act s.135 and CSR Rules), income tax, GST, the DPDP Act, stamp duty and execution, the Contract Act, governing law and disputes, anti-corruption and safeguarding, and 12 from the constitution of AIC NCore, which runs the*delta (applied to AIC delta contracts).
 3. **Business**: our own rules (payment terms, renewals, approval limits, required wording), configured from the Rules page.
 
 The contract is shown as a PDF on the left and the review on the right. Clicking any finding or key term scrolls the document to the passage and highlights it.
@@ -42,13 +42,13 @@ Optional: set `ANTHROPIC_API_KEY` in `.env` to have Claude add a plain-language 
 
 ## Deploying to Vercel
 
-The app is ready for Vercel: Postgres for data, a private Vercel Blob store for the contract files, and a shared team password.
+The app is ready for Vercel: Postgres for data, a private Vercel Blob store for the contract files, and personal sign-in accounts.
 
 1. **Import the project.** In Vercel, choose *Add New → Project* and import `sno-tech-nudge/Contract-review-tool`. Leave the build settings as detected; the `vercel-build` script generates the Prisma client, applies database migrations and builds the app.
 2. **Add a Postgres database.** Under the project's *Storage* tab, create a Neon Postgres database (or connect Supabase) in the Mumbai region (`ap-south-1`), next to the app (`vercel.json`), and connect it to the project. Nothing else to set: the build reads whichever variable names the integration creates (Neon: `DATABASE_URL` + `DATABASE_URL_UNPOOLED`; Supabase: `POSTGRES_PRISMA_URL` + `POSTGRES_URL_NON_POOLING`). To use another Postgres, set `DATABASE_URL` (pooled) and `DIRECT_URL` (direct) yourself.
 3. **Add file storage.** Under *Storage*, create a **Blob** store with **private** access and connect it to the project. This sets `BLOB_READ_WRITE_TOKEN`. Contracts upload from the browser straight to the store, so files up to 25 MB work despite Vercel's 4.5 MB request limit.
 4. **Set the remaining environment variables** (*Settings → Environment Variables*):
-   - `APP_PASSWORD`: the team password. Until it is set, the deployed app refuses every visitor, so contracts are never exposed.
+   - `APP_PASSWORD`: turns sign-in on. It is the team password until the first personal account is created on the Team page; after that people sign in with their own accounts. Until it is set, the deployed app refuses every visitor, so contracts are never exposed.
    - `AUTH_SECRET`: any long random string.
    - `ANTHROPIC_API_KEY` (optional) for the AI review.
 5. **Deploy.** Redeploy after adding variables so the build picks them up. If something is missing, the build log says what (look for lines starting with ✖ or ⚠). Every later push to `main` deploys automatically.
@@ -88,3 +88,12 @@ Every change in behaviour is logged with its reason on the Learning page, and le
 ## Storage
 
 Data lives in Postgres (Prisma, migrations in `prisma/migrations`). Contract files go to a private Vercel Blob store when `BLOB_READ_WRITE_TOKEN` is set, otherwise to `storage/` on disk (git-ignored). Files are always served through `/api/files/[id]`, behind the sign-in, never from a public URL.
+
+## Exporting everything and rebuilding elsewhere
+
+The tool is built so it can be moved, for example into an internal ERP, without losing data, rules or behaviour:
+
+- **Full export**: admins can download everything from the Team page ("Export everything"), or run `npm run export -- out.zip`. The zip holds every table, every contract file, the code-defined knowledge (`knowledge.json`), the schema and migrations, the rebuild guide and the parity fixtures, with a checksum for each part. `npm run import -- out.zip` loads it into an empty database. Format: `docs/rebuild/export-format.md`.
+- **Rebuild guide**: `docs/rebuild/` describes the architecture, data model, every endpoint, every screen and the design system, the review engine rule by rule, and the learning and AI features. Start with `docs/rebuild/README.md`.
+- **Knowledge in code**: `npm run knowledge` writes `docs/rebuild/knowledge.json` (contract and clause types, legal rules, thresholds, prompts); `npm run knowledge -- --check` fails if it is out of date.
+- **Engine parity**: the review engine is a pure function (`computeReview` in `src/lib/review/engine.ts`). `npm run spec` runs it on invented contracts in `spec/fixtures` and compares with `spec/expected`, so a rebuilt engine can prove it gives the same results.

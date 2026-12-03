@@ -1,0 +1,386 @@
+{
+  "riskScore": 33,
+  "result": {
+    "contractType": "mou",
+    "entity": "delta",
+    "facts": {
+      "values": {},
+      "source": {}
+    },
+    "detectedType": "mou",
+    "detectedConfidence": 0.97,
+    "detectedLearned": false,
+    "summary": "MoU. 6 issues found, 1 of them serious. Start with: no termination clause.",
+    "summarySource": "rules",
+    "keyTerms": [
+      {
+        "label": "Date",
+        "value": "10 April 2026",
+        "quote": "This Memorandum of Understanding is entered into on 10 April 2026 between AIC NCore Developmental Impact Foundation, a company incorporated under Section 8 of the Companies Act, 2013, having CIN U74999KA2018NPL113520 (\"AIC\"), and Greenroots Learning Trust, a public charitable tru",
+        "page": 1
+      },
+      {
+        "label": "Notice period",
+        "value": "thirty days",
+        "quote": "Term and termination This MoU is valid for one year from the date above and may be ended by either party with thirty days' written notice.",
+        "page": 2
+      },
+      {
+        "label": "Governing law",
+        "value": "India",
+        "quote": "Governing law and disputes This MoU is governed by the laws of India.",
+        "page": 2
+      },
+      {
+        "label": "Disputes",
+        "value": "Bengaluru",
+        "quote": "Disputes shall first be resolved by discussion and then by the courts of Bengaluru.",
+        "page": 2
+      }
+    ],
+    "findings": [
+      {
+        "id": "bp-missing-termination",
+        "ruleKey": "bp:missing:termination",
+        "check": "boilerplate",
+        "category": "Missing clause",
+        "title": "No termination clause",
+        "detail": "A standard MoU usually includes a termination clause.",
+        "severity": "high",
+        "status": "issue",
+        "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
+        "suggestion": {
+          "text": "Either Party may terminate this Agreement by giving the other Party not less than thirty (30) days' written notice. Either Party may terminate this Agreement with immediate effect by written notice if the other Party commits a material breach that is not remedied within thirty (30) days of receiving written notice of the breach. On termination, the Grantee shall be entitled to retain funds already spent or irrevocably committed in accordance with the approved budget up to the date of termination.",
+          "source": "Starter clause library (review with legal before use)"
+        }
+      },
+      {
+        "id": "bp-missing-signatures",
+        "ruleKey": "bp:missing:signatures",
+        "check": "boilerplate",
+        "category": "Missing clause",
+        "title": "No execution & signatures clause",
+        "detail": "A standard MoU usually includes an execution & signatures clause.",
+        "severity": "medium",
+        "status": "issue",
+        "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
+        "suggestion": {
+          "text": "IN WITNESS WHEREOF, the Parties have caused this Agreement to be executed by their duly authorised representatives on the date first written above.",
+          "source": "Starter clause library (review with legal before use)"
+        }
+      },
+      {
+        "id": "bp-missing-notices",
+        "ruleKey": "bp:missing:notices",
+        "check": "boilerplate",
+        "category": "Missing clause",
+        "title": "No notices clause",
+        "detail": "A standard MoU usually includes a notices clause.",
+        "severity": "low",
+        "status": "issue",
+        "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
+        "suggestion": {
+          "text": "All notices under this Agreement shall be in writing and delivered by hand, registered post or email to the addresses set out above, and shall be deemed received on delivery, or for email, on the next working day after sending.",
+          "source": "Starter clause library (review with legal before use)"
+        }
+      },
+      {
+        "id": "bp-missing-entire_agreement",
+        "ruleKey": "bp:missing:entire_agreement",
+        "check": "boilerplate",
+        "category": "Missing clause",
+        "title": "No entire agreement clause",
+        "detail": "A standard MoU usually includes an entire agreement clause.",
+        "severity": "low",
+        "status": "issue",
+        "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
+        "suggestion": {
+          "text": "This Agreement, together with its schedules, constitutes the entire agreement between the Parties regarding its subject matter and supersedes all prior discussions and understandings.",
+          "source": "Starter clause library (review with legal before use)"
+        }
+      },
+      {
+        "id": "bp-missing-amendment",
+        "ruleKey": "bp:missing:amendment",
+        "check": "boilerplate",
+        "category": "Missing clause",
+        "title": "No amendment clause",
+        "detail": "A standard MoU usually includes an amendment clause.",
+        "severity": "low",
+        "status": "issue",
+        "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
+        "suggestion": {
+          "text": "No amendment to this Agreement shall be effective unless made in writing and signed by the authorised representatives of both Parties.",
+          "source": "Starter clause library (review with legal before use)"
+        }
+      },
+      {
+        "id": "bp-missing-branding",
+        "ruleKey": "bp:missing:branding",
+        "check": "boilerplate",
+        "category": "Missing clause",
+        "title": "No branding & publicity clause",
+        "detail": "A standard MoU usually includes a branding & publicity clause.",
+        "severity": "low",
+        "status": "issue",
+        "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
+        "suggestion": {
+          "text": "Neither Party shall use the name, logo or trademarks of the other Party in any publicity, communication or material without the other Party's prior written consent.",
+          "source": "Starter clause library (review with legal before use)"
+        }
+      },
+      {
+        "id": "legal-execution-authority",
+        "ruleKey": "legal:execution-authority",
+        "check": "legal",
+        "category": "Stamp duty & execution",
+        "title": "Signing authority",
+        "detail": "There is no execution block or statement of signing authority.",
+        "severity": "medium",
+        "status": "warning",
+        "reference": "Indian Contract Act, 1872 and the entities' constitutions: signatories need authority (e.g. board resolution) to bind the organisation",
+        "recommendation": "Add an execution block with each signatory's name and designation, and a representation that they are duly authorised."
+      },
+      {
+        "id": "legal-it-pan",
+        "ruleKey": "legal:it-pan",
+        "check": "legal",
+        "category": "Income tax",
+        "title": "PAN details",
+        "detail": "Neither party's PAN appears in the contract.",
+        "severity": "low",
+        "status": "warning",
+        "reference": "Income-tax Act: PAN is needed for receipts, TDS credit and donor reporting",
+        "recommendation": "Include each party's PAN in the parties clause or a schedule."
+      },
+      {
+        "id": "legal-it-registration",
+        "ruleKey": "legal:it-registration",
+        "check": "legal",
+        "category": "Income tax",
+        "title": "Tax-exempt status and donor receipts",
+        "detail": "The recipient's tax-exempt registration and receipt process are not mentioned.",
+        "severity": "low",
+        "status": "warning",
+        "reference": "Income-tax Act (1961 Act s.12A/12AB and s.80G, Form 10BE; carried into the Income-tax Act, 2025 from 1 April 2026)",
+        "recommendation": "State the recipient's 12A/12AB and 80G registration numbers and when the donation receipt (Form 10BE or its successor) will be issued."
+      },
+      {
+        "id": "legal-stamp-duty",
+        "ruleKey": "legal:stamp-duty",
+        "check": "legal",
+        "category": "Stamp duty & execution",
+        "title": "Stamp duty",
+        "detail": "Stamp duty is not mentioned.",
+        "severity": "low",
+        "status": "warning",
+        "reference": "Indian Stamp Act, 1899, s.35 and state stamp acts: an unstamped agreement is not admissible in evidence until duty and penalty are paid",
+        "recommendation": "Execute the agreement on stamp paper or e-stamp of the right value for the state of execution, and say which party bears the duty."
+      },
+      {
+        "id": "legal-ethics-anti-bribery",
+        "ruleKey": "legal:ethics-anti-bribery",
+        "check": "legal",
+        "category": "Anti-corruption & sanctions",
+        "title": "Anti-bribery commitment",
+        "detail": "There is no anti-bribery commitment.",
+        "severity": "low",
+        "status": "warning",
+        "reference": "Prevention of Corruption Act, 1988; foreign funders often also require compliance with the US FCPA or UK Bribery Act",
+        "recommendation": "Add a mutual anti-bribery and anti-corruption clause."
+      },
+      {
+        "id": "legal-law-governing",
+        "ruleKey": "legal:law-governing",
+        "check": "legal",
+        "category": "Governing law & disputes",
+        "title": "Governing law",
+        "detail": "The contract is governed by Indian law.",
+        "severity": "info",
+        "status": "pass",
+        "quote": "Governing law and disputes This MoU is governed by the laws of India.",
+        "page": 2,
+        "reference": "Choice of law: an Indian non-profit should contract under Indian law where possible, since FCRA, CSR and tax obligations are Indian"
+      },
+      {
+        "id": "legal-law-dispute-forum",
+        "ruleKey": "legal:law-dispute-forum",
+        "check": "legal",
+        "category": "Governing law & disputes",
+        "title": "Dispute forum",
+        "detail": "A dispute forum is set out.",
+        "severity": "info",
+        "status": "pass",
+        "quote": "Disputes shall first be resolved by discussion and then by the courts of Bengaluru.",
+        "page": 2,
+        "reference": "Arbitration and Conciliation Act, 1996: the seat decides which courts supervise the arbitration"
+      },
+      {
+        "id": "legal-aic-legal-name",
+        "ruleKey": "legal:aic-legal-name",
+        "check": "legal",
+        "category": "Entity constitution",
+        "title": "AIC's registered name",
+        "detail": "AIC is named by its exact registered name.",
+        "severity": "info",
+        "status": "pass",
+        "quote": "This Memorandum of Understanding is entered into on 10 April 2026 between AIC NCore Developmental Impact Foundation, a company incorporated under Section 8 of the Companies Act, 2013, having CIN U74999KA2018NPL113520 (\"AIC\"), and Greenroots Learning Trust, a public charitable tru",
+        "page": 1,
+        "reference": "Certificate of Incorporation (CIN U74999KA2018NPL113520); MoA cl. 1"
+      },
+      {
+        "id": "legal-aic-description",
+        "ruleKey": "legal:aic-description",
+        "check": "legal",
+        "category": "Entity constitution",
+        "title": "AIC described as a Section 8 company",
+        "detail": "AIC is described as a Section 8 company under the Companies Act, 2013.",
+        "severity": "info",
+        "status": "pass",
+        "quote": "This Memorandum of Understanding is entered into on 10 April 2026 between AIC NCore Developmental Impact Foundation, a company incorporated under Section 8 of the Companies Act, 2013, having CIN U74999KA2018NPL113520 (\"AIC\"), and Greenroots Learning Trust, a public charitable tru",
+        "page": 1,
+        "reference": "Certificate of Incorporation; MoA (Form INC-13): incorporated under s.8 of the Companies Act, 2013"
+      },
+      {
+        "id": "legal-aic-identifiers",
+        "ruleKey": "legal:aic-identifiers",
+        "check": "legal",
+        "category": "Entity constitution",
+        "title": "AIC's CIN, PAN and TAN",
+        "detail": "AIC's CIN matches its records.",
+        "severity": "info",
+        "status": "pass",
+        "quote": "nding is entered into on 10 April 2026 between AIC NCore Developmental Impact Foundation, a company incorporated under Section 8 of the Companies Act, 2013, having CIN U74999KA2018NPL113520 (\"AIC\"), and Greenroots Learning Trust, a public charitable trust registered in Pune (\"Part",
+        "page": 1,
+        "reference": "Certificate of Incorporation: CIN U74999KA2018NPL113520, with PAN and TAN as issued by the Income Tax Department"
+      },
+      {
+        "id": "legal-aic-objects",
+        "ruleKey": "legal:aic-objects",
+        "check": "legal",
+        "category": "Entity constitution",
+        "title": "Purpose within AIC's objects",
+        "detail": "The contract concerns startups, incubation or innovation, which are AIC's objects.",
+        "severity": "info",
+        "status": "pass",
+        "quote": "Purpose The parties wish to work together to support early-stage social enterprises working on education and livelihoods, in line with AIC's objects of promoting innovation and entrepreneurship for developmental impact.",
+        "page": 1,
+        "reference": "MoA cl. 3A and 3B (objects: setting up and running the Atal Incubation Centre for technology startups); Companies Act, 2013 s.8(1)"
+      },
+      {
+        "id": "legal-aic-no-profit-to-members",
+        "ruleKey": "legal:aic-no-profit-to-members",
+        "check": "legal",
+        "category": "Entity constitution",
+        "title": "No profit or benefit to AIC's members",
+        "detail": "No dividend, profit share or payment to AIC's members or directors was found.",
+        "severity": "info",
+        "status": "pass",
+        "reference": "MoA cl. 5: income applied only to the objects; no dividend, bonus or profit to members; members paid only expenses, reasonable interest or rent, or for services actually rendered. Companies Act, 2013 s.8(1)(c)"
+      },
+      {
+        "id": "legal-aic-signatory",
+        "ruleKey": "legal:aic-signatory",
+        "check": "legal",
+        "category": "Entity constitution",
+        "title": "Authority of AIC's signatory",
+        "detail": "The signatory's authority is stated.",
+        "severity": "info",
+        "status": "pass",
+        "quote": "Signed for AIC NCore Developmental Impact Foundation by its Director, authorised by resolution of the Board.",
+        "page": 2,
+        "reference": "Companies Act, 2013 s.179 (powers of the Board); AoA art. 30 (delegation to committees) and art. 35 (CEO, manager and other officers appointed by the Board)"
+      },
+      {
+        "id": "biz-starter-1",
+        "ruleKey": "biz:starter-1",
+        "check": "business",
+        "category": "Business rule",
+        "title": "Payment within 45 days",
+        "severity": "info",
+        "status": "pass",
+        "detail": "No timelines above 45 days."
+      },
+      {
+        "id": "biz-starter-2",
+        "ruleKey": "biz:starter-2",
+        "check": "business",
+        "category": "Business rule",
+        "title": "No automatic renewal",
+        "severity": "info",
+        "status": "pass",
+        "detail": "None of the restricted wording appears."
+      },
+      {
+        "id": "biz-starter-3",
+        "ruleKey": "biz:starter-3",
+        "check": "business",
+        "category": "Business rule",
+        "title": "Large contracts need leadership sign-off",
+        "severity": "info",
+        "status": "pass",
+        "detail": "No amounts above ₹50 lakh."
+      }
+    ],
+    "clauses": [
+      {
+        "heading": "Preamble",
+        "clauseType": "parties",
+        "page": 1,
+        "quote": "MEMORANDUM OF UNDERSTANDING This Memorandum of Understanding is entered into on 10 April 2026 between AIC NCore Developmental Impact Foundation, a company incorporated under Section 8 of the…",
+        "similarity": null
+      },
+      {
+        "heading": "Purpose",
+        "clauseType": "scope",
+        "page": 1,
+        "quote": "1. Purpose The parties wish to work together to support early-stage social enterprises working on education and livelihoods, in line with AIC's objects of promoting innovation and entrepreneurship…",
+        "similarity": null
+      },
+      {
+        "heading": "Responsibilities",
+        "clauseType": "other",
+        "page": 1,
+        "quote": "2. Responsibilities AIC shall run a six-month support programme open to all eligible applicants. The Partner shall share its network of rural schools and help select participants.",
+        "similarity": null
+      },
+      {
+        "heading": "Costs",
+        "clauseType": "other",
+        "page": 1,
+        "quote": "3. Costs Each party shall bear its own costs. No money shall pass between the parties under this MoU.",
+        "similarity": null
+      },
+      {
+        "heading": "Confidentiality",
+        "clauseType": "confidentiality",
+        "page": 2,
+        "quote": "4. Confidentiality Each party shall keep confidential any information marked confidential by the other, during the term and for two years after. 5. Intellectual property Each party retains ownership…",
+        "similarity": null
+      },
+      {
+        "heading": "Governing law and disputes",
+        "clauseType": "governing_law",
+        "page": 2,
+        "quote": "7. Governing law and disputes This MoU is governed by the laws of India. Disputes shall first be resolved by discussion and then by the courts of Bengaluru. Signed for AIC NCore Developmental Impact…",
+        "similarity": null
+      }
+    ],
+    "comparedWith": [],
+    "coverage": {
+      "expected": 13,
+      "present": 7,
+      "basis": "baseline",
+      "basisCount": 0
+    },
+    "checksRun": {
+      "legalRules": 13,
+      "businessRules": 3,
+      "repositoryDocs": 0,
+      "libraryClauses": 0
+    },
+    "ai": {
+      "status": "off"
+    }
+  }
+}

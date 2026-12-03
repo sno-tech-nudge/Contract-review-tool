@@ -52,7 +52,7 @@ export type ContractTypeGuess = { type: ContractType; confidence: number };
 // Phrases that name the kind of document, usually in its title. These decide
 // the type far more reliably than how often generic words appear. The opening
 // pages are searched because signed copies often start with stamp paper.
-const TITLE_PHRASES: Partial<Record<ContractType, string[]>> = {
+export const TITLE_PHRASES: Partial<Record<ContractType, string[]>> = {
   csr: ["corporate social responsibility grant agreement", "csr grant agreement", "csr agreement", "csr project agreement", "confirmation of project"],
   grant: ["grant agreement", "financial support agreement", "grant letter", "sanction letter", "letter of grant"],
   partnership: ["collaboration agreement", "partnership agreement", "data sharing agreement", "implementation partner agreement", "implementing partner agreement", "sub-grant agreement", "subgrant agreement", "designated partner", "implementing partner", "confirming party"],
@@ -68,8 +68,8 @@ const TITLE_PHRASES: Partial<Record<ContractType, string[]>> = {
 
 // An MoU title says little about substance (CSR projects are often MoUs), so
 // it counts for less than the others.
-const TITLE_WEIGHT = (type: ContractType) => (type === "mou" ? 20 : 40);
-const GENERIC_CAP = 12;
+export const TITLE_WEIGHT = (type: ContractType) => (type === "mou" ? 20 : 40);
+export const GENERIC_CAP = 12;
 
 export function detectContractType(fullText: string): ContractTypeGuess {
   // PDF line breaks split phrases across lines, so match on flattened text.

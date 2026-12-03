@@ -149,7 +149,7 @@ export function AskPanel({ reviewId, entity, aiOn, onLocate }: { reviewId: strin
           </p>
           {!aiOn && <p className="caption">AI answers are off until an admin adds an Anthropic API key. Questions still show the most relevant clauses and findings.</p>}
           <div className="ask-suggestions">
-            {(entity === "aic" ? ["Does this fit AIC's objects and the limits in its MoA and AoA?", ...SUGGESTIONS] : SUGGESTIONS).map((s) => (
+            {(entity === "delta" ? ["Does this fit AIC's objects and the limits in its MoA and AoA?", ...SUGGESTIONS] : SUGGESTIONS).map((s) => (
               <button key={s} className="chip" onClick={() => ask(s)}>
                 {s}
               </button>

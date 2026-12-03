@@ -19,6 +19,10 @@ const nextConfig = {
       "./node_modules/onnxruntime-web/**/*",
     ],
   },
+  // The full export ships the schema, migrations and rebuild guide with the data.
+  outputFileTracingIncludes: {
+    "/api/admin/export": ["./prisma/schema.prisma", "./prisma/migrations/**/*", "./docs/rebuild/**/*", "./spec/**/*"],
+  },
   experimental: {
     serverActions: { bodySizeLimit: "30mb" },
   },

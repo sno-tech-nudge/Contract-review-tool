@@ -27,7 +27,8 @@ export type EntityProfile = {
 };
 
 export const ENTITY_PROFILES: Partial<Record<Entity, EntityProfile>> = {
-  aic: {
+  // the*delta runs under this company: its constitution applies to every delta contract.
+  delta: {
     legalName: "AIC NCore Developmental Impact Foundation",
     kind: "Section 8 company (not for profit), limited by shares",
     incorporated: "29 May 2018, Companies Act, 2013",
