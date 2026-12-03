@@ -9,8 +9,8 @@ export async function disabledLegalRules(): Promise<Set<string>> {
   return new Set(rows.map((r) => r.ruleId));
 }
 
-export function runLegalCheck(doc: DocText, contractType: ContractType, disabled: Set<string>): { findings: Finding[]; rulesRun: number } {
-  const ctx = buildContext(doc, contractType);
+export function runLegalCheck(doc: DocText, contractType: ContractType, disabled: Set<string>, entity = ""): { findings: Finding[]; rulesRun: number } {
+  const ctx = buildContext(doc, contractType, entity);
   const findings: Finding[] = [];
   let rulesRun = 0;
   for (const rule of LEGAL_RULES) {

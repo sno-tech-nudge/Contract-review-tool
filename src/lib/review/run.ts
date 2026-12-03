@@ -93,7 +93,7 @@ export async function runReview(documentId: string, opts: { contractType?: Contr
   boilerplate.findings.push(...custom.findings);
   boilerplate.coverage = { ...boilerplate.coverage, expected: boilerplate.coverage.expected + custom.expected, present: boilerplate.coverage.present + Math.min(custom.present, custom.expected) };
   await stage("Checking the law");
-  const legal = runLegalCheck(doc, contractType, disabled);
+  const legal = runLegalCheck(doc, contractType, disabled, document.entity ?? "");
   await stage("Checking business rules");
   const keyTerms = extractKeyTerms(doc);
   const facts = contractFacts(doc, keyTerms, document.factsJson, document.counterparty);

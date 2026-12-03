@@ -3,6 +3,7 @@ import type { BusinessRule } from "@prisma/client";
 import { segment, type Segment } from "../contracts/segment";
 import { clauseTypeLabel, contractTypeLabel } from "../contracts/types";
 import { entityLabel } from "../contracts/entities";
+import { entityProfile, profileText } from "../contracts/entity-profiles";
 import { describeCondition, parseConditions } from "../checks/facts";
 import { BUSINESS_RULE_KINDS, type BusinessRuleKind } from "../checks/business-kinds";
 import { appliesTo, type CustomClause } from "../library/custom";
@@ -102,10 +103,12 @@ export async function buildContext(input: {
   });
 
   const facts = result.facts?.values;
+  const profile = entityProfile(result.entity);
   const context = [
     `CONTRACT: "${input.title}", a ${contractTypeLabel(result.contractType)}${result.entity ? ` for ${entityLabel(result.entity)}` : ""}. Risk score ${input.riskScore}/100. ${result.coverage.present} of ${result.coverage.expected} expected clauses present.`,
     `SUMMARY FROM THE CHECKS: ${result.summary}`,
     `KEY TERMS: ${result.keyTerms.map((k) => `${k.label}: ${k.value}`).join("; ") || "none found"}`,
+    profile ? `\nTHE ENTITY SIGNING FOR US (from its incorporation certificate, MoA and AoA):\n${profileText(profile)}\n` : "",
     facts ? `CONTRACT FACTS: value ${facts.value ?? "unknown"}, duration ${facts.months ?? "unknown"} months, counterparty ${facts.counterparty ?? "unknown"}, counterparty employees ${facts.employees ?? "unknown"}` : "",
     "",
     `CLAUSES (${partial ? `the ${included.length} most relevant of ${segments.length}; the rest are not shown` : `all ${segments.length}`}):`,
@@ -123,7 +126,7 @@ export async function buildContext(input: {
   return { system: context, refs, sources, segments, findings };
 }
 
-const INSTRUCTIONS = `You help the contract team at The/Nudge, an Indian non-profit, understand one contract they are reviewing. Answer only from the material below: the contract's clauses, the findings of the automated checks, and the team's rules. If the material does not answer the question, say so.
+const INSTRUCTIONS = `You help the contract team at The/Nudge, an Indian non-profit, understand one contract they are reviewing. Answer only from the material below: the contract's clauses, the findings of the automated checks, the team's rules and, when given, the signing entity's constitution. If the material does not answer the question, say so.
 
 How to answer:
 - Lead with the answer in one sentence (for "is there a ... clause?", start with yes or no), then the evidence.

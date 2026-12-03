@@ -1,12 +1,13 @@
 import type { ContractType, Severity } from "../../contracts/types";
 import type { DocText, Located } from "../../text/locate";
+import { AIC_RULES } from "./aic";
 
 // Built-in legal checks for Indian non-profits. Each rule decides whether it
 // applies to a contract, then whether the contract satisfies it. Rules look
 // for wording, so a "pass" means the contract addresses the point, not that it
 // is legally sufficient. These are prompts for a reviewer, not legal advice.
 
-export type LawKey = "FCRA" | "CSR" | "INCOME_TAX" | "GST" | "DPDP" | "STAMP" | "CONTRACT" | "DISPUTES" | "ETHICS" | "SAFEGUARDING";
+export type LawKey = "FCRA" | "CSR" | "INCOME_TAX" | "GST" | "DPDP" | "STAMP" | "CONTRACT" | "DISPUTES" | "ETHICS" | "SAFEGUARDING" | "ENTITY";
 
 export const LAWS: Record<LawKey, { label: string; description: string }> = {
   FCRA: { label: "FCRA", description: "Foreign Contribution (Regulation) Act, 2010, as amended in 2020" },
@@ -19,11 +20,13 @@ export const LAWS: Record<LawKey, { label: string; description: string }> = {
   DISPUTES: { label: "Governing law & disputes", description: "Arbitration and Conciliation Act, 1996 and choice of law" },
   ETHICS: { label: "Anti-corruption & sanctions", description: "Prevention of Corruption Act, 1988 and funder-side requirements" },
   SAFEGUARDING: { label: "Safeguarding & workplace", description: "POCSO Act, 2012 and the POSH Act, 2013" },
+  ENTITY: { label: "Entity constitution", description: "The contracting entity's own Memorandum and Articles of Association, and s.8 of the Companies Act, 2013" },
 };
 
 export type RuleContext = {
   doc: DocText;
   contractType: ContractType;
+  entity: string; // nudge | delta | spark | aic, empty when not set
   foreign: Located | null; // evidence the money itself is foreign (currency, foreign funder, FCRA)
   foreignLink: Located | null; // any foreign connection, e.g. an Indian funder with a foreign parent
   csr: Located | null;
@@ -529,10 +532,12 @@ export const LEGAL_RULES: LegalRule[] = [
     recommendation: "Reference the organisation's POSH policy and Internal Committee.",
     evaluate: requireWording(/sexual harassment|\bposh\b|internal (?:complaints )?committee/i, "POSH is referenced.", "The POSH policy is not referenced.", "warning"),
   },
+  // checks against an entity's own MoA and AoA
+  ...AIC_RULES,
 ];
 
 // Signals used to decide which rules apply.
-export function buildContext(doc: DocText, contractType: ContractType): RuleContext {
+export function buildContext(doc: DocText, contractType: ContractType, entity = ""): RuleContext {
   const foreignMoney = doc.find(
     // a currency only counts next to an amount: scanned stamps and seals
     // produce stray "£" and "€" characters. "Non-FCRA account" means the money
@@ -542,6 +547,7 @@ export function buildContext(doc: DocText, contractType: ContractType): RuleCont
   return {
     doc,
     contractType,
+    entity,
     foreign: foreignMoney,
     foreignLink: foreignMoney ?? doc.find(/united states of america|\busa\b|u\.s\.a|united kingdom|switzerland|netherlands|germany|singapore|overseas|subsidiary of|parent company|foreign (?:holding|shareholding)/i),
     csr: contractType === "csr" ? doc.find(/corporate social responsibility|\bcsr\b|section 135/i) ?? { quote: "", page: 1 } : doc.find(/corporate social responsibility|section 135|schedule vii/i),

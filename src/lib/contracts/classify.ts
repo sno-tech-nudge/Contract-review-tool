@@ -62,6 +62,7 @@ const TITLE_PHRASES: Partial<Record<ContractType, string[]>> = {
   nda: ["non-disclosure agreement", "nondisclosure agreement", "confidentiality agreement", "mutual nda"],
   employment: ["employment agreement", "appointment letter", "offer letter", "letter of appointment", "fellowship agreement", "severance agreement"],
   donation: ["donation agreement", "gift deed", "deed of donation"],
+  incubation: ["incubation agreement", "incubation support agreement", "pre-incubation agreement", "incubatee agreement", "incubation and mentorship agreement", "accelerator agreement", "acceleration agreement", "startup support agreement"],
   lease: ["lease deed", "lease agreement", "leave and licence agreement", "leave and license agreement", "rent agreement"],
 };
 

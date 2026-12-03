@@ -14,6 +14,8 @@ import { FindingCard, type FeedbackVerdict, type FindingFeedbackState } from "./
 import { ContractLoader } from "@/components/ContractLoader";
 import { SplitPane } from "@/components/SplitPane";
 import { ContractFacts } from "@/components/review/ContractFacts";
+import { EntityProfileCard } from "@/components/review/EntityProfileCard";
+import { entityProfile } from "@/lib/contracts/entity-profiles";
 import { AskPanel } from "@/components/review/AskPanel";
 import { ENTITIES, ENTITY_KEYS, entityLabel } from "@/lib/contracts/entities";
 
@@ -72,6 +74,8 @@ export function ReviewWorkspace({ review, result, document: doc, aiAvailable, la
   const issues = count(active, "issue");
   const warnings = count(active, "warning");
   const passed = count(active, "pass");
+  const profile = entityProfile(result.entity);
+  const constitution = byCheck.legal.filter((f) => f.category === "Entity constitution");
 
   const sendFeedback = useCallback(
     async (f: Finding, verdict: FeedbackVerdict | null, reason = "") => {
@@ -402,7 +406,7 @@ export function ReviewWorkspace({ review, result, document: doc, aiAvailable, la
         </div>
 
         <div className="side__body" ref={bodyRef}>
-          {tab === "ask" && <AskPanel reviewId={review.id} aiOn={aiAvailable} onLocate={(r) => locate(r)} />}
+          {tab === "ask" && <AskPanel reviewId={review.id} entity={result.entity} aiOn={aiAvailable} onLocate={(r) => locate(r)} />}
 
           {tab === "overview" && (
             <>
@@ -461,6 +465,17 @@ export function ReviewWorkspace({ review, result, document: doc, aiAvailable, la
                     ))}
                   </div>
                 </div>
+              )}
+
+              {profile && (
+                <EntityProfileCard
+                  profile={profile}
+                  checks={{ total: constitution.length, issues: count(constitution, "issue"), warnings: count(constitution, "warning") }}
+                  onOpenChecks={() => {
+                    setFilter("all");
+                    switchTab("legal");
+                  }}
+                />
               )}
 
               {result.facts && <ContractFacts reviewId={review.id} facts={result.facts.values} source={result.facts.source} />}

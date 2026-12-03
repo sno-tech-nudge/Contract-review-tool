@@ -40,6 +40,10 @@ export const CONTRACT_TYPES = {
     label: "Donation / gift",
     signals: ["donation", "donor", "gift deed", "corpus", "80g", "contribution towards"],
   },
+  incubation: {
+    label: "Incubation agreement",
+    signals: ["incubation", "incubatee", "incubator", "startup", "start-up", "pre-incubation", "accelerator", "acceleration programme", "atal incubation centre"],
+  },
   lease: {
     label: "Lease / licence",
     signals: ["lease", "leave and licence", "leave and license", "licensor", "licensee", "lessor", "lessee", "premises", "rent", "security deposit"],
@@ -130,6 +134,7 @@ export const BASELINE_EXPECTED: Record<ContractType, ClauseType[]> = {
   nda: ["parties", "definitions", "confidentiality", "term", "governing_law", "dispute_resolution", "signatures"],
   employment: ["parties", "scope", "term", "payment", "confidentiality", "ip", "termination", "governing_law", "signatures", "anti_bribery"],
   donation: ["parties", "payment", "fund_use", "governing_law", "signatures"],
+  incubation: [...COMMON, "scope", "payment", "reporting", "confidentiality", "ip", "relationship", "warranties", "indemnity", "liability"],
   lease: [...COMMON, "payment", "insurance", "assignment", "indemnity"],
   other: COMMON,
 };

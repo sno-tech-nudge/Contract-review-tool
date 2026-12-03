@@ -71,7 +71,7 @@ function Rich({ text, refs, onLocate }: { text: string; refs: Ref[]; onLocate: (
   return <div className="ask-answer">{blocks}</div>;
 }
 
-export function AskPanel({ reviewId, aiOn, onLocate }: { reviewId: string; aiOn: boolean; onLocate: (r: { quote?: string; page?: number }) => void }) {
+export function AskPanel({ reviewId, entity, aiOn, onLocate }: { reviewId: string; entity?: string; aiOn: boolean; onLocate: (r: { quote?: string; page?: number }) => void }) {
   const storageKey = `ask:${reviewId}`;
   const [turns, setTurns] = useState<Turn[]>([]);
   const [draft, setDraft] = useState("");
@@ -149,7 +149,7 @@ export function AskPanel({ reviewId, aiOn, onLocate }: { reviewId: string; aiOn:
           </p>
           {!aiOn && <p className="caption">AI answers are off until an admin adds an Anthropic API key. Questions still show the most relevant clauses and findings.</p>}
           <div className="ask-suggestions">
-            {SUGGESTIONS.map((s) => (
+            {(entity === "aic" ? ["Does this fit AIC's objects and the limits in its MoA and AoA?", ...SUGGESTIONS] : SUGGESTIONS).map((s) => (
               <button key={s} className="chip" onClick={() => ask(s)}>
                 {s}
               </button>

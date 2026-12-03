@@ -35,6 +35,7 @@ Follows The/Nudge design system ("Proof System"): brown `#693d30` text on warm p
 
 - `src/lib/contracts/`: clause segmentation, clause and contract-type classification, ingestion. Contract type is driven by title phrases (`TITLE_PHRASES` in `classify.ts`) plus a CSR override; generic keywords are capped. Matching runs on whitespace-flattened text because PDF line breaks split phrases.
 - `src/lib/checks/`: `boilerplate.ts` (repository comparison, one-sided terms), `legal/rules.ts` (all legal rules with references), `business.ts` + `business-kinds.ts` (configurable rules), `keyterms.ts`, `model-clauses.ts` (starter wording used before the repository has examples).
+- `src/lib/contracts/entity-profiles.ts`: each entity's constitution (so far AIC NCore Developmental Impact Foundation, a Section 8 company, read from its incorporation certificate, MoA and AoA). Its checks are legal rules under "Entity constitution" in `src/lib/checks/legal/aic.ts`, applied only when the review's entity is `aic`. AIC wins entity detection when named in the first 4,000 characters.
 - `src/lib/review/`: result types, risk score, `run.ts` orchestration.
 - `src/components/viewer/`: PDF and HTML viewers; `match.ts` finds a quote in rendered text for highlighting.
 - `src/components/review/ReviewWorkspace.tsx`: the right-hand review panel.

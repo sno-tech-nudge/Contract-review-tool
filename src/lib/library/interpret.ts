@@ -44,6 +44,7 @@ const CONTEXTS: [RegExp, ContractType[]][] = [
   [/services agreement|\bsaas\b|software as a service|subscription|software licen|end user licen|product sales|product resale|reseller|distribution|supply|catering|event|menu|guests|dishes|alcohol/i, ["service"]],
   [/lease|licen[cs]e of premises/i, ["lease"]],
   [/grant agreement/i, ["grant", "csr"]],
+  [/incubat|startup support/i, ["incubation"]],
 ];
 
 // Clauses that only make sense under US law or US employment and securities
@@ -85,6 +86,7 @@ const PLURAL: Record<string, string> = {
   nda: "NDAs",
   employment: "employment and fellowship agreements",
   donation: "donation agreements",
+  incubation: "incubation agreements",
   lease: "leases and licences",
   other: "other contracts",
 };

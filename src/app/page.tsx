@@ -25,7 +25,7 @@ export default async function Home() {
       title: "Build the repository",
       text: repositoryCount
         ? `${repositoryCount} contract${repositoryCount === 1 ? "" : "s"}${entityGroups.length ? ` across ${entityGroups.map((g) => `${entityLabel(g.entity)} (${g._count._all})`).join(", ")}` : ""}.`
-        : "Add signed contracts and approved templates, sorted by type and by The/Nudge, the*delta or the*spark.",
+        : "Add signed contracts and approved templates, sorted by type and by The/Nudge, the*delta, the*spark or AIC NCore.",
       href: "/repository",
       action: repositoryCount ? "Open the repository" : "Add contracts",
     },
@@ -92,7 +92,7 @@ export default async function Home() {
               <span className="idx">/02</span>
               <div>
                 <h3>Legal</h3>
-                <p>{LEGAL_RULES.length} checks across FCRA, CSR rules, income tax, GST, the DPDP Act, stamp duty, governing law and safeguarding.</p>
+                <p>{LEGAL_RULES.length} checks across FCRA, CSR rules, income tax, GST, the DPDP Act, stamp duty, governing law and safeguarding, plus AIC NCore's own Memorandum and Articles.</p>
               </div>
             </li>
             <li>

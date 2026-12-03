@@ -694,3 +694,15 @@ button.term__value:hover { text-decoration-color: var(--brown-700); }
   .terms { grid-template-columns: 1fr; }
   .term:nth-child(even) { padding-left: 0; border-left: 0; }
 }
+
+/* signing entity's constitution on the review overview */
+.entity-purpose { margin-top: var(--space-3); }
+.entity-limits { margin: var(--space-3) 0; }
+.entity-limits > summary { cursor: pointer; font-size: var(--text-xs); color: var(--text-muted); list-style: none; display: flex; align-items: center; gap: var(--space-2); }
+.entity-limits > summary::-webkit-details-marker { display: none; }
+.entity-limits > summary svg { transition: transform 0.15s ease; }
+.entity-limits[open] > summary svg { transform: rotate(90deg); }
+.entity-limits .kicker { display: block; margin-top: var(--space-4); }
+.entity-limits ul { margin: var(--space-2) 0 0; padding-left: 1.1em; font-size: var(--text-sm); line-height: 1.6; }
+.entity-limits li { margin-bottom: var(--space-2); }
+.entity-limits li .caption { white-space: nowrap; }
