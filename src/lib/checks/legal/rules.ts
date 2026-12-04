@@ -1,6 +1,7 @@
 import type { ContractType, Severity } from "../../contracts/types";
 import type { DocText, Located } from "../../text/locate";
 import { AIC_RULES } from "./aic";
+import { NUDGE_RULES } from "./nudge";
 
 // Built-in legal checks for Indian non-profits. Each rule decides whether it
 // applies to a contract, then whether the contract satisfies it. Rules look
@@ -26,7 +27,7 @@ export const LAWS: Record<LawKey, { label: string; description: string }> = {
 export type RuleContext = {
   doc: DocText;
   contractType: ContractType;
-  entity: string; // nudge | delta | spark | aic, empty when not set
+  entity: string; // nudge | delta (AIC delta) | spark, empty when not set
   foreign: Located | null; // evidence the money itself is foreign (currency, foreign funder, FCRA)
   foreignLink: Located | null; // any foreign connection, e.g. an Indian funder with a foreign parent
   csr: Located | null;
@@ -47,6 +48,8 @@ export type LegalRule = {
   severity: Severity;
   recommendation: string;
   appliesWhen: string; // shown on the rules page
+  checks?: string; // what passes and what is flagged, in plain words (rules page, Ask)
+  entity?: string; // the entity whose own MoA and AoA this rule comes from (law ENTITY)
   applies: (ctx: RuleContext) => boolean;
   evaluate: (ctx: RuleContext) => RuleOutcome;
 };
@@ -534,6 +537,7 @@ export const LEGAL_RULES: LegalRule[] = [
   },
   // checks against an entity's own MoA and AoA
   ...AIC_RULES,
+  ...NUDGE_RULES,
 ];
 
 // Signals used to decide which rules apply.

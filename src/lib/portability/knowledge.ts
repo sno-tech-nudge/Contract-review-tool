@@ -16,7 +16,7 @@ import { SAME_MEANING, SAME_CLAUSE } from "../review/semantic";
 import { EMBEDDING_MODEL, QUERY_PREFIX } from "../embeddings";
 import { REVIEW_STAGES } from "../review/engine";
 import { RISK_WEIGHT, SEVERITY_ORDER, SEVERITY_LABEL } from "../review/types";
-import { FULL_CONTRACT_LIMIT, SOURCES, INSTRUCTIONS as ASK_INSTRUCTIONS } from "../ai/ask";
+import { FULL_CONTRACT_LIMIT, HOW_REVIEWS_WORK, SOURCES, INSTRUCTIONS as ASK_INSTRUCTIONS } from "../ai/ask";
 import { SYSTEM as AI_REVIEW_SYSTEM } from "../ai/claude";
 import { MIN_PASSWORD, ROLES, SETUP_DAYS } from "../users";
 import { SESSION_MAX_AGE, TEAM_SESSION_MAX_AGE } from "../auth";
@@ -54,6 +54,8 @@ export function knowledgeCatalogue() {
       reference: r.reference,
       severity: r.severity,
       appliesWhen: r.appliesWhen,
+      entity: r.entity ?? null,
+      checks: r.checks ?? null,
       recommendation: r.recommendation,
     })),
     businessRuleKinds: BUSINESS_RULE_KINDS,
@@ -83,6 +85,7 @@ export function knowledgeCatalogue() {
       defaultModel: "claude-opus-5-5",
       reviewSystemPrompt: AI_REVIEW_SYSTEM,
       askInstructions: ASK_INSTRUCTIONS,
+      askHowReviewsWork: HOW_REVIEWS_WORK,
       askFullContractLimitCharacters: FULL_CONTRACT_LIMIT,
       askSourceCount: SOURCES,
     },

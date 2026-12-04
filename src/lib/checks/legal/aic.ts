@@ -41,7 +41,7 @@ const normalise = (s: string) =>
 // Agritech Private Limited, PAN ...") means the value is probably that
 // organisation's. Case matters: names are capitalised, while AIC's own
 // description ("a society registered under ...") is not a name.
-const OTHER_ORG =
+export const OTHER_ORG =
   /\b(?:[A-Z][A-Za-z&.'-]*\s+){1,6}(?:Private Limited|PRIVATE LIMITED|Pvt\.? Ltd\.?|Limited|LIMITED|Ltd\.?|LLP|Trust|TRUST|Society|SOCIETY|Foundation|FOUNDATION|Institute|INSTITUTE|University|UNIVERSITY|Bank|BANK)\b|\b(?:and|AND)\s+[A-Z]/;
 
 // The AIC mention a value at `index` belongs to: the nearest one before it,
@@ -65,10 +65,13 @@ export const AIC_RULES: LegalRule[] = [
   {
     id: "aic-legal-name",
     law: "ENTITY",
+    entity: "delta",
     title: "AIC's registered name",
     reference: `Certificate of Incorporation (CIN ${AIC.cin}); MoA cl. 1`,
     severity: "medium",
     appliesWhen: "AIC delta contracts",
+    checks:
+      "Finds every way the contract names AIC. Passes when the full name matches the registered name exactly. Flags a full name that differs (for example \"Development\" for \"Developmental\", or \"Limited\" or \"Private\" added). Warns when only a short name such as \"AIC\" is used, or AIC is not named.",
     applies: isAic,
     recommendation: `Use the exact registered name, "${AIC.legalName}", with its CIN ${AIC.cin}, in the parties clause and signature block.`,
     evaluate: (c) => {
@@ -91,10 +94,13 @@ export const AIC_RULES: LegalRule[] = [
   {
     id: "aic-description",
     law: "ENTITY",
+    entity: "delta",
     title: "AIC described as a Section 8 company",
     reference: "Certificate of Incorporation; MoA (Form INC-13): incorporated under s.8 of the Companies Act, 2013",
     severity: "medium",
     appliesWhen: "AIC delta contracts that describe its legal form",
+    checks:
+      "Looks at how the contract describes AIC right after its name. Passes for a Section 8 or not-for-profit company. Flags a trust, society, private limited company or a company under the 1956 Act.",
     applies: (c) => isAic(c) && !!describedAs(c),
     recommendation: "Describe AIC as a company incorporated under section 8 of the Companies Act, 2013 (a not-for-profit company), not as a trust, society or private limited company.",
     evaluate: (c) => {
@@ -107,10 +113,13 @@ export const AIC_RULES: LegalRule[] = [
   {
     id: "aic-identifiers",
     law: "ENTITY",
+    entity: "delta",
     title: "AIC's CIN, PAN and TAN",
     reference: `Certificate of Incorporation: CIN ${AIC.cin}, with PAN and TAN as issued by the Income Tax Department`,
     severity: "medium",
     appliesWhen: "AIC delta contracts that quote a CIN, PAN or TAN for it",
+    checks:
+      "When the contract quotes a CIN, PAN or TAN next to AIC's name, compares each with AIC's records. Passes when they match and flags any that does not.",
     applies: (c) => isAic(c) && aicIdentifiers(c).length > 0,
     recommendation: "Correct AIC's identifiers to the ones on its Certificate of Incorporation. A wrong PAN or TAN causes TDS credits and receipts to go astray.",
     evaluate: (c) => {
@@ -124,10 +133,13 @@ export const AIC_RULES: LegalRule[] = [
   {
     id: "aic-registered-office",
     law: "ENTITY",
+    entity: "delta",
     title: "AIC's registered office",
     reference: "MoA cl. 2 (registered office in Karnataka); Certificate of Incorporation (address on record)",
     severity: "low",
     appliesWhen: "AIC delta contracts that give its registered office",
+    checks:
+      "When the contract gives AIC's registered office, passes if it matches the address on record, flags it if it is outside Karnataka, and warns if it is another Karnataka address.",
     applies: (c) => isAic(c) && !!officeStated(c),
     recommendation: `Give AIC's registered office as on record (${AIC.registeredOffice}), or label any other address as an operating or correspondence address.`,
     evaluate: (c) => {
@@ -141,15 +153,18 @@ export const AIC_RULES: LegalRule[] = [
   {
     id: "aic-objects",
     law: "ENTITY",
+    entity: "delta",
     title: "Purpose within AIC's objects",
     reference: "MoA cl. 3A and 3B (objects: setting up and running the Atal Incubation Centre for technology startups); Companies Act, 2013 s.8(1)",
     severity: "high",
     appliesWhen: "AIC delta contracts",
+    checks:
+      "Flags wording outside a Section 8 company's purpose (trading in goods or securities, real estate, money-lending, political activity, public deposits). Otherwise passes when the contract concerns startups, incubation, innovation or mentoring, or is an operating contract (staff, premises, services, confidentiality). Warns when it finds none of these.",
     applies: isAic,
     recommendation:
       "Make sure the contract furthers AIC's objects: incubating and supporting innovative startups in India, with Atal Innovation Mission. Anything else needs a clear link to those objects, or should sit with another entity.",
     evaluate: (c) => {
-      const outside = c.doc.find(OUTSIDE_OBJECTS);
+      const outside = affirmative(c.doc, OUTSIDE_OBJECTS);
       if (outside) return warn("Part of this contract may fall outside AIC's objects. A Section 8 company may act only to further the objects in its MoA.", outside);
       const inScope = c.doc.find(IN_OBJECTS);
       if (inScope) return pass("The contract concerns startups, incubation or innovation, which are AIC's objects.", inScope);
@@ -161,21 +176,27 @@ export const AIC_RULES: LegalRule[] = [
   {
     id: "aic-territory",
     law: "ENTITY",
+    entity: "delta",
     title: "Activities within India",
     reference: "MoA cl. 4: the objects of the company extend to the territory of India",
     severity: "medium",
     appliesWhen: "AIC delta contracts with activities outside India",
-    applies: (c) => isAic(c) && c.doc.has(OUTSIDE_INDIA),
+    checks:
+      "Runs when the contract mentions operations, programmes or offices outside India, and warns: AIC's objects extend to India only.",
+    applies: (c) => isAic(c) && !!affirmative(c.doc, OUTSIDE_INDIA),
     recommendation: "Keep AIC's activities under this contract within India, or have them carried out by an entity whose objects allow it.",
-    evaluate: (c) => warn("The contract mentions activities outside India. AIC's objects extend to the territory of India only.", c.doc.find(OUTSIDE_INDIA)),
+    evaluate: (c) => warn("The contract mentions activities outside India. AIC's objects extend to the territory of India only.", affirmative(c.doc, OUTSIDE_INDIA)),
   },
   {
     id: "aic-no-profit-to-members",
     law: "ENTITY",
+    entity: "delta",
     title: "No profit or benefit to AIC's members",
     reference: "MoA cl. 5: income applied only to the objects; no dividend, bonus or profit to members; members paid only expenses, reasonable interest or rent, or for services actually rendered. Companies Act, 2013 s.8(1)(c)",
     severity: "high",
     appliesWhen: "AIC delta contracts",
+    checks:
+      "Warns when the contract distributes profit or surplus to members, shareholders or directors (not to startups or investees), or pays one of AIC's directors. Passes when it finds neither.",
     applies: isAic,
     recommendation:
       "Remove any dividend, profit share or benefit to AIC's members or directors. A payment to a member is allowed only as out-of-pocket expenses, reasonable interest or rent, or pay for services actually rendered, and should be approved by the Board.",
@@ -195,10 +216,13 @@ export const AIC_RULES: LegalRule[] = [
   {
     id: "aic-equity",
     law: "ENTITY",
+    entity: "delta",
     title: "Shares or convertibles taken by AIC",
     reference: `MoA cl. 3B(v): surplus funds may be invested only as listed in s.11(5) of the Income-tax Act${TAX_NOTE}; see also s.13(1)(d)`,
     severity: "high",
     appliesWhen: "AIC delta contracts where it takes shares, convertibles or other securities",
+    checks:
+      "Runs when AIC would take shares, convertibles or other securities in another company, and warns: surplus funds may be invested only in the forms in s.11(5) of the Income-tax Act.",
     applies: (c) => isAic(c) && !!equityTaken(c.doc),
     recommendation:
       "Before signing, confirm with finance and the tax adviser how AIC can hold these securities: which funds pay for them (e.g. a grant whose terms allow equity), whether they are taken as consideration for incubation services, and how they affect AIC's income-tax exemption.",
@@ -211,10 +235,13 @@ export const AIC_RULES: LegalRule[] = [
   {
     id: "aic-common-seal",
     law: "ENTITY",
+    entity: "delta",
     title: "Use of AIC's common seal",
     reference: "AoA art. 37: seal affixed only under a Board (or authorised committee) resolution, in the presence of two directors and the secretary or a Board-appointed person, who all sign",
     severity: "medium",
     appliesWhen: "AIC delta contracts executed under its common seal",
+    checks:
+      "Runs when the contract is executed under AIC's seal. Passes when it refers to a Board resolution or two directors being present; warns otherwise.",
     applies: (c) => isAic(c) && c.doc.has(/common seal|seal of (?:the )?(?:aic|company|foundation)|under (?:its|the) seal/i),
     recommendation: "Record the Board resolution authorising the seal, and have two directors and the secretary (or the Board's appointee) sign where it is affixed.",
     evaluate: (c) => {
@@ -227,10 +254,13 @@ export const AIC_RULES: LegalRule[] = [
   {
     id: "aic-signatory",
     law: "ENTITY",
+    entity: "delta",
     title: "Authority of AIC's signatory",
     reference: "Companies Act, 2013 s.179 (powers of the Board); AoA art. 30 (delegation to committees) and art. 35 (CEO, manager and other officers appointed by the Board)",
     severity: "medium",
     appliesWhen: "AIC delta contracts",
+    checks:
+      "Passes when the contract names an authorised signatory, a Board resolution, a power of attorney or other authority to sign; warns when it does not.",
     applies: isAic,
     recommendation: "Name AIC's signatory and their authority (Board resolution or delegation of powers), and keep a copy of the resolution with the signed contract.",
     evaluate: (c) => {
@@ -243,10 +273,13 @@ export const AIC_RULES: LegalRule[] = [
   {
     id: "aic-aim-grant",
     law: "ENTITY",
+    entity: "delta",
     title: "Atal Innovation Mission grant funds",
     reference: "MoA cl. 3A and 3B(i) (AIC as Atal Innovation Mission's SPV); General Financial Rules, 2017 r.238 (utilisation certificates for grants-in-aid, Form GFR 12-A)",
     severity: "medium",
     appliesWhen: "AIC delta contracts that spend or report on Atal Innovation Mission grant funds",
+    checks:
+      "Runs when Atal Innovation Mission or NITI Aayog grant funds are involved. Passes when the contract provides for utilisation certificates or expenditure statements; warns when it does not.",
     applies: (c) => isAic(c) && c.doc.has(/(?:atal innovation mission|niti aayog|\baim\b)[^.]{0,120}(?:grant|fund|sanction|support)|(?:grant|fund|sanction)[^.]{0,120}(?:atal innovation mission|niti aayog)/i),
     recommendation:
       "Link spending to the Atal Innovation Mission sanction and budget heads, and require the records AIC needs for its utilisation certificate and audited statement of expenditure.",
@@ -260,24 +293,39 @@ export const AIC_RULES: LegalRule[] = [
   {
     id: "aic-open-to-all",
     law: "ENTITY",
+    entity: "delta",
     title: "Benefits open to all",
     reference: "AoA art. 39: programmes and projects benefit all persons irrespective of caste, creed or religion",
     severity: "high",
     appliesWhen: "AIC delta contracts that restrict who can benefit by caste, creed or religion",
+    checks:
+      "Runs when the contract limits who can benefit by caste, creed or religion, and flags it.",
     applies: (c) => isAic(c) && c.doc.has(RESTRICTED),
     recommendation: "Remove eligibility conditions based on caste, creed or religion.",
     evaluate: (c) => issue("Eligibility is limited by caste, creed or religion. AIC's Articles require its programmes to be open to all.", c.doc.find(RESTRICTED)),
   },
 ];
 
-const IN_OBJECTS =
+// A sentence that rules something out ("shall not", "nothing in this
+// agreement shall be construed as a joint venture") or defines a term
+// ("Government official" means ... political party official) is not the
+// contract doing that thing.
+const NEGATED = /\b(?:shall|will|must|may|does|do|is|are|should) not\b|\bnot to\b|\bnothing\b|\bneither\b|\bnor\b|\bprohibit|\brefrain|\bin no event\b|["“”'‘’][^"“”'‘’]{1,60}["“”'‘’]\s*(?:means|shall mean|includes|refers to)/i;
+
+// First passage that says the contract does something, skipping negations
+// and definitions.
+export function affirmative(doc: DocText, pattern: RegExp): Located | null {
+  return doc.findAll(pattern, 50).find((m) => !NEGATED.test(m.quote)) ?? null;
+}
+
+export const IN_OBJECTS =
   /incubat|\bstart-?ups?\b|innovat|entrepreneur|atal innovation mission|niti aayog|mentor|accelerat|capacity building|intellectual property|lab(?:oratory)? facilit|co-?working|founders?\b/i;
-const OUTSIDE_OBJECTS =
+export const OUTSIDE_OBJECTS =
   /\btrading (?:in|of) (?:goods|commodities|securities)|\bsale of goods\b|real estate development|money[- ]?lending|\blend(?:ing)? (?:money|funds) to\b|political (?:party|campaign|activit)|election campaign|chit fund|accept(?:ing|ance of)? (?:public )?deposits from (?:the )?public/i;
-const OUTSIDE_INDIA =
+export const OUTSIDE_INDIA =
   /\boutside (?:the territory of )?india\b|\boverseas (?:operations|programmes?|programs?|offices?|entit(?:y|ies)|activit(?:y|ies))|\b(?:operations|activities|programmes?|programs?|office) (?:abroad|outside india)/i;
-const RESTRICTED = /(?:only|exclusively|restricted to|limited to)[^.;]{0,60}\b(?:hindus?|muslims?|christians?|sikhs?|jains?|buddhists?|parsis?|caste|religio|creed)/i;
-const OTHER_STATE =
+export const RESTRICTED = /(?:only|exclusively|restricted to|limited to)[^.;]{0,60}\b(?:hindus?|muslims?|christians?|sikhs?|jains?|buddhists?|parsis?|caste|religio|creed)/i;
+export const OTHER_STATE =
   /andhra|arunachal|assam|bihar|chhattisgarh|goa|gujarat|haryana|himachal|jharkhand|kerala|madhya|maharashtra|mumbai|manipur|meghalaya|mizoram|nagaland|odisha|punjab|rajasthan|sikkim|tamil|chennai|telangana|hyderabad|tripura|uttar|uttarakhand|bengal|kolkata|delhi|gurugram|gurgaon|noida|jammu|ladakh|puducherry|chandigarh/i;
 
 function describedAs(c: RuleContext): { ok: boolean; as: string; at: Located } | null {

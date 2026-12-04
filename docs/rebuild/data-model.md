@@ -151,12 +151,14 @@ Starter rules: on the first review, if `Meta` has no `starter-business-rules` ke
 
 ### LegalRuleSetting
 
-Lets people switch individual built-in legal rules off. A rule with no row is on.
+The team's settings for a built-in legal or entity rule: switched off, a different severity, or exceptions. A rule with no row is on, at its own severity, with no exceptions.
 
 | Column | Type | Default | Meaning and allowed values | Written | Read |
 | --- | --- | --- | --- | --- | --- |
-| `ruleId` | text | none | Primary key. A legal rule id from `LEGAL_RULES` (`src/lib/checks/legal/rules.ts` and `aic.ts`), for example `fcra-account`, `aic-signatory`. The route refuses unknown ids | `PATCH /api/rules/legal/[id]` (upsert) | legal (`disabledLegalRules` reads `enabled = false` rows), `/rules` |
+| `ruleId` | text | none | Primary key. A legal rule id from `LEGAL_RULES` (`src/lib/checks/legal/rules.ts`, `aic.ts` and `nudge.ts`), for example `fcra-account`, `aic-signatory`, `nudge-objects`. The route refuses unknown ids | `PATCH /api/rules/legal/[id]` (upsert) | legal (`loadLegalSettings`), `/rules`, Ask |
 | `enabled` | boolean | `true` | | as above | as above |
+| `severity` | text | `''` | `critical`, `high`, `medium`, `low` or `info` when the team changed it; `''` = the rule's own severity (saving the rule's own value stores `''`). Added in migration 0011 | as above | as above |
+| `exceptions` | text | `'[]'` | JSON array of `Condition` (same shape as `BusinessRule.exceptions`): when the rule does not apply. Added in migration 0011 | as above | as above |
 
 ### Meta
 
@@ -566,6 +568,8 @@ In `prisma/migrations/`, applied in order by `prisma migrate deploy` during ever
 | `0007_entities_custom_clauses` | `Document.entity` with index; `CustomClause` |
 | `0008_rule_exceptions_facts` | `BusinessRule.entities`, `BusinessRule.exceptions` (default `[]`); `Document.factsJson` (default `{}`) |
 | `0009_embeddings` | `Embedding` |
+| `0010_aic_is_delta` | data only: rewrites a stored entity `aic` to `delta` in `Document.entity`, `BusinessRule.entities`, `CustomClause.entities` and `Review.resultJson` |
+| `0011_legal_rule_settings` | `LegalRuleSetting.severity` (text, default `''`) and `LegalRuleSetting.exceptions` (text, default `'[]'`) |
 
 ## Identifiers that must survive a migration
 
@@ -575,7 +579,7 @@ In `prisma/migrations/`, applied in order by `prisma migrate deploy` during ever
 
 | Rule key | Produced by | Variable part |
 | --- | --- | --- |
-| `legal:<ruleId>` | `runLegalCheck` (`src/lib/checks/legal/index.ts`) | A legal rule id: the 34 in `rules.ts` (for example `fcra-account`, `csr-unspent`, `dpdp-consent`, `stamp-duty`, `posh`) and the 12 in `aic.ts` (for example `aic-signatory`, `aic-equity`). Full list in `knowledge.json` (`legalRules[].id`) |
+| `legal:<ruleId>` | `runLegalCheck` (`src/lib/checks/legal/index.ts`) | A legal rule id: the 34 in `rules.ts` (for example `fcra-account`, `csr-unspent`, `dpdp-consent`, `stamp-duty`, `posh`) the 12 in `aic.ts` (for example `aic-signatory`, `aic-equity`) and the 15 in `nudge.ts` (for example `nudge-objects`, `nudge-brand-use`). Full list in `knowledge.json` (`legalRules[].id`) |
 | `bp:missing:<clauseType>` | boilerplate, missing expected clause | clause type key |
 | `bp:wording:<clauseType>` | boilerplate, wording compared with standard (pass or warning) | clause type key of the contract's clause |
 | `bp:unfamiliar` | boilerplate, clause unlike anything in the repository or library | none |

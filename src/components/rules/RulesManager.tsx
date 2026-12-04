@@ -8,10 +8,25 @@ import { CLAUSE_TYPES, CLAUSE_TYPE_KEYS, CONTRACT_TYPES, CONTRACT_TYPE_KEYS, cla
 import { SEVERITY_LABEL } from "@/lib/review/types";
 import { SeverityBadge } from "@/components/ui";
 import { ENTITIES, ENTITY_KEYS, entityLabel } from "@/lib/contracts/entities";
-import { describeCondition, FACT_FIELDS, type Condition, type ConditionField } from "@/lib/checks/facts";
+import { describeCondition, type Condition } from "@/lib/checks/facts";
+import { ExceptionsEditor } from "./ExceptionsEditor";
 import { useToast } from "@/components/Toast";
 
-type LegalRow = { id: string; law: string; title: string; reference: string; severity: Severity; appliesWhen: string; enabled: boolean };
+type LegalRow = {
+  id: string;
+  law: string;
+  entity: string; // set for checks from an entity's own MoA and AoA
+  title: string;
+  reference: string;
+  checks: string; // what it checks, in plain words
+  baseSeverity: Severity; // the rule's own
+  severity: Severity; // after the team's change, if any
+  exceptions: Condition[];
+  appliesWhen: string;
+  enabled: boolean;
+};
+type EntityGroup = { key: string; label: string; legalName: string; formerNames: string[]; sources: string };
+type BuiltinDraft = { id: string; title: string; baseSeverity: Severity; severity: Severity; exceptions: Condition[] };
 type BusinessRow = {
   id: string;
   name: string;
@@ -30,7 +45,6 @@ type BusinessRow = {
 type Draft = Omit<BusinessRow, "id"> & { id?: string };
 
 const EMPTY: Draft = { name: "", description: "", kind: "REQUIRE_PHRASE", pattern: "", threshold: null, severity: "medium", appliesTo: [], entities: [], exceptions: [], guidance: "", enabled: true };
-const CONDITION_FIELDS = Object.keys(FACT_FIELDS) as ConditionField[];
 
 function describeRule(r: BusinessRow): string {
   const list = r.pattern.split(";").map((p) => p.trim()).filter(Boolean);
@@ -50,7 +64,21 @@ function describeRule(r: BusinessRow): string {
   }
 }
 
-export function RulesManager({ initialTab, laws, legal, business, prefill }: { initialTab: "legal" | "business"; laws: { key: string; label: string; description: string }[]; legal: LegalRow[]; business: BusinessRow[]; prefill?: (Draft & { missedId: string }) | null }) {
+export function RulesManager({
+  initialTab,
+  laws,
+  legal,
+  entities,
+  business,
+  prefill,
+}: {
+  initialTab: "legal" | "business";
+  laws: { key: string; label: string; description: string }[];
+  legal: LegalRow[];
+  entities: EntityGroup[];
+  business: BusinessRow[];
+  prefill?: (Draft & { missedId: string }) | null;
+}) {
   const router = useRouter();
   const toast = useToast();
   const [tab, setTab] = useState(initialTab);
@@ -59,6 +87,27 @@ export function RulesManager({ initialTab, laws, legal, business, prefill }: { i
   const [missedId, setMissedId] = useState(prefill?.missedId ?? null);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [builtin, setBuiltin] = useState<BuiltinDraft | null>(null);
+  const lawRows = legalState.filter((r) => !r.entity);
+  const entityRows = legalState.filter((r) => r.entity);
+
+  const saveBuiltin = async () => {
+    if (!builtin) return;
+    setSaving(true);
+    setError(null);
+    const res = await fetch(`/api/rules/legal/${builtin.id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ severity: builtin.severity, exceptions: builtin.exceptions }),
+    });
+    const json = await res.json().catch(() => ({}));
+    setSaving(false);
+    if (!res.ok) return setError(json.error ?? "Could not save the rule");
+    const exceptions = (JSON.parse(json.exceptions ?? "[]") as Condition[]) ?? [];
+    setLegalState((s) => s.map((r) => (r.id === builtin.id ? { ...r, severity: (json.severity || r.baseSeverity) as Severity, exceptions } : r)));
+    setBuiltin(null);
+    toast("Rule updated. It applies to the next review, or re-run an existing one.");
+  };
 
   const toggleLegal = async (id: string, enabled: boolean) => {
     setLegalState((s) => s.map((r) => (r.id === id ? { ...r, enabled } : r)));
@@ -117,20 +166,24 @@ export function RulesManager({ initialTab, laws, legal, business, prefill }: { i
 
       <div className="tabs" role="tablist" style={{ marginBottom: "var(--space-5)" }}>
         <button role="tab" aria-selected={tab === "legal"} className={`tab${tab === "legal" ? " tab--active" : ""}`} onClick={() => setTab("legal")}>
-          Legal <span className="tab__count">{legalState.filter((r) => r.enabled).length}</span>
+          Legal <span className="tab__count">{lawRows.filter((r) => r.enabled).length}</span>
         </button>
         <button role="tab" aria-selected={tab === "business"} className={`tab${tab === "business" ? " tab--active" : ""}`} onClick={() => setTab("business")}>
-          Business <span className="tab__count">{business.filter((r) => r.enabled).length}</span>
+          Business <span className="tab__count">{business.filter((r) => r.enabled).length + entityRows.filter((r) => r.enabled).length}</span>
         </button>
       </div>
 
       {tab === "legal" && (
         <>
           <p className="caption" style={{ margin: 0 }}>
-            Switch off a check if it does not apply to your work. Changes apply to new reviews and re-runs.
+            Switch off a check if it does not apply to your work, or edit it to change its severity or add exceptions. Changes apply to new reviews and re-runs. Checks from each entity's own MoA and AoA are under{" "}
+            <button type="button" className="link-button" onClick={() => setTab("business")}>
+              Business
+            </button>
+            .
           </p>
           {laws.map((law) => {
-            const rows = legalState.filter((r) => r.law === law.key);
+            const rows = lawRows.filter((r) => r.law === law.key);
             if (!rows.length) return null;
             return (
               <section key={law.key}>
@@ -139,19 +192,7 @@ export function RulesManager({ initialTab, laws, legal, business, prefill }: { i
                   <span>{law.description}</span>
                 </div>
                 {rows.map((r) => (
-                  <div className={`rule-row${r.enabled ? "" : " rule-row--off"}`} key={r.id}>
-                    <div>
-                      <div className="rule-row__title">
-                        {r.title} <SeverityBadge severity={r.severity} />
-                      </div>
-                      <div className="rule-row__ref">{r.reference}</div>
-                      <div className="rule-row__when">Applies to: {r.appliesWhen}</div>
-                    </div>
-                    <label className="switch" title={r.enabled ? "On" : "Off"}>
-                      <input type="checkbox" checked={r.enabled} onChange={(e) => toggleLegal(r.id, e.target.checked)} aria-label={`${r.title} ${r.enabled ? "on" : "off"}`} />
-                      <span />
-                    </label>
-                  </div>
+                  <BuiltinRow key={r.id} r={r} onToggle={toggleLegal} onEdit={() => (setError(null), setBuiltin({ id: r.id, title: r.title, baseSeverity: r.baseSeverity, severity: r.severity, exceptions: r.exceptions }))} />
                 ))}
               </section>
             );
@@ -218,7 +259,70 @@ export function RulesManager({ initialTab, laws, legal, business, prefill }: { i
               </div>
             ))
           )}
+
+          {entities.map((e) => {
+            const rows = entityRows.filter((r) => r.entity === e.key);
+            if (!rows.length) return null;
+            return (
+              <section key={e.key}>
+                <div className="law-head law-head--stacked">
+                  <h3>{e.label}: rules from its constitution</h3>
+                  <span>
+                    Built in from the MoA and AoA of {e.legalName}
+                    {e.formerNames.length ? ` (formerly ${e.formerNames.join(", ")})` : ""}. They run on every {e.label} contract, so reviews look at it through the limits of its own constitution. Edit one to change its severity or add exceptions.
+                  </span>
+                </div>
+                {rows.map((r) => (
+                  <BuiltinRow key={r.id} r={r} onToggle={toggleLegal} onEdit={() => (setError(null), setBuiltin({ id: r.id, title: r.title, baseSeverity: r.baseSeverity, severity: r.severity, exceptions: r.exceptions }))} />
+                ))}
+                {e.sources && <p className="caption">Source: {e.sources}.</p>}
+              </section>
+            );
+          })}
         </>
+      )}
+
+      {builtin && (
+        <div className="modal-back" onMouseDown={(ev) => ev.target === ev.currentTarget && setBuiltin(null)}>
+          <div className="modal" role="dialog" aria-modal="true" aria-labelledby="builtin-title">
+            <div className="modal__head">
+              <h3 id="builtin-title">{builtin.title}</h3>
+              <button className="btn btn--ghost btn--icon" onClick={() => setBuiltin(null)} aria-label="Close">
+                <X />
+              </button>
+            </div>
+            <div className="modal__body">
+              <p className="caption" style={{ margin: 0 }}>
+                What the rule looks for is built in. You can change how serious a failure is, and when the rule should not apply.
+              </p>
+              <label className="field">
+                <span className="field__label">Severity when it fails</span>
+                <select className="select" value={builtin.severity} onChange={(ev) => setBuiltin((b) => (b ? { ...b, severity: ev.target.value as Severity } : b))}>
+                  {(["critical", "high", "medium", "low", "info"] as Severity[]).map((s) => (
+                    <option key={s} value={s}>
+                      {SEVERITY_LABEL[s]}
+                      {s === builtin.baseSeverity ? " (built in)" : ""}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <ExceptionsEditor value={builtin.exceptions} onChange={(exceptions) => setBuiltin((b) => (b ? { ...b, exceptions } : b))} />
+              {error && (
+                <span className="dropzone__error" role="alert">
+                  {error}
+                </span>
+              )}
+            </div>
+            <div className="modal__foot">
+              <button className="btn btn--ghost btn--sm" onClick={() => setBuiltin(null)}>
+                Cancel
+              </button>
+              <button className="btn btn--sm" onClick={saveBuiltin} disabled={saving}>
+                {saving ? "Saving…" : "Save rule"}
+              </button>
+            </div>
+          </div>
+        </div>
       )}
 
       {draft && (
@@ -332,71 +436,7 @@ export function RulesManager({ initialTab, laws, legal, business, prefill }: { i
                 </div>
               </div>
 
-              <div className="field">
-                <span className="field__label">Exceptions: the rule does not apply when</span>
-                {draft.exceptions.map((c, i) => {
-                  const numeric = FACT_FIELDS[c.field].numeric;
-                  const change = (patch: Partial<Condition>) =>
-                    setDraft((d) => (d ? { ...d, exceptions: d.exceptions.map((x, j) => (j === i ? ({ ...x, ...patch } as Condition) : x)) } : d));
-                  return (
-                    <div className="exception-row" key={i}>
-                      <select
-                        className="select"
-                        value={c.field}
-                        aria-label="Fact"
-                        onChange={(e) => {
-                          const field = e.target.value as ConditionField;
-                          change({ field, op: FACT_FIELDS[field].numeric ? "lt" : "contains", value: "" });
-                        }}
-                      >
-                        {CONDITION_FIELDS.map((f) => (
-                          <option key={f} value={f}>
-                            {FACT_FIELDS[f].label}
-                          </option>
-                        ))}
-                      </select>
-                      {numeric ? (
-                        <select className="select" value={c.op} aria-label="Comparison" onChange={(e) => change({ op: e.target.value as Condition["op"] })}>
-                          <option value="lt">is below</option>
-                          <option value="gt">is above</option>
-                        </select>
-                      ) : (
-                        <span className="exception-row__op">{c.field === "wording" ? "includes" : "name includes"}</span>
-                      )}
-                      <input
-                        className="input"
-                        value={c.value}
-                        inputMode={numeric ? "numeric" : undefined}
-                        aria-label="Value"
-                        placeholder={c.field === "value" ? "200000" : c.field === "months" ? "6" : c.field === "employees" ? "10" : c.field === "counterparty" ? "e.g. Government of" : "e.g. as per the funder's standard terms"}
-                        onChange={(e) => change({ value: e.target.value })}
-                      />
-                      {numeric && c.value && Number.isFinite(Number(c.value.replace(/,/g, ""))) && (
-                        <span className="exception-row__unit">{c.field === "value" ? `₹${Number(c.value.replace(/,/g, "")).toLocaleString("en-IN")}` : FACT_FIELDS[c.field].unit}</span>
-                      )}
-                      <button
-                        type="button"
-                        className="btn btn--ghost btn--icon btn--sm"
-                        aria-label="Remove this exception"
-                        onClick={() => setDraft((d) => (d ? { ...d, exceptions: d.exceptions.filter((_, j) => j !== i) } : d))}
-                      >
-                        <X />
-                      </button>
-                    </div>
-                  );
-                })}
-                <button
-                  type="button"
-                  className="btn btn--ghost btn--sm"
-                  style={{ alignSelf: "flex-start" }}
-                  onClick={() => setDraft((d) => (d ? { ...d, exceptions: [...d.exceptions, { field: "value", op: "lt", value: "" }] } : d))}
-                >
-                  <Plus /> Add an exception
-                </button>
-                <span className="field__help">
-                  Value, duration and counterparty are read from each contract. Counterparty employees is entered by a reviewer; until then the rule still runs and says what to confirm.
-                </span>
-              </div>
+              <ExceptionsEditor value={draft.exceptions} onChange={(exceptions) => setDraft((d) => (d ? { ...d, exceptions } : d))} />
 
               <label className="field">
                 <span className="field__label">Why it matters</span>
@@ -424,5 +464,33 @@ export function RulesManager({ initialTab, laws, legal, business, prefill }: { i
         </div>
       )}
     </main>
+  );
+}
+
+// A built-in legal or entity rule: what it checks, where it comes from, and the
+// team's changes to it.
+function BuiltinRow({ r, onToggle, onEdit }: { r: LegalRow; onToggle: (id: string, enabled: boolean) => void; onEdit: () => void }) {
+  return (
+    <div className={`rule-row${r.enabled ? "" : " rule-row--off"}`}>
+      <div>
+        <div className="rule-row__title">
+          {r.title} <SeverityBadge severity={r.severity} />
+          {r.severity !== r.baseSeverity && <span className="badge badge--outline">changed from {SEVERITY_LABEL[r.baseSeverity].toLowerCase()}</span>}
+        </div>
+        {r.checks && <div className="rule-row__checks">{r.checks}</div>}
+        <div className="rule-row__ref">{r.reference}</div>
+        <div className="rule-row__when">Applies to: {r.appliesWhen}</div>
+        {r.exceptions.length > 0 && <div className="rule-row__when">Except when {r.exceptions.map(describeCondition).join(", or when ")}</div>}
+      </div>
+      <div style={{ display: "flex", alignItems: "center", gap: "var(--space-1)" }}>
+        <button className="btn btn--ghost btn--icon" aria-label={`Edit ${r.title}`} onClick={onEdit}>
+          <Pencil />
+        </button>
+        <label className="switch" title={r.enabled ? "On" : "Off"} style={{ marginLeft: "var(--space-2)" }}>
+          <input type="checkbox" checked={r.enabled} onChange={(e) => onToggle(r.id, e.target.checked)} aria-label={`${r.title} ${r.enabled ? "on" : "off"}`} />
+          <span />
+        </label>
+      </div>
+    </div>
   );
 }

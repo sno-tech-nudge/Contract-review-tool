@@ -660,15 +660,15 @@ Same file. Any signed-in user. Deletes the rule. Response `200 { "ok": true }`. 
 
 #### PATCH /api/rules/legal/:id
 
-Source: `src/app/api/rules/legal/[id]/route.ts`. Any signed-in user. Switches a built-in legal rule on or off.
+Source: `src/app/api/rules/legal/[id]/route.ts`. Any signed-in user with an active account (`currentUser()`; the team login before the first account exists). Changes a built-in legal or entity rule: on or off, its severity, its exceptions.
 
-Request JSON: `{ "enabled": boolean }`.
+Request JSON, any of: `{ "enabled": boolean, "severity": "critical" | "high" | "medium" | "low" | "info" | "", "exceptions": Condition[] }`. A severity equal to the rule's own, or `""`, is stored as `""` (the rule's own). Exceptions are cleaned with `cleanConditions` (as business rules; `[]` removes them).
 
-Errors: `404 "Unknown rule."` (id not in `LEGAL_RULES`), `400 "Missing enabled flag."`.
+Errors: `404 "Unknown rule."` (id not in `LEGAL_RULES`), `401 "Sign in again."`, `400 "Pick a severity."`, `400 "Nothing to change."`.
 
-Side effects: upserts `LegalRuleSetting { ruleId, enabled }`. No learning event. Applies to the next review run.
+Side effects: upserts `LegalRuleSetting`. When something changed, a learning event of kind `rule`: `Changed the built-in rule "<title>": switched it on|switched it off; set its severity to <s>; set its exceptions: not when <conditions>|removed its exceptions.` Applies to the next review run.
 
-Response: `200 { "ok": true }`.
+Response: `200` with the saved row `{ ruleId, enabled, severity, exceptions }` (`exceptions` as a JSON string).
 
 ### 4.8 Learning
 
@@ -812,7 +812,7 @@ Reads:
 
 - If `fromMissed`: the missed issue with its review's document title, and the text of every repository document (to suggest a distinctive phrase with `suggestPhrase`). Builds a prefilled `FORBID_PHRASE` rule: name = first 120 characters of the note, description naming the review, pattern = suggested phrase, severity and contract type from the miss.
 - `ensureStarterRules()` (writes the starter business rules and a `Meta` row the first time; a write on a GET).
-- All `LegalRuleSetting` rows (to mark disabled legal rules).
+- All `LegalRuleSetting` rows (disabled rules, changed severities, exceptions), and each entity's profile (`entityProfile`) for the entity sections.
 - All `BusinessRule` rows (oldest first), with `appliesTo` and `entities` split into arrays and `exceptions` parsed.
 - Static: `LAWS` (key, label, description) and `LEGAL_RULES` (`id`, `law`, `title`, `reference`, `severity`, `appliesWhen`) with `enabled`.
 
@@ -905,7 +905,7 @@ Derives: one row per (rule key, contract type) with votes or an override: `title
 | POST | `/api/rules/business` | Add a business rule |
 | PATCH | `/api/rules/business/:id` | Edit or toggle a business rule |
 | DELETE | `/api/rules/business/:id` | Remove a business rule |
-| PATCH | `/api/rules/legal/:id` | Toggle a legal rule |
+| PATCH | `/api/rules/legal/:id` | Switch a built-in legal or entity rule on or off, change its severity or exceptions |
 | PATCH | `/api/learning/rules` | Override a rule for a contract type |
 | PATCH | `/api/learning/missed/:id` | Close or reopen a missed issue |
 | GET | `/api/admin/export` | Full export (zip) |

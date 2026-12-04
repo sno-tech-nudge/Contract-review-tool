@@ -1,7 +1,7 @@
 import { prisma } from "../db";
 import { CONTRACT_TYPE_KEYS, type ContractType } from "../contracts/types";
 import { ensureStarterRules } from "../checks/business";
-import { disabledLegalRules } from "../checks/legal";
+import { loadLegalSettings } from "../checks/legal";
 import { aiEnabled, aiModel } from "../ai/claude";
 import { clauseExamples, guessContractType, learnContractType, loadLearnedModels } from "../learning";
 import { loadCalibration } from "../learning/calibration";
@@ -36,12 +36,12 @@ export async function runReview(documentId: string, opts: { contractType?: Contr
   }
 
   await ensureStarterRules();
-  const [repository, disabled, businessRules, calibration, library, customClauses, examples, existing] = await Promise.all([
+  const [repository, legalSettings, businessRules, calibration, library, customClauses, examples, existing] = await Promise.all([
     prisma.document.findMany({
       where: { kind: "REPOSITORY" },
       select: { id: true, title: true, contractType: true, entity: true, isTemplate: true, text: true, clauses: { select: { heading: true, text: true, clauseType: true } } },
     }),
-    disabledLegalRules(),
+    loadLegalSettings(),
     prisma.businessRule.findMany({ orderBy: { createdAt: "asc" } }),
     loadCalibration(),
     loadLibrary(),
@@ -63,7 +63,8 @@ export async function runReview(documentId: string, opts: { contractType?: Contr
     library,
     customClauses,
     businessRules,
-    disabledLegalRules: disabled,
+    disabledLegalRules: legalSettings.disabled,
+    legalOverrides: legalSettings.overrides,
     calibration,
     models,
     clauseExamples: examples,

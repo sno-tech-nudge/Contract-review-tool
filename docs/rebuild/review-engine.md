@@ -57,6 +57,7 @@ Entry point: `computeReview(input: ReviewInputs): Promise<ReviewResult>` in `src
 | `customClauses` | `CustomClause` rows ordered by `category`, then `name` |
 | `businessRules` | `BusinessRule` rows ordered by `createdAt` ascending (starter rules are seeded once first, section 15) |
 | `disabledLegalRules` | ids of `LegalRuleSetting` rows with `enabled = false` |
+| `legalOverrides` (optional) | per rule id, the team's `severity` (when set) and `exceptions` from `LegalRuleSetting` (`loadLegalSettings`); omitted in the parity fixtures |
 | `calibration` | section 16 |
 | `models` | TF-IDF nearest-neighbour models from `TrainingExample` rows (section 10) |
 | `clauseExamples` | every `TrainingExample` with `kind = "clause_type"`, `fromPerson = !sourceId.startsWith("library:")` |
@@ -75,8 +76,8 @@ If `opts.contractType` was given and accepted, `run.ts` also records it as a tra
 3. If `useMeaning`: `semantic = embedReview(...)` (section 10). If it returned vectors, `segments = applyLearnedTypes(segments, semantic.segments, clauseExamples)`; otherwise (model unavailable) `segments = segment(doc, learnedClauseType)` i.e. re-segment with the word-matching override.
 4. `boilerplate = runBoilerplateCheck(...)` (section 11).
 5. Custom clauses (section 12): `custom = runCustomClauseCheck(...)`; its findings are appended to the boilerplate findings; coverage becomes `expected += custom.expected`, `present += min(custom.present, custom.expected)`.
-6. `legal = runLegalCheck(doc, contractType, disabledLegalRules, entity)` (section 13).
-7. `keyTerms = extractKeyTerms(doc)`; `facts = contractFacts(doc, keyTerms, factsJson, counterparty)` (section 14).
+6. `keyTerms = extractKeyTerms(doc)`; `facts = contractFacts(doc, keyTerms, factsJson, counterparty)` (section 14). First, because exceptions on legal and business rules depend on the facts.
+7. `legal = runLegalCheck(doc, contractType, disabledLegalRules, entity, {overrides: legalOverrides, facts})` (section 13).
 8. `business = runBusinessCheck(doc, segments, contractType, businessRules, {entity, facts})` (section 15).
 9. `findings = sortFindings(applyCalibration([...boilerplate, ...legal, ...business], contractType, calibration))` (sections 16, 17).
 10. Keep earlier AI findings and summary; build the result (section 17). `run.ts` then stores `riskScore(result.findings)`.
@@ -505,14 +506,15 @@ Constants (`K.thresholds.customClauses`): `DIFFERENT = 0.3`, `PRESENT = 0.45`.
 
 ## 13. Legal checks
 
-`src/lib/checks/legal/index.ts`, `rules.ts`, `aic.ts`. Rule metadata (id, law, title, reference, severity, `appliesWhen`, recommendation) is in `K.legalRules`; law labels in `K.laws`. Rules look for wording: a pass means the contract addresses the point, not that it is legally sufficient. Income-tax references cite 1961 Act section numbers with a note that the Income-tax Act, 2025 replaced it from 1 April 2026.
+`src/lib/checks/legal/index.ts`, `rules.ts`, `aic.ts`, `nudge.ts`. Rule metadata (id, law, title, reference, severity, `appliesWhen`, recommendation, and for entity rules `entity` and the plain-words `checks`) is in `K.legalRules`; law labels in `K.laws`. Rules look for wording: a pass means the contract addresses the point, not that it is legally sufficient. Income-tax references cite 1961 Act section numbers with a note that the Income-tax Act, 2025 replaced it from 1 April 2026.
 
 ### 13.1 Framework
 
-`runLegalCheck(doc, contractType, disabled, entity)`:
+`runLegalCheck(doc, contractType, disabled, entity, {overrides, facts} = {})`:
 1. `ctx = buildContext(doc, contractType, entity)` (13.2).
-2. For each rule in `LEGAL_RULES` order (FCRA, CSR, income tax, GST, DPDP, stamp, Contract Act, disputes, ethics, safeguarding, then the AIC rules): skip if its id is disabled or `applies(ctx)` is false; otherwise `rulesRun++` and `outcome = evaluate(ctx)`.
-3. Finding: `id: legal-${rule.id}`, `ruleKey: legal:${rule.id}`, `check: legal`, `category: K.laws[law].label`, `title`, `detail: outcome.detail`, `severity: outcome.status == "pass" ? "info" : rule.severity`, `status: outcome.status`, `quote: outcome.evidence?.quote` (omitted if empty), `page` only when there is a quote, `reference`, `recommendation` only when not a pass.
+2. For each rule in `LEGAL_RULES` order (FCRA, CSR, income tax, GST, DPDP, stamp, Contract Act, disputes, ethics, safeguarding, then the AIC rules, then The Nudge Institute rules): skip if its id is disabled or `applies(ctx)` is false; otherwise `rulesRun++`.
+3. If the team set exceptions on the rule (`overrides[id].exceptions`, the same conditions as business rules, section 15) and `evaluateExceptions(exceptions, facts, doc.full).excused` is set: the finding is a pass, severity `info`, detail `Not applied: <excused>, an exception the team set for this rule.`, no quote, page or recommendation; `evaluate` is not called. A condition on an unknown fact does not excuse the rule.
+4. Otherwise `outcome = evaluate(ctx)`. Finding: `id: legal-${rule.id}`, `ruleKey: legal:${rule.id}`, `check: legal`, `category: K.laws[law].label`, `title`, `detail: outcome.detail`, `severity: outcome.status == "pass" ? "info" : (overrides[id].severity ?? rule.severity)`, `status: outcome.status`, `quote: outcome.evidence?.quote` (omitted if empty), `page` only when there is a quote, `reference`, `recommendation` only when not a pass.
 
 Evaluation helpers:
 - `requireWording(re, found, missing, missingStatus = "issue")`: `doc.find(re)`; a hit → pass with that evidence; none → `missingStatus` (`issue` or `warning`) with no evidence.
@@ -674,6 +676,8 @@ Shared machinery:
 
 `officeStated(ctx)`: for each mention, `window = flat.slice(end, end + 400)`; find `/registered (?:office|address)|having its (?:registered )?office|office at|address(?:ed)? at/i`; skip if `OTHER_ORG` matches the window before it; return `rest = window.slice(officeIndex, officeIndex + 220)` with the sentence at that point. First qualifying mention.
 
+`affirmative(doc, re)`: of `doc.findAll(re, 50)`, the first whose sentence does not match `NEGATED = /\b(?:shall|will|must|may|does|do|is|are|should) not\b|\bnot to\b|\bnothing\b|\bneither\b|\bnor\b|\bprohibit|\brefrain|\bin no event\b|["“”'‘’][^"“”'‘’]{1,60}["“”'‘’]\s*(?:means|shall mean|includes|refers to)/i`, else null. A sentence that rules something out ("shall not", "nothing in this agreement shall be construed as a joint venture") or defines a term ("Government official" means ... political party official) is not the contract doing that thing. `aic-objects` uses `affirmative(doc, OUTSIDE_OBJECTS)` and `aic-territory` `affirmative(doc, OUTSIDE_INDIA)` (both to apply and as evidence).
+
 `equityTaken(doc)`: among `findAll(/(?:subscri(?:be|ption)|acquir(?:e|ing)|acquisition|invest(?:ment)?|allot(?:ment)?|issue)[^.]{0,120}(?:equity shares|equity stake|preference shares|\bccps\b|\bccds?\b|compulsorily convertible|convertible notes?|\bsafe\b|debentures)|equity (?:stake|holding)|in (?:exchange|lieu) (?:for|of)[^.]{0,60}(?:equity|shares)/i, 20)`, the first whose sentence quote matches `/\baic\b|incubator|n-?core|the foundation/i`.
 
 | Id | Applies when (entity `delta` and…) | Pass | Fails (status) | Severity |
@@ -682,8 +686,8 @@ Shared machinery:
 | `aic-description` | `describedAs` found something | described as Section 8 / not-for-profit company | described as society, trust, 1956 Act company, private or public limited company (issue) | medium |
 | `aic-identifiers` | `aicIdentifiers` non-empty | all match the profile ("AIC's CIN and PAN match its records") | any wrong value (issue listing each) | medium |
 | `aic-registered-office` | `officeStated` found | `rest` matches `/560\s?099\|anekal\|narayanaghatta\|bellezea/i` | `OTHER_STATE` matches and no `/karnataka\|bengaluru\|bangalore/i` (issue); otherwise (warning) | low |
-| `aic-objects` | always | no `OUTSIDE_OBJECTS` and `IN_OBJECTS` found (quoted); or the type is `employment`, `lease`, `service`, `consultancy` or `nda` | `OUTSIDE_OBJECTS` found (warning, checked first); nothing in scope for other types (warning) | high |
-| `aic-territory` | `doc.has(OUTSIDE_INDIA)` | never | always a warning | medium |
+| `aic-objects` | always | no affirmative `OUTSIDE_OBJECTS` and `IN_OBJECTS` found (quoted); or the type is `employment`, `lease`, `service`, `consultancy` or `nda` | affirmative `OUTSIDE_OBJECTS` (warning, checked first); nothing in scope for other types (warning) | high |
+| `aic-territory` | affirmative `OUTSIDE_INDIA` | never | always a warning | medium |
 | `aic-no-profit-to-members` | always | neither condition below | among `findAll(/dividend\|distribut(?:e\|ion) of (?:its \|the )?(?:profits?\|surplus)\|share (?:in\|of) (?:the )?profits?\|profit[- ]shar/i, 20)` one whose quote matches `/member\|shareholder\|director\|promoter/i` and not `/investee\|start-?up\|incubatee\|portfolio/i` (warning); else among `findAll(<directors' names joined by \|>, 20)` one whose quote matches `/remunerat\|fees?\b\|honorari\|salary\|consideration\|payable\|paid\|compensation\|rent\b\|interest\b/i` (warning) | high |
 | `aic-equity` | `equityTaken` found | never | always a warning | high |
 | `aic-common-seal` | `doc.has(/common seal\|seal of (?:the )?(?:aic\|company\|foundation)\|under (?:its\|the) seal/i)` | `/resolution (?:of\|passed by) (?:the\|its) board\|board resolution\|in the presence of (?:two\|2) directors/i` | not found (warning, quoting the seal wording) | medium |
@@ -692,6 +696,45 @@ Shared machinery:
 | `aic-open-to-all` | `doc.has(RESTRICTED)` | never | always an issue | high |
 
 Evidence for name, description, identifier and office findings is `sentenceAt` the relevant mention or match.
+
+### 13.6 The Nudge Institute rules (`nudge.ts`)
+
+Read from the Memorandum (MoA) and Articles (AoA) of Nudge LifeSkills Foundation as amended at the EGM of 11 April 2019; the company has since been renamed The Nudge Institute (confirmed by the team). Neither document gives its CIN, PAN or full registered address, so no rule checks them and the profile leaves them out. All apply only when the review's entity is `nudge`, plus the extra condition shown. Every rule carries `entity: "nudge"` and a plain-words `checks` text (in `K.legalRules`), shown on the Rules page and given to Ask. The first directors (`FIRST_DIRECTORS`) are the profile's directors without their bracketed role: Atul Satija and Gagandeep (AoA art. 24 and 27(iii)).
+
+Shared machinery:
+- `NAME_RE = /\b(?:the\s+)?nudge\s+(?:life\s*skills\s+foundation|institute|foundation)\b(?:\s*,?\s*(?:a\s+)?(?:private|pvt\.?)?\s*(?:limited|ltd\.?)\b)?/gi`; `mentions(doc)` = every match in `flat` (up to 200).
+- `normalise(s)` = lower-case, `life\s*skills` → `lifeskills`, collapse spaces, drop one trailing `.`, trim. Accepted names: `the nudge institute`, `nudge institute`, `nudge lifeskills foundation`, `the nudge lifeskills foundation`.
+- `SELF = /(?:the nudge institute|nudge lifeskills foundation|nudge life skills foundation|\bnudge\b|\btni\b|the institute|the foundation)/i.source` (the company as subject, including the defined short names).
+- `describedAs`: for each mention, `window = flat.slice(end, end + 300)`, cut at the first `/\b(?:and|between)\b\s+[A-Z]/` above index 0. `/section\s*8|not[- ]for[- ]profit company|limited by guarantee/i` → ok; else `/(?:a )?(?:society|trust)\s+registered|companies act,?\s*1956|public limited company|limited by shares|having (?:a )?share capital/i` → wrong. ("Private company" is correct: AoA art. 4.)
+- `officeStated`: for each mention, `window = flat.slice(end, end + 400)`, find `/registered (?:office|address)|having its (?:registered )?office/i`; skip if `OTHER_ORG` (13.5) matches before it; `window` = the 220 characters from there.
+- `IN_OBJECTS = /povert|livelihood|\bskill|vocational|employability|job (?:placement|linkage)|educat|literacy|\bwomen\b|gender|empower|human rights|malnutrition|hunger|child labour|affordable housing|medical relief|healthcare|incubat|accelerator|capacity building|entrepreneur|social impact|impact (?:assessment|monitoring|evaluation|investing|measurement)|monitoring and evaluation|social (?:enterprise|sector|business)|development sector|sustainab|environmental|climate|natural resource|water (?:conservation|security|management)|renewable energy|disaster|calamit|\brural\b|tribal|farmer|weaker sections|low-income|underserved|marginali[sz]ed|social[- ]sector research/i` (words for MoA cl. 3A; generic contract words such as "grant", "award", "impact" or "evaluate" deliberately do not count).
+- `PROFIT_SHARE = /revenue[- ]shar|profit[- ]shar|share (?:of|in) (?:the )?(?:net |gross )?(?:profits?|revenues?|surplus)|\d+(?:\.\d+)?\s?(?:%|per ?cent) (?:commission|margin|mark-?up)|(?:commission|margin|mark-?up) of \d/i`
+- `ISSUE_SECURITIES` = `SELF` + `[^.]{0,80}(?:shall|will|agrees? to|undertakes? to)\s+(?:issue|allot)[^.]{0,80}(?:shares|equity|securities|debentures|convertible)`, flag `i`.
+- `INVESTS = /(?:subscri(?:be|ption)|acquir(?:e|ing)|acquisition|invest(?:ment)?)[^.]{0,120}(?:equity shares|equity stake|preference shares|\bccps\b|\bccds?\b|compulsorily convertible|convertible notes?|debentures)|joint venture|\bsubsidiary\b|special purpose vehicle/i`
+- `BORROWS = /\b(?:loan|borrow(?:ing|s)?)\b[^.]{0,80}(?:to|by|from) (?:the nudge institute|\bnudge\b|tni|the institute|the foundation)|(?:the nudge institute|\bnudge\b|tni|the institute|the foundation)[^.]{0,80}\b(?:borrow|take a loan|avail (?:a )?loan)|\b(?:bank|corporate) guarantee\b|\b(?:create|creation of) (?:a |any )?(?:charge|mortgage|pledge|hypothecation|security interest)\b|\bhypothecat/i`
+- `BRAND_USE = /(?:use|usage|licen[cs]e|display|reproduce|depict)[^.]{0,80}(?:name|logo|brand|trade ?marks?|\bmarks\b|images?|photographs?)[^.]{0,60}(?:nudge|the institute|tni|the foundation)|(?:nudge|the institute|tni|the foundation)[^.]{0,40}(?:'s|s')?\s*(?:name|logo|brand|trade ?marks?|marks)[^.]{0,80}(?:use|usage|licen[cs]e|display|reproduce)/i`; `BRAND_APPROVAL = /prior (?:written )?(?:consent|approval)|written (?:consent|approval) of (?:the nudge institute|tni|the institute|the foundation)/i`
+- `GIVES_MONEY` = `SELF` + `[^.]{0,60}(?:shall|will|agrees? to)\s+(?:disburse|donate|release|transfer|provide (?:a )?(?:grant|funding|financial support|donation))`, flag `i`.
+- `affirmative(doc, re)` and `NEGATED`: see 13.5. `OUTSIDE_OBJECTS`, `OUTSIDE_INDIA`, `OTHER_STATE` are shared with 13.5.
+
+| Id | Applies when (entity `nudge` and…) | Pass | Fails (status) | Severity | Source |
+| --- | --- | --- | --- | --- | --- |
+| `nudge-legal-name` | always | a mention containing "institute" and no wrong mention | a mention that normalises to none of the accepted names (issue; reason "adds Limited or Private" if `/limited\|ltd\|pvt\|private/i`, else "neither the current nor the former name"); only the former name (warning); no mention but `/the\/nudge\|\bnudge\b/i` (warning, brand name only); nothing (warning) | medium | MoA cl. 1; rename |
+| `nudge-description` | `describedAs` found something | ok | wrong (issue, quoting it) | medium | MoA heading; AoA art. 4 |
+| `nudge-registered-office` | `officeStated` found | `/haryana\|gurugram\|gurgaon\|panchkula\|faridabad\|sonipat\|karnal\|ambala\|hisar\|rohtak/i` | else `OTHER_STATE` (issue); else (warning, state unclear) | low | MoA cl. 2 |
+| `nudge-objects` | always | no affirmative `OUTSIDE_OBJECTS` and an `IN_OBJECTS` hit (quoting, of the first 20 hits, the first whose sentence matches `/purpose\|scope\|objective\|programme\|\bprogram\b\|project\|activit/i` and not ` between `, else the first hit); or the type is `employment`, `lease`, `service`, `consultancy` or `nda` | affirmative `OUTSIDE_OBJECTS` (warning, checked first); nothing in scope (warning) | high | MoA cl. 3A, 3B; s.8(1) |
+| `nudge-territory` | affirmative `OUTSIDE_INDIA` | never | always a warning | medium | MoA cl. 4, 3B(15) |
+| `nudge-not-commercial` | always | no affirmative `PROFIT_SHARE` | found (warning) | medium | MoA cl. 3A, 3B(13) |
+| `nudge-no-profit-to-members` | always | neither condition | a `findAll(/dividend\|distribut(?:e\|ion) of (?:its \|the )?(?:profits?\|surplus)\|share (?:in\|of) (?:the )?profits?\|profit[- ]shar/i, 20)` hit whose quote matches `/member\|shareholder\|director\|promoter/i` (warning); else a first director's name in a sentence matching `/remunerat\|fees?\b\|honorari\|salary\|consideration\|payable\|paid\|compensation\|rent\b\|interest\b/i` (warning) | high | MoA cl. 5 |
+| `nudge-no-share-capital` | affirmative `ISSUE_SECURITIES` | never | always an issue | high | MoA heading, cl. 7 to 8; AoA art. 4(ii), 27(iii)(e) |
+| `nudge-investments` | affirmative `INVESTS` | never | always a warning | medium | MoA cl. 3B(16), 3B(12); AoA art. 27(iii)(f), (i) |
+| `nudge-borrowing` | affirmative `BORROWS` | never | always a warning | medium | AoA art. 27(iii)(f), (m) |
+| `nudge-brand-use` | `doc.has(BRAND_USE)` | the first `BRAND_USE` sentence matches `BRAND_APPROVAL` | otherwise (warning) | medium | AoA art. 27(iii)(p) |
+| `nudge-related-party` | `/related part(?:y\|ies)/i` found, else a first director's name among the first 10 matches, before character 3000, in a sentence that matches neither `SELF` nor `/sign\|director of\|chair/i` | never | always a warning | medium | AoA art. 27(iii)(h); s.188 |
+| `nudge-grants-given` | `doc.has(GIVES_MONEY)` | `IN_OBJECTS` in the giving sentence, else in any sentence not containing ` between ` | none (warning, quoting the giving sentence) | medium | MoA cl. 3B(18) |
+| `nudge-common-seal` | `doc.has(/common seal\|seal of (?:the )?(?:company\|institute\|foundation)\|under (?:its\|the) seal/i)` | as `aic-common-seal` | as `aic-common-seal` | medium | AoA art. 37 |
+| `nudge-signatory` | always | as `aic-signatory` | as `aic-signatory` | medium | s.179; AoA art. 30, 35 |
+
+the*spark has no constitution rules: it gets the general rules only.
 
 ---
 

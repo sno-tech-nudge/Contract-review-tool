@@ -2,6 +2,9 @@ import { parseConditions } from "@/lib/checks/facts";
 import { prisma } from "@/lib/db";
 import { ensureStarterRules } from "@/lib/checks/business";
 import { LAWS, LEGAL_RULES } from "@/lib/checks/legal/rules";
+import { legalOverride } from "@/lib/checks/legal";
+import { entityProfile } from "@/lib/contracts/entity-profiles";
+import { entityLabel } from "@/lib/contracts/entities";
 import { RulesManager } from "@/components/rules/RulesManager";
 import { suggestPhrase } from "@/lib/learning/suggest";
 
@@ -33,13 +36,32 @@ export default async function RulesPage({ searchParams }: { searchParams: Promis
   await ensureStarterRules();
   const [settings, business] = await Promise.all([prisma.legalRuleSetting.findMany(), prisma.businessRule.findMany({ orderBy: { createdAt: "asc" } })]);
   const off = new Set(settings.filter((s) => !s.enabled).map((s) => s.ruleId));
+  const overrides = new Map(settings.map((s) => [s.ruleId, legalOverride(s)]));
+  // entities with checks from their own constitution, in the order they appear
+  const entityKeys = [...new Set(LEGAL_RULES.map((r) => r.entity).filter((e): e is string => !!e))];
 
   return (
     <RulesManager
       initialTab={tab === "business" || prefill ? "business" : "legal"}
       prefill={prefill}
       laws={Object.entries(LAWS).map(([key, l]) => ({ key, ...l }))}
-      legal={LEGAL_RULES.map((r) => ({ id: r.id, law: r.law, title: r.title, reference: r.reference, severity: r.severity, appliesWhen: r.appliesWhen, enabled: !off.has(r.id) }))}
+      legal={LEGAL_RULES.map((r) => ({
+        id: r.id,
+        law: r.law,
+        entity: r.entity ?? "",
+        title: r.title,
+        reference: r.reference,
+        checks: r.checks ?? "",
+        baseSeverity: r.severity,
+        severity: overrides.get(r.id)?.severity ?? r.severity,
+        exceptions: overrides.get(r.id)?.exceptions ?? [],
+        appliesWhen: r.appliesWhen,
+        enabled: !off.has(r.id),
+      }))}
+      entities={entityKeys.map((key) => {
+        const p = entityProfile(key);
+        return { key, label: entityLabel(key), legalName: p?.legalName ?? "", formerNames: p?.formerNames ?? [], sources: p?.sources ?? "" };
+      })}
       business={business.map((b) => ({
         ...b,
         appliesTo: b.appliesTo.split(";").filter(Boolean),

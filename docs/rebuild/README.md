@@ -49,7 +49,7 @@ Past feedback, overrides and training examples point at checks and findings by k
 
 A rebuilt engine passes when, given the same fixture and the same fixed inputs, it produces the same `riskScore` and the same `result` (contract type, entity, every finding's id, rule key, status, severity, title, quote and page, key terms, coverage, summary). Here: `npm run spec`. After an intended change to the engine, `npm run spec -- --update` and review the diff.
 
-The fixtures cover AIC NCore constitution checks (a weak and a sound draft), FCRA and grant checks, the starter business rules and one-sided terms, and a type and entity given by hand. Add a fixture for each new rule.
+The fixtures cover AIC NCore and The Nudge Institute constitution checks (a weak and a sound draft each), FCRA and grant checks, the starter business rules and one-sided terms, and a type and entity given by hand. Add a fixture for each new rule.
 
 ### Accuracy on real contracts
 
@@ -73,7 +73,7 @@ Tick each against the rebuilt system. Details are in `screens.md` and `api.md`.
 - [ ] File a reviewed contract into the repository
 - [ ] Repository: bulk and folder upload, folders by contract type and entity, approved templates, search, document page with its clauses and editable details
 - [ ] Clause library: import library PDFs, grouped clauses by topic, copy wording, team's custom clauses with required/optional and severity
-- [ ] Rules: switch legal rules on and off; create, edit, delete business rules with contract type and entity scope and exceptions
+- [ ] Rules: switch legal rules on and off, change their severity and exceptions; entity constitution rules listed per entity with what they check; create, edit, delete business rules with contract type and entity scope and exceptions
 - [ ] Learning page: each check's track record per contract type, overrides, suggested rules from missed issues, history of every change, accuracy of learned types
 - [ ] Full export and import
 

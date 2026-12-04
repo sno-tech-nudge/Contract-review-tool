@@ -11,21 +11,26 @@ export function EntityProfileCard({ profile, checks, onOpenChecks }: { profile: 
     <div className="block">
       <div className="block__head">
         <span className="kicker">Signing entity</span>
-        <span className="caption">From its incorporation certificate, MoA and AoA</span>
+        <span className="caption">From its constitution (MoA and AoA)</span>
       </div>
       <div className="terms">
         <div className="term">
           <div className="term__label">Registered name</div>
-          <div className="term__value">{profile.legalName}</div>
+          <div className="term__value">
+            {profile.legalName}
+            {profile.formerNames?.length ? <span className="caption"> (formerly {profile.formerNames.join(", ")})</span> : null}
+          </div>
         </div>
         <div className="term">
           <div className="term__label">Legal form</div>
           <div className="term__value">{profile.kind}</div>
         </div>
-        <div className="term">
-          <div className="term__label">CIN</div>
-          <div className="term__value">{profile.cin}</div>
-        </div>
+        {profile.cin && (
+          <div className="term">
+            <div className="term__label">CIN</div>
+            <div className="term__value">{profile.cin}</div>
+          </div>
+        )}
         <div className="term">
           <div className="term__label">Registered office</div>
           <div className="term__value">{profile.registeredOffice}</div>

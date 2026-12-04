@@ -476,12 +476,18 @@ The server creates three starter business rules the first time the page loads if
 
 **Tabs**: "Legal <enabled count>" and "Business <enabled count>". Opens on Business when the URL has `?tab=business` or `?fromMissed=…`, otherwise Legal.
 
-**Legal tab**: caption "Switch off a check if it does not apply to your work. Changes apply to new reviews and re-runs." Then one section per law (`.law-head`: law name and its description; see 13.6). Each rule row (`.rule-row`): title with severity badge, reference line, italic "Applies to: <when>", and a toggle switch on the right. Toggling updates immediately (optimistic) and PATCHes `/api/rules/legal/<id>` `{enabled}`; failure shows "Could not update the rule" but does not revert the switch. Switched-off rows are dimmed.
+**Tab counts**: Legal counts enabled general legal rules (not entity rules); Business counts enabled business rules plus enabled entity constitution rules.
+
+**Legal tab**: caption "Switch off a check if it does not apply to your work, or edit it to change its severity or add exceptions. Changes apply to new reviews and re-runs. Checks from each entity's own MoA and AoA are under Business." ("Business" is an underlined text button, `.link-button`, that switches tab.) Then one section per law (`.law-head`: law name and its description; see 13.6), without the Entity constitution law, whose rules are on the Business tab. Each rule row (`BuiltinRow`, `.rule-row`): title with the effective severity badge and, when the team changed it, an outline badge "changed from <built-in severity>"; the plain-words "what it checks" text (`.rule-row__checks`) when the rule has one; reference line; italic "Applies to: <when>"; italic "Except when <conditions>" when the team set exceptions; on the right an edit (pencil) button and a toggle switch. Toggling updates immediately (optimistic) and PATCHes `/api/rules/legal/<id>` `{enabled}`; failure shows "Could not update the rule" but does not revert the switch. Switched-off rows are dimmed.
+
+**Built-in rule editor** (pencil on a legal or entity rule; same modal style): title = the rule's title; caption "What the rule looks for is built in. You can change how serious a failure is, and when the rule should not apply."; **Severity when it fails** select (Critical, High, Medium, Low, Note; the rule's own marked "(built in)"); the exceptions editor (`ExceptionsEditor`, shared with the business rule editor, below); server error inline; Cancel and "Save rule" ("Saving…"). Saving PATCHes `{severity, exceptions}`, updates the row and toasts "Rule updated. It applies to the next review, or re-run an existing one."
 
 **Business tab**:
 - Toolbar: caption "The three starter rules are examples. Edit them to match your policies, or delete them." and **New rule** (primary small, plus icon) which opens the editor empty.
 - Empty state: "No business rules yet" / "Add rules for payment terms, approval limits, required wording or anything else you check by hand."
 - Rule rows: name, severity badge, outline badge with the kind label; a plain-English description (for example `Must mention: "a" or "b"`, `Must not mention: …`, `Must include a <clause type> clause`, `No more than <n> days where the sentence mentions …`, `Flag amounts above ₹<n>`); the description if any; "Applies to: <types or "all contract types"> · for <entities>"; "Except when <condition>, or when <condition>". Right side: Edit (pencil), Delete (bin; confirm `Delete the rule "<name>"?`, toast "Rule deleted", silent on failure) and an on/off switch (PATCH `{enabled}` then refresh; error toast "Could not update the rule").
+
+- After the business rules, one section per entity with constitution rules (AIC delta, then The/Nudge): `.law-head.law-head--stacked` with "<entity label>: rules from its constitution" and "Built in from the MoA and AoA of <legal name>[ (formerly <former names>)]. They run on every <label> contract, so reviews look at it through the limits of its own constitution. Edit one to change its severity or add exceptions."; its rules as `BuiltinRow` (see Legal tab), then a caption "Source: <profile sources>." These rules come from code: they can be switched off and edited, not deleted.
 
 **Rule editor modal** (same modal style as 3.6.12; backdrop click or X closes, no Escape):
 - Title "New business rule" or "Edit rule".
@@ -628,7 +634,7 @@ Voting updates the UI first, then POSTs `/api/reviews/<id>/feedback` `{findingId
 
 ### 5.9 EntityProfileCard (`src/components/review/EntityProfileCard.tsx`)
 
-Kicker "Signing entity", caption "From its incorporation certificate, MoA and AoA". A terms grid: Registered name, Legal form, CIN, Registered office. A purpose paragraph. A collapsible "What its MoA and AoA allow and forbid" (chevron rotates when open) listing "Objects" and "Limits" (bold title, text, source in caption) and "Read from: <sources>." If any legal findings are in the "Entity constitution" group, a ghost button "<n> checks against its constitution · <n> to fix, <n> to check" opens the Legal tab with the "All" filter.
+Kicker "Signing entity", caption "From its constitution (MoA and AoA)". A terms grid: Registered name (followed by a caption "(formerly <names>)" when the profile has former names), Legal form, CIN (only when the profile has one), Registered office. A purpose paragraph. A collapsible "What its MoA and AoA allow and forbid" (chevron rotates when open) listing "Objects" and "Limits" (bold title, text, source in caption) and "Read from: <sources>." If any legal findings are in the "Entity constitution" group, a ghost button "<n> checks against its constitution · <n> to fix, <n> to check" opens the Legal tab with the "All" filter.
 
 ### 5.10 ContractFacts (`src/components/review/ContractFacts.tsx`)
 
@@ -1051,7 +1057,7 @@ Grant agreement · CSR agreement · MoU · Partnership / collaboration · Servic
 
 ### 13.2 Entities (`src/lib/contracts/entities.ts`)
 
-The/Nudge (`nudge`), AIC delta (`delta`), the*spark (`spark`). the*delta is run by AIC NCore Developmental Impact Foundation; only AIC delta has a constitution profile.
+The/Nudge (`nudge`), AIC delta (`delta`), the*spark (`spark`). the*delta is run by AIC NCore Developmental Impact Foundation. AIC delta and The/Nudge (The Nudge Institute, formerly Nudge LifeSkills Foundation) have constitution profiles and rules; the*spark has neither.
 
 ### 13.3 Clause types and groups
 

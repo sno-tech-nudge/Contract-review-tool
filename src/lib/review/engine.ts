@@ -4,7 +4,7 @@ import type { ContractType } from "../contracts/types";
 import { runBoilerplateCheck, type RepoDocument } from "../checks/boilerplate";
 import { runBusinessCheck } from "../checks/business";
 import { extractKeyTerms, ruleSummary } from "../checks/keyterms";
-import { runLegalCheck } from "../checks/legal";
+import { runLegalCheck, type LegalRuleOverride } from "../checks/legal";
 import { DocText } from "../text/locate";
 import { learnedClauseType, type LearnedModels } from "../learning";
 import { applyLearnedTypes, embedReview, type ClauseExample } from "./semantic";
@@ -51,6 +51,7 @@ export type ReviewInputs = {
   customClauses: CustomClause[];
   businessRules: BusinessRule[];
   disabledLegalRules: Set<string>;
+  legalOverrides?: Record<string, LegalRuleOverride>; // severity and exceptions the team set on built-in rules
   calibration: Calibration;
   models: LearnedModels; // nearest-neighbour models trained on people's corrections
   clauseExamples: ClauseExample[]; // clause types people confirmed, for the meaning layer
@@ -91,12 +92,14 @@ export async function computeReview(input: ReviewInputs): Promise<ReviewResult> 
   boilerplate.findings.push(...custom.findings);
   boilerplate.coverage = { ...boilerplate.coverage, expected: boilerplate.coverage.expected + custom.expected, present: boilerplate.coverage.present + Math.min(custom.present, custom.expected) };
 
-  await input.onStage?.("Checking the law");
-  const legal = runLegalCheck(doc, contractType, input.disabledLegalRules, entity);
-
-  await input.onStage?.("Checking business rules");
+  // facts first: exceptions on legal and business rules depend on them
   const keyTerms = extractKeyTerms(doc);
   const facts = contractFacts(doc, keyTerms, input.factsJson, input.counterparty);
+
+  await input.onStage?.("Checking the law");
+  const legal = runLegalCheck(doc, contractType, input.disabledLegalRules, entity, { overrides: input.legalOverrides, facts: facts.facts });
+
+  await input.onStage?.("Checking business rules");
   const business = runBusinessCheck(doc, segments, contractType, input.businessRules, { entity, facts: facts.facts });
 
   await input.onStage?.("Scoring the risk");

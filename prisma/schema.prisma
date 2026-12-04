@@ -94,9 +94,12 @@ model BusinessRule {
 }
 
 // Lets people switch individual built-in legal rules off.
+// The team's settings for a built-in legal or entity rule (rules in code).
 model LegalRuleSetting {
-  ruleId  String  @id
-  enabled Boolean @default(true)
+  ruleId     String  @id
+  enabled    Boolean @default(true)
+  severity   String  @default("") // empty = the rule's own severity
+  exceptions String  @default("[]") // JSON Condition[]: when the rule does not apply
 }
 
 // Small key/value store for one-off app state (e.g. starter rules seeded).

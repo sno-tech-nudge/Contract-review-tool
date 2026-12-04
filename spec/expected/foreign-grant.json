@@ -1,5 +1,5 @@
 {
-  "riskScore": 82,
+  "riskScore": 83,
   "result": {
     "contractType": "grant",
     "entity": "nudge",
@@ -303,6 +303,18 @@
         "recommendation": "Provide for amicable resolution first, then arbitration seated in an Indian city (or the courts of that city)."
       },
       {
+        "id": "legal-nudge-signatory",
+        "ruleKey": "legal:nudge-signatory",
+        "check": "legal",
+        "category": "Entity constitution",
+        "title": "Authority of The Nudge Institute's signatory",
+        "detail": "The contract does not say who signs for the company or under what authority. Its Board acts or delegates (AoA art. 30 and 35), so cite the resolution or delegation.",
+        "severity": "medium",
+        "status": "warning",
+        "reference": "Companies Act, 2013 s.179 (powers of the Board); AoA art. 30 (delegation to committees) and art. 35 (CEO, manager and other officers appointed by the Board)",
+        "recommendation": "Name the company's signatory and their authority (Board resolution or delegation of powers), and keep a copy with the signed contract."
+      },
+      {
         "id": "legal-it-pan",
         "ruleKey": "legal:it-pan",
         "check": "legal",
@@ -373,6 +385,67 @@
         "quote": "Use of funds The Grantee shall use the grant only for the purposes in the approved budget and shall return any unspent amount at the end of the grant period.",
         "page": 1,
         "reference": "FCRA 2010, s.8(1)(a): foreign contribution must be used only for the purpose for which it was received"
+      },
+      {
+        "id": "legal-nudge-legal-name",
+        "ruleKey": "legal:nudge-legal-name",
+        "check": "legal",
+        "category": "Entity constitution",
+        "title": "The Nudge Institute's registered name",
+        "detail": "The company is named by its registered name, The Nudge Institute.",
+        "severity": "info",
+        "status": "pass",
+        "quote": "This Grant Agreement is made between the Harbourlight Foundation, a charitable foundation registered in the United Kingdom (\"Grantor\"), and The Nudge Institute, a company registered under Section 8 of the Companies Act, 2013 (\"Grantee\").",
+        "page": 1,
+        "reference": "MoA cl. 1 (as Nudge LifeSkills Foundation, amended 11 April 2019); renamed The Nudge Institute"
+      },
+      {
+        "id": "legal-nudge-description",
+        "ruleKey": "legal:nudge-description",
+        "check": "legal",
+        "category": "Entity constitution",
+        "title": "The Nudge Institute described as a Section 8 company",
+        "detail": "The company is described as a Section 8 company under the Companies Act, 2013.",
+        "severity": "info",
+        "status": "pass",
+        "quote": "This Grant Agreement is made between the Harbourlight Foundation, a charitable foundation registered in the United Kingdom (\"Grantor\"), and The Nudge Institute, a company registered under Section 8 of the Companies Act, 2013 (\"Grantee\").",
+        "page": 1,
+        "reference": "MoA heading: incorporated under s.8 of the Companies Act, 2013, limited by guarantee and not having share capital; AoA art. 4"
+      },
+      {
+        "id": "legal-nudge-objects",
+        "ruleKey": "legal:nudge-objects",
+        "check": "legal",
+        "category": "Entity constitution",
+        "title": "Purpose within The Nudge Institute's objects",
+        "detail": "The contract concerns the company's objects (MoA cl. 3A).",
+        "severity": "info",
+        "status": "pass",
+        "quote": "Grant The Grantor shall give the Grantee a grant of USD 250,000 to run a livelihoods programme for women in rural Odisha.",
+        "page": 1,
+        "reference": "MoA cl. 3A(a) to (c) (poverty alleviation, livelihoods and skills, development-sector capacity building) and 3B; Companies Act, 2013 s.8(1)"
+      },
+      {
+        "id": "legal-nudge-not-commercial",
+        "ruleKey": "legal:nudge-not-commercial",
+        "check": "legal",
+        "category": "Entity constitution",
+        "title": "Not carried out on a commercial basis",
+        "detail": "No profit or revenue sharing, commission or mark-up was found.",
+        "severity": "info",
+        "status": "pass",
+        "reference": "MoA cl. 3A: none of the objects will be carried out on a commercial basis; cl. 3B(13): activities purely charitable, not motivated by profit"
+      },
+      {
+        "id": "legal-nudge-no-profit-to-members",
+        "ruleKey": "legal:nudge-no-profit-to-members",
+        "check": "legal",
+        "category": "Entity constitution",
+        "title": "No profit or benefit to The Nudge Institute's members",
+        "detail": "No dividend, profit share or payment to the company's members or directors was found.",
+        "severity": "info",
+        "status": "pass",
+        "reference": "MoA cl. 5: income applied only to the objects; no dividend, bonus or profit to members; members paid only expenses, reasonable interest or rent, or prudent pay for services actually rendered. Companies Act, 2013 s.8(1)(c)"
       },
       {
         "id": "biz-starter-1",
@@ -471,7 +544,7 @@
       "basisCount": 0
     },
     "checksRun": {
-      "legalRules": 12,
+      "legalRules": 18,
       "businessRules": 3,
       "repositoryDocs": 0,
       "libraryClauses": 0

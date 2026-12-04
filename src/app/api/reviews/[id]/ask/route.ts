@@ -2,6 +2,7 @@ import { prisma } from "@/lib/db";
 import { jsonError } from "@/lib/api";
 import { answer, buildContext, type AskTurn } from "@/lib/ai/ask";
 import { loadCustomClauses } from "@/lib/library/custom";
+import { loadLegalSettings } from "@/lib/checks/legal";
 import type { ReviewResult } from "@/lib/review/types";
 
 export const runtime = "nodejs";
@@ -20,7 +21,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
 
   const review = await prisma.review.findUnique({ where: { id }, include: { document: { select: { title: true, pagesJson: true } } } });
   if (!review || review.status !== "COMPLETE") return jsonError("This review is not ready yet.", 404);
-  const [rules, customs] = await Promise.all([prisma.businessRule.findMany(), loadCustomClauses()]);
+  const [rules, customs, legal] = await Promise.all([prisma.businessRule.findMany(), loadCustomClauses(), loadLegalSettings()]);
 
   const context = await buildContext({
     title: review.document.title,
@@ -30,6 +31,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     rules,
     customs,
     question,
+    legalOverrides: legal.overrides,
   });
 
   const encoder = new TextEncoder();

@@ -16,8 +16,15 @@ const SUGGESTIONS = [
   "Is there a termination clause? What does it say?",
   "Does this contract meet our business rules and required clauses?",
   "Explain the most serious flag",
+  "What criteria is this contract evaluated on?",
   "What are the payment terms?",
 ];
+
+// For entities with checks from their own constitution
+const ENTITY_QUESTION: Record<string, string> = {
+  delta: "Does this fit AIC's objects and the limits in its MoA and AoA?",
+  nudge: "Does this fit The/Nudge's objects and the limits in its MoA and AoA?",
+};
 
 function Cite({ id, refs, onLocate }: { id: string; refs: Ref[]; onLocate: (r: Ref) => void }) {
   const ref = refs.find((r) => r.id === id);
@@ -149,7 +156,7 @@ export function AskPanel({ reviewId, entity, aiOn, onLocate }: { reviewId: strin
           </p>
           {!aiOn && <p className="caption">AI answers are off until an admin adds an Anthropic API key. Questions still show the most relevant clauses and findings.</p>}
           <div className="ask-suggestions">
-            {(entity === "delta" ? ["Does this fit AIC's objects and the limits in its MoA and AoA?", ...SUGGESTIONS] : SUGGESTIONS).map((s) => (
+            {(ENTITY_QUESTION[entity ?? ""] ? [ENTITY_QUESTION[entity ?? ""], ...SUGGESTIONS] : SUGGESTIONS).map((s) => (
               <button key={s} className="chip" onClick={() => ask(s)}>
                 {s}
               </button>
