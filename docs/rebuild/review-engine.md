@@ -52,10 +52,11 @@ Entry point: `computeReview(input: ReviewInputs): Promise<ReviewResult>` in `src
 | `detected` | `guessContractType(pages.join("\n\n"), models)` (section 5) |
 | `entity` | `normaliseEntity(Document.entity)`: `nudge`, `delta`, `spark` or empty, set at ingest; a legacy `aic` becomes `delta` (section 6) |
 | `factsJson`, `counterparty` | `Document.factsJson`, `Document.counterparty` (reviewer-entered) |
-| `repository` | every `Document` with `kind = "REPOSITORY"`: `id, title, contractType, entity, isTemplate, text, clauses[{heading, text, clauseType}]`. No `orderBy` (see section 20) |
+| `repository` | every `Document` with `kind = "REPOSITORY"`: `id, title, fileName, contractType, entity, isTemplate, text, clauses[{heading, text, clauseType}]`. No `orderBy` (see section 20) |
 | `library` | `LibraryClause` rows ordered by `position` ascending |
 | `customClauses` | `CustomClause` rows ordered by `category`, then `name` |
 | `businessRules` | `BusinessRule` rows ordered by `createdAt` ascending (starter rules are seeded once first, section 15) |
+| `register` (optional) | every `RegisterEntry` row (without timestamps), ordered by `programme`, `counterparty`, `entity` (`loadRegister`, section 14.4); a parity fixture may carry its own invented `register` |
 | `disabledLegalRules` | ids of `LegalRuleSetting` rows with `enabled = false` |
 | `legalOverrides` (optional) | per rule id, the team's `severity` (when set) and `exceptions` from `LegalRuleSetting` (`loadLegalSettings`); omitted in the parity fixtures |
 | `calibration` | section 16 |
@@ -77,14 +78,15 @@ If `opts.contractType` was given and accepted, `run.ts` also records it as a tra
 4. `boilerplate = runBoilerplateCheck(...)` (section 11).
 5. Custom clauses (section 12): `custom = runCustomClauseCheck(...)`; its findings are appended to the boilerplate findings; coverage becomes `expected += custom.expected`, `present += min(custom.present, custom.expected)`.
 6. `keyTerms = extractKeyTerms(doc)`; `facts = contractFacts(doc, keyTerms, factsJson, counterparty)` (section 14). First, because exceptions on legal and business rules depend on the facts.
+6a. `register = runRegisterCheck({doc, contractType, entity, counterparty: facts.counterparty, register, repository})` (section 14.4). When it matched: the counterparty fact is set from it if the contract gave none (source `register`), and `donor` and `programme` facts are added (source `register`), before the legal and business checks.
 7. `legal = runLegalCheck(doc, contractType, disabledLegalRules, entity, {overrides: legalOverrides, facts})` (section 13).
 8. `business = runBusinessCheck(doc, segments, contractType, businessRules, {entity, facts})` (section 15).
-9. `findings = sortFindings(applyCalibration([...boilerplate, ...legal, ...business], contractType, calibration))` (sections 16, 17).
+9. `findings = sortFindings(applyCalibration([...boilerplate, ...legal, ...business, ...register], contractType, calibration))` (sections 16, 17).
 10. Keep earlier AI findings and summary; build the result (section 17). `run.ts` then stores `riskScore(result.findings)`.
 
 ### 2.3 Output (`ReviewResult`, `src/lib/review/types.ts`)
 
-`contractType`, `entity`, `facts {values, source}`, `detectedType`, `detectedConfidence`, `detectedLearned`, `summary`, `summarySource ("rules" | "ai")`, `keyTerms[]`, `findings[]`, `clauses[]` (one `ClauseMatch` per segment), `comparedWith[]` (top 5 repository documents), `coverage {expected, present, basis, basisCount}`, `checksRun {legalRules, businessRules, repositoryDocs, libraryClauses}`, `ai {status, model?, error?}`.
+`contractType`, `entity`, `facts {values, source}`, `detectedType`, `detectedConfidence`, `detectedLearned`, `summary`, `summarySource ("rules" | "ai")`, `keyTerms[]`, `findings[]`, `clauses[]` (one `ClauseMatch` per segment), `comparedWith[]` (top 5 repository documents), `coverage {expected, present, basis, basisCount}`, `checksRun {legalRules, businessRules, repositoryDocs, libraryClauses}`, `ai {status, model?, error?}`, and `register` (only when the counterparty is in the contract register; section 14.4).
 
 A `Finding` has `id`, `check` (`boilerplate | legal | business | ai`), `category`, `title`, `detail`, `severity` (`critical | high | medium | low | info`), `status` (`issue | warning | pass`), optional `quote`, `page`, `recommendation`, `reference`, `suggestion {text, source, documentId?}`, `ruleKey`, and `learning {effect, reason, originalSeverity}` when calibration changed it.
 
@@ -210,7 +212,8 @@ Used for contract types and clause types. For a phrase:
 `detectEntity(text)`:
 1. `flat` = text collapsed and lower-cased.
 2. Check, in order, `delta`, `spark`, `nudge`, each against the whole text (plain substring); the first with any signal wins (the programmes' own names beat The/Nudge, which may also be named in their agreements; a contract naming AIC NCore is a delta contract).
-3. Otherwise empty.
+3. Otherwise, `nudge` if the original text contains `NLF` in capitals as a whole word (`/\bNLF\b/`), the abbreviation The/Nudge's own registers and file names use for Nudge LifeSkills Foundation ("MoU between NLF and ...").
+4. Otherwise empty.
 
 Legacy value: contracts filed while AIC NCore was a separate entity carried `aic`. Migration `0010_aic_is_delta` rewrites stored values, and `normaliseEntity` maps `aic` to `delta` wherever an entity is read (`run.ts` passes `normaliseEntity(Document.entity)` to the engine). A rebuild importing old data should apply the same mapping.
 
@@ -782,6 +785,29 @@ Fields (`K.factFields`): `value` (rupees), `months`, `employees`, `counterparty`
 - `months = monthsFrom(Term key term value)` if the Term key term exists and gives a truthy number. `monthsFrom(text)`: `/(\d{1,3}|[a-z-]+)\s*(?:\(\d+\))?\s*[- ]?(months?|years?|days?)/i`; the number is the digits or a word from {one 1, two 2, three 3, four 4, five 5, six 6, seven 7, eight 8, nine 9, ten 10, eleven 11, twelve 12, eighteen 18, twenty 20, twenty-four 24, thirty 30, thirty-six 36}; years × 12; days → `round((n / 30) * 10) / 10`.
 - `counterparty` = `storedCounterparty` if set, else the first party from `findParties` whose name has no entity signal (`detectEntity(name)` is empty).
 - Then every non-empty (`!== undefined`, `null`, `""`) value in the reviewer's JSON for `value`, `months`, `employees`, `counterparty` overrides, with source `reviewer`. Invalid JSON counts as none.
+- `donor` and `programme` are never read from the contract or the reviewer: they come from the contract register (section 14.4), source `register`.
+
+### 14.4 Contract register (`src/lib/register/match.ts`, `src/lib/checks/register.ts`)
+
+The register is the team's record of a programme's contracts (`RegisterEntry`, see `data-model.md`). Constants: `K.contractRegister`.
+
+**Names.** `tokens(text)`: words matching `/[A-Za-z0-9]+(?:['’][A-Za-z]+)?/` with their offsets, lower-cased, apostrophes removed (`Kestrel's` → `kestrels`); a full stop followed by whitespace or the end, and any of `; : ! ? ( ) [ ] " “ ”`, insert a break so a name never spans two sentences. A word is *generic* if it is a stop word (`K.contractRegister.nameMatching.stopWords`) or the same word as one of the generic words (`foundation`, `trust`, `private`, `limited`, ...). `sameWord(a, b)`: equal, or both at least 6 letters and at most one edit apart (insert, delete, substitute, or swap of neighbouring letters), so slips such as `Foundaion` and `Lerning` still match. `nameCore(name)`: the non-generic words. A record's names: the counterparty with any bracketed part removed, each bracketed part, and each alias. Rows for the same counterparty share `groupKey` = the core of the first name, joined by spaces.
+
+**Finding a name** (`locateName`): the first position where the core words occur in order, generic words between them skipped, no break between them; the match then takes in following generic words other than stop words (`Foundation`, `Pvt`). It counts in running text only if it *looks like a name*: every word of the matched text longer than two letters, other than stop words, starts with a capital or digit; and a one-word core shorter than 5 letters needs a generic word after it (`MOSS FOUNDATION`, not `Moss`). For a donor (below) the one-word rule is waived.
+
+**Matching** (`matchRegister(doc.flat, records, {counterparty, entity})`): for each record and each of its names: if the counterparty fact is the same name (same core length, `sameWord` word by word), it wins outright (`how: "counterparty"`); otherwise the earliest name found in the text that looks like a name wins (`how: "text"`). The rows are every record with the winner's `groupKey`; the record is the row whose entity equals the contract's, else the first `active` row, else the first row. No match: no register output and no findings.
+
+**Checks** (`check: "business"`, `category: "Contract register"`, `reference` = `"<source>, <asOf>"`, quote and page = the matched name when found in the text):
+
+| id / ruleKey | When | Status / severity |
+| --- | --- | --- |
+| `register-entity` / `register:entity` | the record has an entity, the contract has an entity, and no row for the counterparty has the contract's entity | warning / medium |
+| `register-nature` / `register:nature` | the record's nature lists contract types (`K.contractRegister.natures[nature].types`) and the review's type is not among them | warning / low |
+| `register-donor` / `register:donor` | the record has a donor and its nature is `subgrant` or `grant`: pass ("Names the donor, X", quoting the sentence) when the donor's name is found and looks like a name, else warning | pass / info, or warning / low |
+
+**Context** (`ReviewResult.register`): the record, the matched name, `how`, quote and page, all rows for the counterparty, the number of rows with the same `programme`, and `inRepository`: repository documents for which `documentMatches(row, doc)` holds for any of the rows. `documentMatches`: the row's `contractFile` ends in a 3 or 4 letter extension and equals the document's file name (case-insensitive, a ` (1)` before the extension ignored); or the document's counterparty is the same name; or a name is found, looking like a name, in the document's title plus its first 8,000 characters.
+
+The Register page links each row to stored documents the same way, using only documents whose entity is empty, the row's entity is empty, or both are equal.
 
 ---
 
@@ -971,6 +997,7 @@ US_LAW = /\bERISA\b|older workers benefit|\bOWBPA\b|section 409a|section 280g|ru
 | Custom clause | `custom-<clauseId>` | `custom:<clauseId>` | pass info; warning low (differs or optional missing); issue / clause severity (required missing) |
 | Legal | `legal-<ruleId>` | `legal:<ruleId>` | pass info, or the rule's outcome / rule severity |
 | Business | `biz-<ruleId>` | `biz:<ruleId>` | pass info, or issue / rule severity |
+| Contract register | `register-entity`, `register-nature`, `register-donor` | `register:entity`, `register:nature`, `register:donor` | warning / medium or low; the donor check is a pass (info) when the donor is named |
 | AI | `ai-<n>` | `ai:<slug(category)>` | issue / model's severity |
 
 Rule keys must never change: feedback, overrides and calibration are keyed on them. Ids must be stable across re-runs because feedback is stored per review and finding id; `position`-based ids are stable as long as segmentation of the same text is unchanged.

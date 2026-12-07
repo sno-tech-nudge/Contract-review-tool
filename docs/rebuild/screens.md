@@ -49,6 +49,7 @@ Source: `src/app/layout.tsx`, `src/components/NavLinks.tsx`, `src/components/Toa
 | `/review/[id]/report` | `src/app/review/[id]/report/page.tsx` | server page + `PrintButton` | everyone (opens in a new tab) |
 | `/repository` | `src/app/repository/page.tsx` | `RepositoryBrowser` | everyone |
 | `/repository/[id]` | `src/app/repository/[id]/page.tsx` | `RepositoryDocument` | everyone |
+| `/register` | `src/app/register/page.tsx` | `RegisterManager` | everyone signed in (editing admin and legal) |
 | `/library` | `src/app/library/page.tsx` | `ClauseLibrary` | everyone (editing partly role-gated) |
 | `/rules` | `src/app/rules/page.tsx` | `RulesManager` | everyone. Query `?tab=business`, `?fromMissed=<id>` |
 | `/learning` | `src/app/learning/page.tsx` | `LearningDashboard` | everyone |
@@ -66,6 +67,7 @@ A sticky bar, 60 px high (`--nav-h`), warm paper background with a hairline bott
 2. **Main links** (`NavLinks`, `.nav__links`), each an icon (lucide, 16 px, stroke 1.75) plus label:
    - Review (`FileSearch`) → `/`. Active on `/` and any path starting `/review`.
    - Repository (`FolderOpen`) → `/repository`. Active on `/repository…`.
+   - Register (`BookText`) → `/register`. Active on `/register…`.
    - Clause library (`Library`) → `/library`.
    - Rules (`ListChecks`) → `/rules`.
    - Learning (`GraduationCap`) → `/learning`.
@@ -122,6 +124,7 @@ Defined in `src/lib/users.ts` (`ROLES`), shown on the Team page:
 | Nav sign-out | yes | yes | yes | yes | no |
 | Notice bar | no | no | no | yes (not on `/team`) | no |
 | `/team` add-person form, role pickers, New link, Switch off/on, Export card | yes | no (read-only list) | no (read-only list) | first-account form only | yes (as admin) |
+| `/register` "Add a contract", "Import a register", row edit and remove | yes | yes | no | yes | yes |
 | `/library` "Add a clause" button | yes | yes | no | yes | yes |
 | `/library` custom clause Edit / Switch on-off / Remove | yes | yes | no | yes | yes |
 | `/library` import PDFs, approved-clause edit and remove | everyone (not gated) | | | | |
@@ -129,7 +132,7 @@ Defined in `src/lib/users.ts` (`ROLES`), shown on the Team page:
 | Flagged misses and team events | credited to the person | | | not credited | not credited |
 | Everything else (upload, re-run, delete review, repository edits, rules, learning controls) | open to all roles | | | | |
 
-The server enforces only: team changes and export (admin), custom clauses (admin or legal), first-account creation (team-password or local session).
+The server enforces only: team changes and export (admin), custom clauses and the contract register (admin or legal), first-account creation (team-password or local session).
 
 ---
 
@@ -283,7 +286,8 @@ Blocks top to bottom (each `.block`, with a small uppercase kicker heading):
 3. **Summary**: kicker "Summary", right-hand tag "Written by Claude" with a sparkles icon (AI summary) or "From the automated checks". The summary paragraph.
 4. **Key terms** (if any): kicker "Key terms", caption "Click a value to find it". A two-column grid of label/value pairs (`.terms`, one column under 720 px). Values that carry a quote are underlined buttons that highlight the passage in the viewer.
 5. **Signing entity** (only when the entity has a constitution profile; currently only AIC NCore): see `EntityProfileCard` in 5.9.
-6. **Contract facts** (when the result carries facts): see `ContractFacts` in 5.10.
+6. **Contract register** (only when `result.register` is set): see `RegisterCard` in 5.12.
+6a. **Contract facts** (when the result carries facts): see `ContractFacts` in 5.10.
 7. **Checks**: three tiles (`.checktile`, three columns, one under 720 px): "/01 Boilerplate", "/02 Legal", "/03 Business", each showing "<n> issues" (clay) and "<n> to check". Clicking a tile opens that tab.
 8. **Start here** (only if there are critical or high issues): caption "Most serious issues first"; up to six such findings as `FindingCard`s with the check name badge shown.
 9. **Flagged by your team** (only if misses were flagged on this review): right-hand link "Turn into rules" → `/learning`. Each miss (`.missed-item`, brown left rule) shows a severity badge and the note; if it has a quote, a gold quote button that locates the passage.
@@ -518,6 +522,24 @@ Kicker "Learning", title "What the tool has learned", lead "Every review teaches
 5. **Check track record** (right "By contract type"). Empty state: graduation-cap icon, "No feedback yet", "Open a review, expand a finding and choose Useful or Not relevant. After a few votes, checks start adjusting to your team." Table columns: Check (title, check name in small caps underneath), Contract type ("All types" for `*`), Useful, Not relevant, Usefulness (percentage with a bar, "—" with no votes), Now (badge Muted neutral / Lowered gold / Raised clay, or faint "Normal"), Control (select: "Learn from feedback", "Always keep on", "Switch off"; disabled while saving that row). Changing the control PATCHes `/api/learning/rules` `{ruleKey, contractType, mode, title}`; toasts "Back to learning from feedback", "Kept on, whatever the feedback", "Switched off for this contract type"; error "Could not update the check". Rows are sorted by total votes. Caption explaining thresholds: lowered after 2 not-relevant votes, muted after 3, raised after 3 useful, falls back to all types when a type has few votes, muted checks still appear collapsed at the bottom of each review.
 6. **Recent learning**: timeline (`.timeline`, 110 px date column) of the latest 40 events, each "<date>  <summary> · <user name>". Empty: "Changes in behaviour will be listed here as the team uses the tool."
 
+### 3.12a Contract register (`/register`)
+
+Source: `src/app/register/page.tsx`, `src/components/register/RegisterManager.tsx`, `src/app/api/register/*`.
+
+Kicker "Register", title "Contract register", lead "The team's record of each programme's contracts: who they are with, what for, which entity signs and who funds them. Reviews recognise these counterparties and check the contract against this record." Admins and legal reviewers see **Add a contract** (ghost) and **Import a register** (primary).
+
+1. **Stats strip** (`.repo-stats`): "Contracts in the register"; "Active · <n> yet to be signed"; "Active with no signed copy on record" (rows not on file and not pending); "Stored in the repository".
+2. Empty: "No register yet" with how to export a CSV from Excel or Google Sheets.
+3. **Entity chips** (All, each entity, Not set, with counts), **search** (counterparty, aliases, programme, purpose, donor, file, remarks), **programme** select, **show** select (Every contract, No signed copy on record, Not in the repository, Yet to be signed).
+4. **Table** (`.register-table`): Counterparty (aliases underneath as "Also …"), Programme (purpose underneath when different), Nature, Entity, Donor, Status badge (Active moss, Yet to be signed gold, Ended neutral), Contract: "In the repository" link to the stored contract, else "On record, not stored here" (file name as tooltip), "Not signed yet", or a clay "No signed copy" badge; a "Reviewed" link when a review document matches; remarks other than `*` and `missing`. Edit (pencil) and remove (bin, confirm "Remove <name> (<entity>) from the register?") for admins and legal.
+5. Caption "From <source, as of>; …".
+
+Rows are linked to documents on the server with `documentMatches` (review-engine.md 14.4), only where the entities agree or one is empty.
+
+**Import dialog**: choose a `.csv` file (others: toast "Choose a CSV file. …"); register name (defaults to the file name) and as-of; a live preview from the same parser ("<n> contracts found", counterparties and entity split, columns read, columns not used, and "This replaces the rows imported earlier as …" when the name is already used). **Import** posts `{csv, source, asOf}`; toast "Imported <n> contracts[, replacing <n>]".
+
+**Edit dialog** (`.form-grid`): Counterparty, Other names (semicolons), Programme, Purpose, Nature, Status, Entity, Donor, Signed contract, Remarks, Register, As of. Save disabled without a counterparty; toasts "Saved" / "Added to the register".
+
 ### 3.13 Pages that do not exist
 
 There is no custom 404 page, no error boundary page and no loading page. Unknown reviews and repository contracts use the framework default 404. Page loads are server-rendered with no skeletons; client navigation shows nothing until the next page is ready.
@@ -639,9 +661,13 @@ Kicker "Signing entity", caption "From its constitution (MoA and AoA)". A terms 
 ### 5.10 ContractFacts (`src/components/review/ContractFacts.tsx`)
 
 Kicker "Contract facts" and a ghost **Edit** button (pencil; tooltip "Correct a fact or add one the contract does not state").
-- Read mode: terms grid of Contract value (formatted as ₹, lakh or crore), Duration ("<n> months"), Counterparty employees ("<n> people"), Counterparty; "Not known" in faint text when missing; " · set by a reviewer" in italic when a reviewer set it.
+- Read mode: terms grid of Contract value (formatted as ₹, lakh or crore), Duration ("<n> months"), Counterparty employees ("<n> people"), Counterparty; "Not known" in faint text when missing; " · set by a reviewer" in italic when a reviewer set it, " · from the contract register" when the register supplied it. Programme and Donor follow when the register supplied them (read-only; changed on the Register page).
 - Edit mode (two columns, one when the panel is under 520 px): an input per fact labelled with its unit ("Contract value (₹)", "Duration (months)", "Counterparty employees (people)", "Counterparty"); numeric keyboards for numbers; the box holds only reviewer values; placeholder "From the contract: <value>" or "Not known". Caption "Leave a box empty to use what the contract says. Business rules with exceptions use these facts." Buttons **Save and re-run** ("Re-running the checks…") and **Cancel** (both disabled while saving).
 - Save POSTs `/api/reviews/<id>/facts` with each fact or null (empty box), which re-runs the checks; toast "Facts saved and the checks run again" then refresh; error toast with the server message (for example "Duration must be a number.") or "Could not save the facts".
+
+### 5.12 RegisterCard (`src/components/review/RegisterCard.tsx`)
+
+Kicker "Contract register" with the source and date in italic on the right. Caption "The contract names <name>, who is in the register." (or "The counterparty, <name>, is in the register."), the name a button that highlights it in the viewer. Rows (`.register-card__row`, label left, value right): Counterparty, Programme ("programme · purpose"), Nature, Entity, Donor, Status, Signed copy (file name, or "None on record"). Then "The register also has this contract with them:" listing the counterparty's other rows ("AIC delta, sub-grant, Incubator: active, no signed copy on record"), "Stored in the repository:" with links, and "<n> contracts in <programme>" linking to `/register`.
 
 ### 5.11 AskPanel (`src/components/review/AskPanel.tsx`)
 
@@ -1087,7 +1113,7 @@ FCRA · CSR · Income tax · GST · Data protection · Stamp duty & execution ·
 
 ### 13.8 Facts (`src/lib/checks/facts.ts`)
 
-Contract value (₹), Duration (months), Counterparty employees (people), Counterparty, Contract wording (exceptions only).
+Contract value (₹), Duration (months), Counterparty employees (people), Counterparty, Donor and Programme (from the contract register), Contract wording (exceptions only).
 
 ### 13.9 Not-relevant reasons
 

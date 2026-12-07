@@ -50,13 +50,14 @@ Review   1 ──< FindingFeedback   (FindingFeedback.reviewId, nullable, onDele
 Review   1 ──< MissedIssue       (MissedIssue.reviewId, nullable, onDelete: SetNull)
 
 No foreign keys: BusinessRule, LegalRuleSetting, Meta, RuleOverride, TrainingExample,
-LearningEvent, LibraryClause, User, CustomClause, Embedding.
+LearningEvent, LibraryClause, User, CustomClause, Embedding, RegisterEntry.
 Logical references without a foreign key:
   FindingFeedback.userId, MissedIssue.userId    → User.id
   TrainingExample.sourceId                       → Document.id, Clause.id or "library:" + LibraryClause.id
   LegalRuleSetting.ruleId                        → a legal rule id defined in code
   FindingFeedback.ruleKey, RuleOverride.ruleKey  → a rule key (see "Identifiers")
   FindingFeedback.findingId                      → Finding.id inside Review.resultJson
+  RegisterEntry ↔ Document                       → matched at read time by file name or counterparty name, never stored
 ```
 
 All foreign keys are `ON UPDATE CASCADE`. In practice a review document has exactly one review: `POST /api/reviews` creates one, and `DELETE /api/reviews/[id]` deletes the document (cascading to the review and its clauses) and then its file.
@@ -335,6 +336,29 @@ A cache of meaning vectors. Each piece of text is embedded once and reused acros
 | `vector` | bytea | none | 384 little-endian `float32` values, 1,536 bytes | embeddings | embeddings |
 | `createdAt` | timestamp | now | | Prisma | not read |
 
+### RegisterEntry
+
+The team's contract register: one row per contract a programme has or expects (a programme's contract database, imported from CSV on the Register page). Reviews use it to recognise the counterparty and cross-check the contract; see `review-engine.md`, "Contract register". The rows are the team's own data and are not in the repository's code or fixtures.
+
+| Column | Type | Default | Meaning | Written | Read |
+| --- | --- | --- | --- | --- | --- |
+| `id` | text | cuid | | Prisma | everywhere |
+| `source` | text | `''` | The register it came from, e.g. `Incubator contract database`. Importing a CSV under the same name replaces that source's rows | `POST /api/register`, `PATCH /api/register/[id]` | register page, review card, Ask |
+| `asOf` | text | `''` | The register's date as written (`June 2026`) | as above | as above |
+| `programme` | text | `''` | Programme name | as above | as above; fact `programme` |
+| `counterparty` | text | none | The other party's name, up to 200 characters; a bracketed part is an other name (`KLF Foundation (The Kestrel Learning Collective)`) | as above | matching |
+| `aliases` | text | `''` | Semicolon-joined other names | as above | matching |
+| `purpose` | text | `''` | What the contract is for | as above | register page, review card, Ask |
+| `nature` | text | `''` | `subgrant`, `grant`, `service`, `mou` or `other` (`NATURES` in `src/lib/register/match.ts`) | as above | `register:nature` check |
+| `status` | text | `''` | `active`, `pending` (yet to be signed), `ended`, or empty | as above | register page, review card |
+| `entity` | text | `''` | `nudge`, `delta`, `spark` or empty. CSV values `NLF` and `The/Nudge` become `nudge`; `AIC`, `AIC NCore` become `delta` | as above | `register:entity` check, row choice |
+| `donor` | text | `''` | Who funds it | as above | `register:donor` check; fact `donor` |
+| `contractFile` | text | `''` | File name or link text of the signed copy | as above | linking to stored documents by file name; "on record" |
+| `remarks` | text | `''` | Free text; `missing` means no signed copy on record | as above | register page |
+| `createdAt`, `updatedAt` | timestamp | now / set by Prisma | | Prisma | not read |
+
+Only `admin` and `legal` may import, add, edit or delete rows. Every change is logged as a `LearningEvent` of kind `register`.
+
 ## JSON shapes
 
 ### Document.pagesJson
@@ -357,6 +381,8 @@ type ContractFacts = {   // src/lib/checks/facts.ts
   months?: number;       // duration in months, >= 0
   counterparty?: string; // up to 200 characters
   employees?: number;    // the counterparty's headcount, >= 0
+  donor?: string;        // never stored here: added to ReviewResult.facts from the contract register
+  programme?: string;    // as above
 };
 ```
 
@@ -376,8 +402,8 @@ type ReviewResult = {
   entity?: string;                 // nudge | delta | spark | "" (not set)
   facts?: {
     values: ContractFacts;         // detected facts overlaid by reviewer facts
-    source: Partial<Record<"value" | "months" | "counterparty" | "employees", "contract" | "reviewer">>;
-  };
+    source: Partial<Record<"value" | "months" | "counterparty" | "employees" | "donor" | "programme", "contract" | "reviewer" | "register">>;
+  };                               // "register": donor and programme, and the counterparty when the contract gives none
   detectedType: string;            // what type detection said
   detectedConfidence: number;      // 0 to 1, two decimals (keyword detection caps at 0.98; a learned match reports its similarity)
   detectedLearned?: boolean;       // true when a confirmed example decided the type
@@ -395,6 +421,16 @@ type ReviewResult = {
   };
   checksRun: { legalRules: number; businessRules: number; repositoryDocs: number; libraryClauses?: number };
   ai: { status: "off" | "pending" | "done" | "failed"; model?: string; error?: string };
+  register?: {                     // present when the counterparty is in the contract register
+    record: RegisterRecord;        // the row for this contract: RegisterEntry without createdAt/updatedAt
+    matchedName: string;           // the register name that matched
+    how: "counterparty" | "text";  // matched the contract's counterparty fact, or found in its text
+    quote?: string;                // the name as written in the contract
+    page?: number;
+    rows: RegisterRecord[];        // every row for this counterparty (e.g. one per entity), the record included
+    programmeRows: number;         // rows in the same programme
+    inRepository: { id: string; title: string; entity: string }[]; // repository documents for this counterparty
+  };
 };
 
 type KeyTerm = {
@@ -552,6 +588,8 @@ No other cascades exist. All foreign keys update on cascade.
 | User | unique `User_email_key` | `email` |
 | CustomClause | primary key | `id` |
 | Embedding | primary key | `hash` |
+| RegisterEntry | primary key | `id` |
+| RegisterEntry | `RegisterEntry_source_idx` | `source` |
 
 ## Migrations
 
@@ -570,6 +608,7 @@ In `prisma/migrations/`, applied in order by `prisma migrate deploy` during ever
 | `0009_embeddings` | `Embedding` |
 | `0010_aic_is_delta` | data only: rewrites a stored entity `aic` to `delta` in `Document.entity`, `BusinessRule.entities`, `CustomClause.entities` and `Review.resultJson` |
 | `0011_legal_rule_settings` | `LegalRuleSetting.severity` (text, default `''`) and `LegalRuleSetting.exceptions` (text, default `'[]'`) |
+| `0012_contract_register` | `RegisterEntry` with an index on `source` |
 
 ## Identifiers that must survive a migration
 
@@ -588,6 +627,7 @@ In `prisma/migrations/`, applied in order by `prisma migrate deploy` during ever
 | `lib:context:<clauseType>` | boilerplate, library version meant for another kind of contract | clause type key |
 | `custom:<CustomClause.id>` | `runCustomClauseCheck` (`src/lib/library/custom.ts`) | custom clause id |
 | `biz:<BusinessRule.id>` | `runBusinessCheck` (`src/lib/checks/business.ts`) | business rule id |
+| `register:entity`, `register:nature`, `register:donor` | `runRegisterCheck` (`src/lib/checks/register.ts`) | none |
 | `ai:<slug of category>` | `aiReview` (`src/lib/ai/claude.ts`) | Claude's category lower-cased, each run of characters other than `a-z0-9` replaced by `-` (leading or trailing `-` is kept) |
 | `<check>:<slug>` (legacy) | `ruleKeyOf` in `src/lib/review/types.ts`, for findings saved without a key | if the id starts with `legal-`: `legal:<rest>`; with `biz-`: `biz:<rest>`; otherwise `check + ":" + (category + " " + title)` lower-cased, non-alphanumerics replaced by `-`, cut to 80 characters |
 
@@ -608,11 +648,12 @@ Feedback is stored per `(reviewId, findingId)`, and the review page matches vote
 | `bp-onesided-<slug>` | `bp:one-sided:<slug>` | one per term (note: no hyphen between "one" and "sided" in the id) |
 | `custom-<CustomClause.id>` | `custom:<id>` | one per custom clause |
 | `biz-<BusinessRule.id>` | `biz:<id>` | one per business rule |
+| `register-entity`, `register-nature`, `register-donor` | `register:entity`, `register:nature`, `register:donor` | one each per review |
 | `ai-<n>` | `ai:<slug>` | `n` is the 1-based position in Claude's list; stable across reruns (AI findings are carried over) but not across a new AI review |
 
 The position-based ids depend on the clause splitter: a rebuilt splitter must give existing contracts the same clauses in the same order, or votes already given will attach to different findings. Calibration itself is not affected, because it keys on rule keys, not finding ids.
 
-The Ask citation ids (`C1`, `F1`, `R1`) are assigned per request and never stored.
+The Ask citation ids (`C1`, `F1`, `R1`, `G1` for the contract register) are assigned per request and never stored.
 
 ### TrainingExample.sourceId
 

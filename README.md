@@ -4,7 +4,7 @@ An internal tool for The/Nudge to review contracts before signing. Upload or dra
 
 1. **Boilerplate**: compared clause by clause with the contracts in our repository. Flags missing clauses, wording that departs from our standard, unfamiliar clauses and one-sided terms, and offers the standard wording to copy.
 2. **Legal**: 61 built-in checks: 34 for Indian non-profits across FCRA, CSR (Companies Act s.135 and CSR Rules), income tax, GST, the DPDP Act, stamp duty and execution, the Contract Act, governing law and disputes, anti-corruption and safeguarding; 12 from the constitution of AIC NCore, which runs the*delta (applied to AIC delta contracts); and 15 from the constitution of The Nudge Institute, formerly Nudge LifeSkills Foundation (applied to The/Nudge contracts). The entity rules are listed under Business on the Rules page, each with what it checks and its source clause, and any built-in rule's severity and exceptions can be changed there.
-3. **Business**: our own rules (payment terms, renewals, approval limits, required wording), configured from the Rules page.
+3. **Business**: our own rules (payment terms, renewals, approval limits, required wording), configured from the Rules page. When the counterparty is in the contract register, the review also shows the register's record (programme, donor, status, the same counterparty's other contracts) and checks that the signing entity, contract type and donor agree with it.
 
 The contract is shown as a PDF on the left and the review on the right. Clicking any finding or key term scrolls the document to the passage and highlights it.
 
@@ -16,6 +16,7 @@ The contract is shown as a PDF on the left and the review on the right. Clicking
 | **Review workspace** (`/review/[id]`) | Document viewer + risk score, summary, key terms, and findings by check. Change the contract type to re-check, export a printable report, or file the contract into the repository |
 | **Repository** (`/repository`) | The knowledge base and document store. Drag in many files at once, sort into folders by contract type, mark approved templates, search contents |
 | **Clause library** (`/library`) | Every indexed clause by topic, ready to copy |
+| **Register** (`/register`) | The team's contract register (a programme's contract database, imported from CSV): who each contract is with, the programme, nature, signing entity, donor and status, linked to the stored contracts and reviews |
 | **Rules** (`/rules`) | Switch built-in legal checks on or off and change their severity or exceptions; add and edit business rules; see each entity's constitution rules |
 | **Learning** (`/learning`) | What the tool has learned from the team: each check's track record per contract type, rules suggested from flagged misses, and a history of every change |
 

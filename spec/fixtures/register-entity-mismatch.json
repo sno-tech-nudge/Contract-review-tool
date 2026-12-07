@@ -1,0 +1,24 @@
+{
+  "title": "Grant whose register record differs",
+  "description": "Invented. A The/Nudge grant to Pinecrest Media (also known as Pinecrest Studio), which names its funder, Orchard Labs. The invented register lists Pinecrest Studio only under AIC delta and as a service contract (vendor). Expect entity and nature warnings; no donor check, as the register does not record a grant.",
+  "pages": [
+    "GRANT AGREEMENT\n\nThis Grant Agreement is made on 10 July 2026 between The Nudge Institute, a company registered under section 8 of the Companies Act, 2013, having its registered office in Haryana (\"the Institute\"), and Pinecrest Studio, a partnership firm (\"the Grantee\").\n\n1. Purpose\nThe Institute shall disburse a grant of Rs. 3,50,000, made available from funds received from Orchard Labs, for the Grantee to produce a series of short films on the cohort's work.\n\n2. Disbursement\nThe grant shall be released in two instalments against the approved budget.\n\n3. Term\nThis Agreement runs for six months from the date of signing.\n\n4. Termination\nThe Institute may end this Agreement on thirty days' written notice. Unspent funds shall be returned to the Institute.\n\n5. Governing law\nThis Agreement is governed by the laws of India."
+  ],
+  "register": [
+    {
+      "id": "reg-1",
+      "source": "Invented contract register",
+      "asOf": "July 2026",
+      "programme": "Cohort stories",
+      "counterparty": "Pinecrest Media",
+      "aliases": "Pinecrest Studio",
+      "purpose": "Short films on the cohort",
+      "nature": "service",
+      "status": "active",
+      "entity": "delta",
+      "donor": "Orchard Labs",
+      "contractFile": "",
+      "remarks": ""
+    }
+  ]
+}

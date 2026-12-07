@@ -1,0 +1,644 @@
+{
+  "riskScore": 77,
+  "result": {
+    "contractType": "grant",
+    "entity": "nudge",
+    "facts": {
+      "values": {
+        "value": 350000,
+        "counterparty": "Pinecrest Studio",
+        "donor": "Orchard Labs",
+        "programme": "Cohort stories"
+      },
+      "source": {
+        "value": "contract",
+        "counterparty": "register",
+        "donor": "register",
+        "programme": "register"
+      }
+    },
+    "detectedType": "grant",
+    "detectedConfidence": 0.98,
+    "detectedLearned": false,
+    "summary": "Grant agreement, worth ₹3.50 lakh. 17 issues found, 3 of them serious. Start with: no dispute resolution clause; no confidentiality clause; no indemnity clause.",
+    "summarySource": "rules",
+    "keyTerms": [
+      {
+        "label": "Date",
+        "value": "10 July 2026",
+        "quote": "This Grant Agreement is made on 10 July 2026 between The Nudge Institute, a company registered under section 8 of the Companies Act, 2013, having its registered office in Haryana (\"the Institute\"), and Pinecrest Studio, a partnership firm (\"the Grantee\").",
+        "page": 1
+      },
+      {
+        "label": "Value",
+        "value": "₹3.50 lakh",
+        "quote": "Purpose The Institute shall disburse a grant of Rs. 3,50,000, made available from funds received from Orchard Labs, for the Grantee to produce a series of short films on the cohort's work.",
+        "page": 1
+      },
+      {
+        "label": "Notice period",
+        "value": "thirty days",
+        "quote": "Termination The Institute may end this Agreement on thirty days' written notice.",
+        "page": 1
+      },
+      {
+        "label": "Governing law",
+        "value": "India",
+        "quote": "Governing law This Agreement is governed by the laws of India.",
+        "page": 1
+      }
+    ],
+    "findings": [
+      {
+        "id": "bp-missing-dispute_resolution",
+        "ruleKey": "bp:missing:dispute_resolution",
+        "check": "boilerplate",
+        "category": "Missing clause",
+        "title": "No dispute resolution clause",
+        "detail": "A standard grant agreement usually includes a dispute resolution clause.",
+        "severity": "high",
+        "status": "issue",
+        "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
+        "suggestion": {
+          "text": "The Parties shall first attempt to resolve any dispute arising out of or in connection with this Agreement amicably through good-faith discussions between their senior representatives within thirty (30) days. Failing such resolution, the dispute shall be referred to arbitration by a sole arbitrator appointed by mutual consent under the Arbitration and Conciliation Act, 1996. The seat and venue of arbitration shall be [city], India, and the proceedings shall be conducted in English.",
+          "source": "Starter clause library (review with legal before use)"
+        }
+      },
+      {
+        "id": "bp-missing-confidentiality",
+        "ruleKey": "bp:missing:confidentiality",
+        "check": "boilerplate",
+        "category": "Missing clause",
+        "title": "No confidentiality clause",
+        "detail": "A standard grant agreement usually includes a confidentiality clause.",
+        "severity": "high",
+        "status": "issue",
+        "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
+        "suggestion": {
+          "text": "Each Party shall keep confidential all non-public information received from the other Party in connection with this Agreement and shall use it only for the purposes of this Agreement. This obligation does not apply to information that is or becomes public through no fault of the receiving Party, or that must be disclosed by law, regulation or order of a competent authority. These obligations shall survive for three (3) years after the expiry or termination of this Agreement.",
+          "source": "Starter clause library (review with legal before use)"
+        }
+      },
+      {
+        "id": "bp-missing-indemnity",
+        "ruleKey": "bp:missing:indemnity",
+        "check": "boilerplate",
+        "category": "Missing clause",
+        "title": "No indemnity clause",
+        "detail": "A standard grant agreement usually includes an indemnity clause.",
+        "severity": "high",
+        "status": "issue",
+        "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
+        "suggestion": {
+          "text": "Each Party shall indemnify the other Party against direct losses arising from its own breach of this Agreement, wilful misconduct or gross negligence. Neither Party shall be liable for indirect, consequential or special losses.",
+          "source": "Starter clause library (review with legal before use)"
+        }
+      },
+      {
+        "id": "bp-missing-signatures",
+        "ruleKey": "bp:missing:signatures",
+        "check": "boilerplate",
+        "category": "Missing clause",
+        "title": "No execution & signatures clause",
+        "detail": "A standard grant agreement usually includes an execution & signatures clause.",
+        "severity": "medium",
+        "status": "issue",
+        "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
+        "suggestion": {
+          "text": "IN WITNESS WHEREOF, the Parties have caused this Agreement to be executed by their duly authorised representatives on the date first written above.",
+          "source": "Starter clause library (review with legal before use)"
+        }
+      },
+      {
+        "id": "bp-missing-fund_use",
+        "ruleKey": "bp:missing:fund_use",
+        "check": "boilerplate",
+        "category": "Missing clause",
+        "title": "No use of funds clause",
+        "detail": "A standard grant agreement usually includes an use of funds clause.",
+        "severity": "medium",
+        "status": "issue",
+        "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
+        "suggestion": {
+          "text": "The Grantee shall utilise the Grant solely for the Project and in accordance with the approved budget. Reallocation between budget lines exceeding ten percent (10%) of a line shall require the prior written approval of the Grantor, which shall not be unreasonably withheld.",
+          "source": "Starter clause library (review with legal before use)"
+        }
+      },
+      {
+        "id": "bp-missing-reporting",
+        "ruleKey": "bp:missing:reporting",
+        "check": "boilerplate",
+        "category": "Missing clause",
+        "title": "No reporting & monitoring clause",
+        "detail": "A standard grant agreement usually includes a reporting & monitoring clause.",
+        "severity": "medium",
+        "status": "issue",
+        "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
+        "suggestion": {
+          "text": "The Grantee shall submit a narrative progress report and a financial report every [six months], and a final report together with a utilisation certificate within sixty (60) days of the end of the Project.",
+          "source": "Starter clause library (review with legal before use)"
+        }
+      },
+      {
+        "id": "bp-missing-audit",
+        "ruleKey": "bp:missing:audit",
+        "check": "boilerplate",
+        "category": "Missing clause",
+        "title": "No audit & records clause",
+        "detail": "A standard grant agreement usually includes an audit & records clause.",
+        "severity": "medium",
+        "status": "issue",
+        "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
+        "suggestion": {
+          "text": "The Grantee shall maintain proper books of account and records relating to the Grant for at least eight (8) years and shall make them available for inspection or audit by the Grantor or its appointed auditors on reasonable prior notice.",
+          "source": "Starter clause library (review with legal before use)"
+        }
+      },
+      {
+        "id": "bp-missing-ip",
+        "ruleKey": "bp:missing:ip",
+        "check": "boilerplate",
+        "category": "Missing clause",
+        "title": "No intellectual property clause",
+        "detail": "A standard grant agreement usually includes an intellectual property clause.",
+        "severity": "medium",
+        "status": "issue",
+        "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
+        "suggestion": {
+          "text": "Each Party retains ownership of its pre-existing intellectual property. Intellectual property created under this Agreement shall be owned by [Party], which grants the other Party a non-exclusive, royalty-free licence to use it for non-commercial, charitable purposes.",
+          "source": "Starter clause library (review with legal before use)"
+        }
+      },
+      {
+        "id": "bp-missing-anti_bribery",
+        "ruleKey": "bp:missing:anti_bribery",
+        "check": "boilerplate",
+        "category": "Missing clause",
+        "title": "No anti-bribery & ethics clause",
+        "detail": "A standard grant agreement usually includes an anti-bribery & ethics clause.",
+        "severity": "medium",
+        "status": "issue",
+        "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
+        "suggestion": {
+          "text": "Each Party shall comply with all applicable anti-bribery and anti-corruption laws, including the Prevention of Corruption Act, 1988, and shall not offer, give or accept any bribe or improper payment in connection with this Agreement.",
+          "source": "Starter clause library (review with legal before use)"
+        }
+      },
+      {
+        "id": "bp-missing-compliance",
+        "ruleKey": "bp:missing:compliance",
+        "check": "boilerplate",
+        "category": "Missing clause",
+        "title": "No compliance with laws clause",
+        "detail": "A standard grant agreement usually includes a compliance with laws clause.",
+        "severity": "medium",
+        "status": "issue",
+        "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
+        "suggestion": {
+          "text": "Each Party shall comply with all laws applicable to it in performing this Agreement, including, where applicable, the Foreign Contribution (Regulation) Act, 2010, the Companies Act, 2013 and the Income-tax Act.",
+          "source": "Starter clause library (review with legal before use)"
+        }
+      },
+      {
+        "id": "bp-missing-force_majeure",
+        "ruleKey": "bp:missing:force_majeure",
+        "check": "boilerplate",
+        "category": "Missing clause",
+        "title": "No force majeure clause",
+        "detail": "A standard grant agreement usually includes a force majeure clause.",
+        "severity": "medium",
+        "status": "issue",
+        "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
+        "suggestion": {
+          "text": "Neither Party shall be liable for any delay or failure to perform its obligations caused by events beyond its reasonable control, including natural disasters, epidemics, war, civil unrest or acts of government. The affected Party shall notify the other Party promptly, and the Parties shall agree in good faith on revised timelines. If the event continues for more than ninety (90) days, either Party may terminate this Agreement by written notice.",
+          "source": "Starter clause library (review with legal before use)"
+        }
+      },
+      {
+        "id": "bp-missing-assignment",
+        "ruleKey": "bp:missing:assignment",
+        "check": "boilerplate",
+        "category": "Missing clause",
+        "title": "No assignment & subcontracting clause",
+        "detail": "A standard grant agreement usually includes an assignment & subcontracting clause.",
+        "severity": "medium",
+        "status": "issue",
+        "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
+        "suggestion": {
+          "text": "Neither Party may assign or transfer its rights or obligations under this Agreement without the prior written consent of the other Party.",
+          "source": "Starter clause library (review with legal before use)"
+        }
+      },
+      {
+        "id": "bp-missing-warranties",
+        "ruleKey": "bp:missing:warranties",
+        "check": "boilerplate",
+        "category": "Missing clause",
+        "title": "No representations & warranties clause",
+        "detail": "A standard grant agreement usually includes a representations & warranties clause.",
+        "severity": "medium",
+        "status": "issue",
+        "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
+        "suggestion": {
+          "text": "Each Party represents that it is duly registered and validly existing under the laws of India, has full power and authority to enter into this Agreement, and that the person signing on its behalf is duly authorised to do so.",
+          "source": "Starter clause library (review with legal before use)"
+        }
+      },
+      {
+        "id": "bp-missing-notices",
+        "ruleKey": "bp:missing:notices",
+        "check": "boilerplate",
+        "category": "Missing clause",
+        "title": "No notices clause",
+        "detail": "A standard grant agreement usually includes a notices clause.",
+        "severity": "low",
+        "status": "issue",
+        "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
+        "suggestion": {
+          "text": "All notices under this Agreement shall be in writing and delivered by hand, registered post or email to the addresses set out above, and shall be deemed received on delivery, or for email, on the next working day after sending.",
+          "source": "Starter clause library (review with legal before use)"
+        }
+      },
+      {
+        "id": "bp-missing-entire_agreement",
+        "ruleKey": "bp:missing:entire_agreement",
+        "check": "boilerplate",
+        "category": "Missing clause",
+        "title": "No entire agreement clause",
+        "detail": "A standard grant agreement usually includes an entire agreement clause.",
+        "severity": "low",
+        "status": "issue",
+        "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
+        "suggestion": {
+          "text": "This Agreement, together with its schedules, constitutes the entire agreement between the Parties regarding its subject matter and supersedes all prior discussions and understandings.",
+          "source": "Starter clause library (review with legal before use)"
+        }
+      },
+      {
+        "id": "bp-missing-amendment",
+        "ruleKey": "bp:missing:amendment",
+        "check": "boilerplate",
+        "category": "Missing clause",
+        "title": "No amendment clause",
+        "detail": "A standard grant agreement usually includes an amendment clause.",
+        "severity": "low",
+        "status": "issue",
+        "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
+        "suggestion": {
+          "text": "No amendment to this Agreement shall be effective unless made in writing and signed by the authorised representatives of both Parties.",
+          "source": "Starter clause library (review with legal before use)"
+        }
+      },
+      {
+        "id": "bp-missing-branding",
+        "ruleKey": "bp:missing:branding",
+        "check": "boilerplate",
+        "category": "Missing clause",
+        "title": "No branding & publicity clause",
+        "detail": "A standard grant agreement usually includes a branding & publicity clause.",
+        "severity": "low",
+        "status": "issue",
+        "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
+        "suggestion": {
+          "text": "Neither Party shall use the name, logo or trademarks of the other Party in any publicity, communication or material without the other Party's prior written consent.",
+          "source": "Starter clause library (review with legal before use)"
+        }
+      },
+      {
+        "id": "legal-nudge-objects",
+        "ruleKey": "legal:nudge-objects",
+        "check": "legal",
+        "category": "Entity constitution",
+        "title": "Purpose within The Nudge Institute's objects",
+        "detail": "The contract does not say how it furthers the company's objects. Confirm the link to MoA clause 3A before signing.",
+        "severity": "high",
+        "status": "warning",
+        "reference": "MoA cl. 3A(a) to (c) (poverty alleviation, livelihoods and skills, development-sector capacity building) and 3B; Companies Act, 2013 s.8(1)",
+        "recommendation": "Make sure the contract furthers the objects in MoA clause 3A: poverty alleviation, livelihoods, skills and education for weaker sections, and building the development sector. Anything else needs a clear link to those objects."
+      },
+      {
+        "id": "legal-execution-authority",
+        "ruleKey": "legal:execution-authority",
+        "check": "legal",
+        "category": "Stamp duty & execution",
+        "title": "Signing authority",
+        "detail": "There is no execution block or statement of signing authority.",
+        "severity": "medium",
+        "status": "warning",
+        "reference": "Indian Contract Act, 1872 and the entities' constitutions: signatories need authority (e.g. board resolution) to bind the organisation",
+        "recommendation": "Add an execution block with each signatory's name and designation, and a representation that they are duly authorised."
+      },
+      {
+        "id": "legal-law-dispute-forum",
+        "ruleKey": "legal:law-dispute-forum",
+        "check": "legal",
+        "category": "Governing law & disputes",
+        "title": "Dispute forum",
+        "detail": "The contract does not say how or where disputes will be resolved.",
+        "severity": "medium",
+        "status": "warning",
+        "reference": "Arbitration and Conciliation Act, 1996: the seat decides which courts supervise the arbitration",
+        "recommendation": "Provide for amicable resolution first, then arbitration seated in an Indian city (or the courts of that city)."
+      },
+      {
+        "id": "legal-nudge-grants-given",
+        "ruleKey": "legal:nudge-grants-given",
+        "check": "legal",
+        "category": "Entity constitution",
+        "title": "Grants and donations given by The Nudge Institute",
+        "detail": "The company gives money under this contract, but the contract does not say how it furthers the company's objects (MoA cl. 3B(18)).",
+        "severity": "medium",
+        "status": "warning",
+        "quote": "Purpose The Institute shall disburse a grant of Rs. 3,50,000, made available from funds received from Orchard Labs, for the Grantee to produce a series of short films on the cohort's work.",
+        "page": 1,
+        "reference": "MoA cl. 3B(18): donations to charitable, public, private or educational entities only to further the company's main objects, subject to the Companies Act and other laws",
+        "recommendation": "State the purpose of the grant and how it furthers the company's main objects (MoA cl. 3A), and require reporting on its use."
+      },
+      {
+        "id": "legal-nudge-signatory",
+        "ruleKey": "legal:nudge-signatory",
+        "check": "legal",
+        "category": "Entity constitution",
+        "title": "Authority of The Nudge Institute's signatory",
+        "detail": "The contract does not say who signs for the company or under what authority. Its Board acts or delegates (AoA art. 30 and 35), so cite the resolution or delegation.",
+        "severity": "medium",
+        "status": "warning",
+        "reference": "Companies Act, 2013 s.179 (powers of the Board); AoA art. 30 (delegation to committees) and art. 35 (CEO, manager and other officers appointed by the Board)",
+        "recommendation": "Name the company's signatory and their authority (Board resolution or delegation of powers), and keep a copy with the signed contract."
+      },
+      {
+        "id": "register-entity",
+        "ruleKey": "register:entity",
+        "check": "business",
+        "category": "Contract register",
+        "title": "The register has Pinecrest Media contracting with AIC delta",
+        "detail": "The contract register lists Pinecrest Media (Cohort stories · Short films on the cohort) under AIC delta, but this contract is filed under The/Nudge.",
+        "severity": "medium",
+        "status": "warning",
+        "quote": "Pinecrest Studio",
+        "page": 1,
+        "reference": "Invented contract register, July 2026",
+        "recommendation": "Confirm which entity should sign. If the register is right, change the contract's entity (and its parties clause); if not, correct the register."
+      },
+      {
+        "id": "legal-it-pan",
+        "ruleKey": "legal:it-pan",
+        "check": "legal",
+        "category": "Income tax",
+        "title": "PAN details",
+        "detail": "Neither party's PAN appears in the contract.",
+        "severity": "low",
+        "status": "warning",
+        "reference": "Income-tax Act: PAN is needed for receipts, TDS credit and donor reporting",
+        "recommendation": "Include each party's PAN in the parties clause or a schedule."
+      },
+      {
+        "id": "legal-it-registration",
+        "ruleKey": "legal:it-registration",
+        "check": "legal",
+        "category": "Income tax",
+        "title": "Tax-exempt status and donor receipts",
+        "detail": "The recipient's tax-exempt registration and receipt process are not mentioned.",
+        "severity": "low",
+        "status": "warning",
+        "reference": "Income-tax Act (1961 Act s.12A/12AB and s.80G, Form 10BE; carried into the Income-tax Act, 2025 from 1 April 2026)",
+        "recommendation": "State the recipient's 12A/12AB and 80G registration numbers and when the donation receipt (Form 10BE or its successor) will be issued."
+      },
+      {
+        "id": "legal-stamp-duty",
+        "ruleKey": "legal:stamp-duty",
+        "check": "legal",
+        "category": "Stamp duty & execution",
+        "title": "Stamp duty",
+        "detail": "Stamp duty is not mentioned.",
+        "severity": "low",
+        "status": "warning",
+        "reference": "Indian Stamp Act, 1899, s.35 and state stamp acts: an unstamped agreement is not admissible in evidence until duty and penalty are paid",
+        "recommendation": "Execute the agreement on stamp paper or e-stamp of the right value for the state of execution, and say which party bears the duty."
+      },
+      {
+        "id": "legal-ethics-anti-bribery",
+        "ruleKey": "legal:ethics-anti-bribery",
+        "check": "legal",
+        "category": "Anti-corruption & sanctions",
+        "title": "Anti-bribery commitment",
+        "detail": "There is no anti-bribery commitment.",
+        "severity": "low",
+        "status": "warning",
+        "reference": "Prevention of Corruption Act, 1988; foreign funders often also require compliance with the US FCPA or UK Bribery Act",
+        "recommendation": "Add a mutual anti-bribery and anti-corruption clause."
+      },
+      {
+        "id": "register-nature",
+        "ruleKey": "register:nature",
+        "check": "business",
+        "category": "Contract register",
+        "title": "The register records a service contract (vendor), not a grant agreement",
+        "detail": "The contract register lists Pinecrest Media (Cohort stories · Short films on the cohort) as a service contract (vendor), but this contract is being reviewed as a grant agreement. The checks that run depend on the type.",
+        "severity": "low",
+        "status": "warning",
+        "quote": "Pinecrest Studio",
+        "page": 1,
+        "reference": "Invented contract register, July 2026",
+        "recommendation": "Pick the contract type that matches what this agreement does, or correct the register."
+      },
+      {
+        "id": "legal-law-governing",
+        "ruleKey": "legal:law-governing",
+        "check": "legal",
+        "category": "Governing law & disputes",
+        "title": "Governing law",
+        "detail": "The contract is governed by Indian law.",
+        "severity": "info",
+        "status": "pass",
+        "quote": "Governing law This Agreement is governed by the laws of India.",
+        "page": 1,
+        "reference": "Choice of law: an Indian non-profit should contract under Indian law where possible, since FCRA, CSR and tax obligations are Indian"
+      },
+      {
+        "id": "legal-nudge-legal-name",
+        "ruleKey": "legal:nudge-legal-name",
+        "check": "legal",
+        "category": "Entity constitution",
+        "title": "The Nudge Institute's registered name",
+        "detail": "The company is named by its registered name, The Nudge Institute.",
+        "severity": "info",
+        "status": "pass",
+        "quote": "This Grant Agreement is made on 10 July 2026 between The Nudge Institute, a company registered under section 8 of the Companies Act, 2013, having its registered office in Haryana (\"the Institute\"), and Pinecrest Studio, a partnership firm (\"the Grantee\").",
+        "page": 1,
+        "reference": "MoA cl. 1 (as Nudge LifeSkills Foundation, amended 11 April 2019); renamed The Nudge Institute"
+      },
+      {
+        "id": "legal-nudge-description",
+        "ruleKey": "legal:nudge-description",
+        "check": "legal",
+        "category": "Entity constitution",
+        "title": "The Nudge Institute described as a Section 8 company",
+        "detail": "The company is described as a Section 8 company under the Companies Act, 2013.",
+        "severity": "info",
+        "status": "pass",
+        "quote": "This Grant Agreement is made on 10 July 2026 between The Nudge Institute, a company registered under section 8 of the Companies Act, 2013, having its registered office in Haryana (\"the Institute\"), and Pinecrest Studio, a partnership firm (\"the Grantee\").",
+        "page": 1,
+        "reference": "MoA heading: incorporated under s.8 of the Companies Act, 2013, limited by guarantee and not having share capital; AoA art. 4"
+      },
+      {
+        "id": "legal-nudge-registered-office",
+        "ruleKey": "legal:nudge-registered-office",
+        "check": "legal",
+        "category": "Entity constitution",
+        "title": "The Nudge Institute's registered office",
+        "detail": "The registered office is given in Haryana, as in the MoA.",
+        "severity": "info",
+        "status": "pass",
+        "quote": "This Grant Agreement is made on 10 July 2026 between The Nudge Institute, a company registered under section 8 of the Companies Act, 2013, having its registered office in Haryana (\"the Institute\"), and Pinecrest Studio, a partnership firm (\"the Grantee\").",
+        "page": 1,
+        "reference": "MoA cl. 2: the registered office is in the State of Haryana"
+      },
+      {
+        "id": "legal-nudge-not-commercial",
+        "ruleKey": "legal:nudge-not-commercial",
+        "check": "legal",
+        "category": "Entity constitution",
+        "title": "Not carried out on a commercial basis",
+        "detail": "No profit or revenue sharing, commission or mark-up was found.",
+        "severity": "info",
+        "status": "pass",
+        "reference": "MoA cl. 3A: none of the objects will be carried out on a commercial basis; cl. 3B(13): activities purely charitable, not motivated by profit"
+      },
+      {
+        "id": "legal-nudge-no-profit-to-members",
+        "ruleKey": "legal:nudge-no-profit-to-members",
+        "check": "legal",
+        "category": "Entity constitution",
+        "title": "No profit or benefit to The Nudge Institute's members",
+        "detail": "No dividend, profit share or payment to the company's members or directors was found.",
+        "severity": "info",
+        "status": "pass",
+        "reference": "MoA cl. 5: income applied only to the objects; no dividend, bonus or profit to members; members paid only expenses, reasonable interest or rent, or prudent pay for services actually rendered. Companies Act, 2013 s.8(1)(c)"
+      },
+      {
+        "id": "biz-starter-1",
+        "ruleKey": "biz:starter-1",
+        "check": "business",
+        "category": "Business rule",
+        "title": "Payment within 45 days",
+        "severity": "info",
+        "status": "pass",
+        "detail": "No timelines above 45 days."
+      },
+      {
+        "id": "biz-starter-2",
+        "ruleKey": "biz:starter-2",
+        "check": "business",
+        "category": "Business rule",
+        "title": "No automatic renewal",
+        "severity": "info",
+        "status": "pass",
+        "detail": "None of the restricted wording appears."
+      },
+      {
+        "id": "biz-starter-3",
+        "ruleKey": "biz:starter-3",
+        "check": "business",
+        "category": "Business rule",
+        "title": "Large contracts need leadership sign-off",
+        "severity": "info",
+        "status": "pass",
+        "detail": "No amounts above ₹50 lakh."
+      }
+    ],
+    "clauses": [
+      {
+        "heading": "Preamble",
+        "clauseType": "parties",
+        "page": 1,
+        "quote": "GRANT AGREEMENT This Grant Agreement is made on 10 July 2026 between The Nudge Institute, a company registered under section 8 of the Companies Act, 2013, having its registered office in Haryana…",
+        "similarity": null
+      },
+      {
+        "heading": "Purpose",
+        "clauseType": "scope",
+        "page": 1,
+        "quote": "1. Purpose The Institute shall disburse a grant of Rs. 3,50,000, made available from funds received from Orchard Labs, for the Grantee to produce a series of short films on the cohort's work.",
+        "similarity": null
+      },
+      {
+        "heading": "Disbursement",
+        "clauseType": "payment",
+        "page": 1,
+        "quote": "2. Disbursement The grant shall be released in two instalments against the approved budget.",
+        "similarity": null
+      },
+      {
+        "heading": "Term",
+        "clauseType": "term",
+        "page": 1,
+        "quote": "3. Term This Agreement runs for six months from the date of signing.",
+        "similarity": null
+      },
+      {
+        "heading": "Termination",
+        "clauseType": "termination",
+        "page": 1,
+        "quote": "4. Termination The Institute may end this Agreement on thirty days' written notice. Unspent funds shall be returned to the Institute. 5. Governing law This Agreement is governed by the laws of India.",
+        "similarity": null
+      }
+    ],
+    "comparedWith": [],
+    "coverage": {
+      "expected": 24,
+      "present": 7,
+      "basis": "baseline",
+      "basisCount": 0
+    },
+    "checksRun": {
+      "legalRules": 15,
+      "businessRules": 3,
+      "repositoryDocs": 0,
+      "libraryClauses": 0
+    },
+    "ai": {
+      "status": "off"
+    },
+    "register": {
+      "record": {
+        "id": "reg-1",
+        "source": "Invented contract register",
+        "asOf": "July 2026",
+        "programme": "Cohort stories",
+        "counterparty": "Pinecrest Media",
+        "aliases": "Pinecrest Studio",
+        "purpose": "Short films on the cohort",
+        "nature": "service",
+        "status": "active",
+        "entity": "delta",
+        "donor": "Orchard Labs",
+        "contractFile": "",
+        "remarks": ""
+      },
+      "matchedName": "Pinecrest Studio",
+      "how": "text",
+      "quote": "Pinecrest Studio",
+      "page": 1,
+      "rows": [
+        {
+          "id": "reg-1",
+          "source": "Invented contract register",
+          "asOf": "July 2026",
+          "programme": "Cohort stories",
+          "counterparty": "Pinecrest Media",
+          "aliases": "Pinecrest Studio",
+          "purpose": "Short films on the cohort",
+          "nature": "service",
+          "status": "active",
+          "entity": "delta",
+          "donor": "Orchard Labs",
+          "contractFile": "",
+          "remarks": ""
+        }
+      ],
+      "programmeRows": 1,
+      "inRepository": []
+    }
+  }
+}

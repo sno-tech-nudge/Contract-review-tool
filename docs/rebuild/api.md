@@ -100,6 +100,7 @@ Roles (`ROLES` in `src/lib/users.ts`):
 | `PATCH /api/team/:id` | Admins only. Checks `currentUser()`. |
 | `GET /api/admin/export` | Admins only (includes team-password session while no accounts exist, and local mode). Checks `currentUser()`. |
 | `POST /api/custom-clauses`, `PATCH`/`DELETE /api/custom-clauses/:id` | Anyone whose `currentUser()` role is not `member` (a `null` user passes this check) |
+| `POST /api/register`, `PATCH`/`DELETE /api/register/:id` | Signed-in admins and legal reviewers: `null` user → `401 "Sign in again."`, `member` → `403` |
 | Every other endpoint | Any signed-in user, no further check |
 
 ---
@@ -702,6 +703,25 @@ Errors: `400 "Unknown status."`; `404 "Not found."` (returned for any update fai
 Side effects: updates `MissedIssue.status`. With `rule_created`, logs a `rule_created` event ("Added the business rule "`<ruleName, cut to 120>`" from a flagged miss."). The rule itself is created separately with `POST /api/rules/business` (the rules page does both).
 
 Response: `200 { "ok": true }`.
+
+### 4.8a Contract register
+
+#### POST /api/register
+
+Source: `src/app/api/register/route.ts`. Admins and legal reviewers (`401 { error: "Sign in again." }` without a user, `403 { error: "Only admins and legal reviewers can change the contract register." }` for a member). Two forms of JSON body:
+
+- **Import**: `{ csv: string, source: string, asOf?: string }`. `csv` at most 2,000,000 characters (`400 "The file is too large for a register (2 MB at most)."`); `source` required, cut to 120 characters (`400 "Name the register, ..."`); `asOf` cut to 60. Parsed by `readRegisterCsv` (`src/lib/register/csv.ts`): RFC 4180 CSV; the header is the first row with a counterparty column (`with`, `counterparty`, `organisation`, `party`, `partner`, `grantee`, `vendor`, `name`); other columns by name (programme, aliases, purpose, contract link, nature, status, entity, donor, remarks; unknown columns are reported as ignored); rows with an empty counterparty or repeating the header are skipped; nature, status and entity are normalised (`parseNature`, `parseStatus`, `parseEntity`). No rows → `400`. In one transaction, deletes every row with the same `source` and inserts the new rows. Logs a `register` learning event. Response `200 { imported, replaced, skipped, columns, ignored }`.
+- **Add one row**: `{ entry: {...} }`, cleaned by `cleanEntry` (`src/lib/register/entry.ts`: known keys only, whitespace collapsed, lengths capped, unknown nature → `other`, unknown status or entity → empty). `400 "Give the counterparty's name."` without one. Logs a `register` event. Response: the created row.
+
+#### PATCH /api/register/:id
+
+Body `{ entry: {...} }`, merged over the stored row and cleaned as above. `404 "That row is no longer in the register."`. Logs a `register` event. Response: the updated row.
+
+#### DELETE /api/register/:id
+
+`404` as above. Deletes the row, logs a `register` event, `200 { "ok": true }`.
+
+The register is read by `runReview` (all rows, `loadRegister`) and by the `/register` page; there is no GET endpoint.
 
 ### 4.9 Admin
 

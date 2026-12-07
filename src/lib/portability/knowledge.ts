@@ -7,6 +7,8 @@ import { LAWS, LEGAL_RULES } from "../checks/legal/rules";
 import { BUSINESS_RULE_KINDS } from "../checks/business-kinds";
 import { STARTER_RULES } from "../checks/business";
 import { FACT_FIELDS } from "../checks/facts";
+import { REGISTER_CHECKS } from "../checks/register";
+import { NAME_GENERIC_WORDS, NAME_STOP_WORDS, NATURES, STATUSES } from "../register/match";
 import { MODEL_CLAUSES, MODEL_CLAUSE_SOURCE } from "../checks/model-clauses";
 import { ALIGNED, DIFFERENT, LIBRARY_MATCH } from "../checks/boilerplate";
 import { DIFFERENT as CUSTOM_DIFFERENT, PRESENT as CUSTOM_PRESENT, SEVERITIES } from "../library/custom";
@@ -58,6 +60,22 @@ export function knowledgeCatalogue() {
       checks: r.checks ?? null,
       recommendation: r.recommendation,
     })),
+    entityAbbreviations: { nudge: "NLF (in capitals, as a word; only when no entity signal matched)" },
+    contractRegister: {
+      natures: NATURES,
+      statuses: STATUSES,
+      checks: REGISTER_CHECKS,
+      nameMatching: {
+        stopWords: NAME_STOP_WORDS,
+        genericWords: NAME_GENERIC_WORDS,
+        oneSlipMinimumLength: 6,
+        oneWordNameNeedsGenericAfterBelowLength: 5,
+        capitalisedOnly: true,
+        repositoryLinkScanCharacters: 8000,
+        order: "the contract's counterparty (read or set) first, else the register name found earliest in the text; among a counterparty's rows, the one for the contract's entity, else the first active row",
+      },
+      factsAdded: ["donor", "programme", "counterparty (only when the contract gives none)"],
+    },
     businessRuleKinds: BUSINESS_RULE_KINDS,
     starterBusinessRules: STARTER_RULES,
     factFields: FACT_FIELDS,

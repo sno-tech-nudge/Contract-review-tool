@@ -54,5 +54,8 @@ export function detectEntity(text: string): Entity | "" {
   for (const key of ["delta", "spark", "nudge"] as const) {
     if (ENTITIES[key].signals.some((s) => flat.includes(s))) return key;
   }
+  // "NLF" is how The/Nudge's own registers and file names ("MoU between NLF
+  // and …") refer to Nudge LifeSkills Foundation; only in capitals, as a word.
+  if (/\bNLF\b/.test(text)) return "nudge";
   return "";
 }

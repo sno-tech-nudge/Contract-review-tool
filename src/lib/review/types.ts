@@ -64,6 +64,19 @@ export type ReviewResult = {
   coverage: { expected: number; present: number; basis: "repository" | "baseline"; basisCount: number };
   checksRun: { legalRules: number; businessRules: number; repositoryDocs: number; libraryClauses?: number };
   ai: { status: "off" | "pending" | "done" | "failed"; model?: string; error?: string };
+  register?: RegisterContext; // the contract register's record of this contract, when its counterparty is in the register
+};
+
+// What the team's contract register says about the contract under review.
+export type RegisterContext = {
+  record: import("../register/match").RegisterRecord; // the row for this contract
+  matchedName: string; // the register name found
+  how: "counterparty" | "text"; // matched the contract's counterparty, or found in its text
+  quote?: string;
+  page?: number;
+  rows: import("../register/match").RegisterRecord[]; // every row for this counterparty (e.g. one per entity)
+  programmeRows: number; // rows in the same programme
+  inRepository: { id: string; title: string; entity: string }[]; // stored contracts with this counterparty
 };
 
 export const SEVERITY_ORDER: Severity[] = ["critical", "high", "medium", "low", "info"];

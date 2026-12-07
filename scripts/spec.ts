@@ -8,7 +8,8 @@
 //
 // The inputs are fixed so the output is deterministic: no repository, clause
 // library, custom clauses, feedback or learned models; the three starter
-// business rules; word matching only (no embedding model).
+// business rules; the fixture's own invented contract register, if any; word
+// matching only (no embedding model).
 
 import { promises as fs } from "fs";
 import path from "path";
@@ -19,8 +20,9 @@ import { STARTER_RULES } from "../src/lib/checks/business";
 import { guessContractType } from "../src/lib/learning";
 import { computeReview } from "../src/lib/review/engine";
 import { riskScore } from "../src/lib/review/types";
+import type { RegisterRecord } from "../src/lib/register/match";
 
-type Fixture = { title: string; description?: string; pages: string[]; contractType?: string; entity?: string; factsJson?: string; counterparty?: string };
+type Fixture = { title: string; description?: string; pages: string[]; contractType?: string; entity?: string; factsJson?: string; counterparty?: string; register?: RegisterRecord[] };
 
 const ROOT = path.join(process.cwd(), "spec");
 const FIXED_DATE = new Date("2026-01-01T00:00:00.000Z");
@@ -59,6 +61,7 @@ export async function runFixture(f: Fixture) {
     library: [],
     customClauses: [],
     businessRules: starterRules,
+    register: f.register ?? [],
     disabledLegalRules: new Set(),
     calibration: { votes: new Map(), overrides: new Map() },
     models,

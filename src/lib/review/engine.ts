@@ -13,6 +13,8 @@ import { applyCalibration, type Calibration } from "../learning/calibration";
 import type { LibraryEntry } from "../library";
 import { runCustomClauseCheck, type CustomClause } from "../library/custom";
 import { contractFacts } from "../checks/facts-detect";
+import { runRegisterCheck } from "../checks/register";
+import type { RegisterRecord } from "../register/match";
 import { isMuted, SEVERITY_ORDER, type Finding, type ReviewResult } from "./types";
 
 // The review engine: everything a review computes, given its inputs. It reads
@@ -50,6 +52,7 @@ export type ReviewInputs = {
   library: LibraryEntry[];
   customClauses: CustomClause[];
   businessRules: BusinessRule[];
+  register?: RegisterRecord[]; // the team's contract register (programme contract databases)
   disabledLegalRules: Set<string>;
   legalOverrides?: Record<string, LegalRuleOverride>; // severity and exceptions the team set on built-in rules
   calibration: Calibration;
@@ -96,6 +99,20 @@ export async function computeReview(input: ReviewInputs): Promise<ReviewResult> 
   const keyTerms = extractKeyTerms(doc);
   const facts = contractFacts(doc, keyTerms, input.factsJson, input.counterparty);
 
+  // The contract register: recognise the counterparty, add the programme and
+  // donor to the facts, and cross-check what the register says.
+  const register = runRegisterCheck({
+    doc,
+    contractType,
+    entity,
+    counterparty: facts.facts.counterparty,
+    register: input.register ?? [],
+    repository: input.repository.map((d) => ({ id: d.id, title: d.title, entity: d.entity ?? "", text: d.text, fileName: d.fileName })),
+  });
+  if (register.context && !facts.facts.counterparty) [facts.facts.counterparty, facts.source.counterparty] = [register.context.quote ?? register.context.record.counterparty, "register"];
+  if (register.donor) [facts.facts.donor, facts.source.donor] = [register.donor, "register"];
+  if (register.programme) [facts.facts.programme, facts.source.programme] = [register.programme, "register"];
+
   await input.onStage?.("Checking the law");
   const legal = runLegalCheck(doc, contractType, input.disabledLegalRules, entity, { overrides: input.legalOverrides, facts: facts.facts });
 
@@ -104,7 +121,7 @@ export async function computeReview(input: ReviewInputs): Promise<ReviewResult> 
 
   await input.onStage?.("Scoring the risk");
   // Past feedback mutes, lowers or raises checks for this contract type.
-  const findings = sortFindings(applyCalibration([...boilerplate.findings, ...legal.findings, ...business.findings], contractType, calibration));
+  const findings = sortFindings(applyCalibration([...boilerplate.findings, ...legal.findings, ...business.findings, ...register.findings], contractType, calibration));
 
   // Keep any AI findings from an earlier run of the same review.
   const previousAi = previous
@@ -132,5 +149,6 @@ export async function computeReview(input: ReviewInputs): Promise<ReviewResult> 
     coverage: boilerplate.coverage,
     checksRun: { legalRules: legal.rulesRun, businessRules: business.rulesRun, repositoryDocs: input.repository.length, libraryClauses: input.library.length },
     ai: previous?.ai.status === "done" ? previous.ai : input.ai,
+    ...(register.context ? { register: register.context } : {}),
   };
 }

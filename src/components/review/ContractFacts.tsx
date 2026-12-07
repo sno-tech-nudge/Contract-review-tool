@@ -11,6 +11,8 @@ import { useToast } from "@/components/Toast";
 // what a reviewer corrected or added. Saving re-runs the checks.
 
 const KEYS = ["value", "months", "counterparty", "employees"] as const;
+// from the contract register: shown when known, changed on the Register page
+const REGISTER_KEYS = ["programme", "donor"] as const;
 
 const shown = (key: (typeof KEYS)[number], v: Facts[typeof key]) =>
   v === undefined ? "" : key === "value" ? formatInr(Number(v)) : key === "counterparty" ? String(v) : `${Number(v).toLocaleString("en-IN")} ${FACT_FIELDS[key].unit}`;
@@ -57,7 +59,7 @@ export function ContractFacts({ reviewId, facts, source }: { reviewId: string; f
                 className="input"
                 inputMode={FACT_FIELDS[k].numeric ? "numeric" : undefined}
                 value={form[k]}
-                placeholder={source[k] === "contract" && facts[k] !== undefined ? `From the contract: ${shown(k, facts[k])}` : "Not known"}
+                placeholder={source[k] && source[k] !== "reviewer" && facts[k] !== undefined ? `From the ${source[k] === "register" ? "contract register" : "contract"}: ${shown(k, facts[k])}` : "Not known"}
                 onChange={(e) => setForm((f) => ({ ...f, [k]: e.target.value }))}
               />
             </label>
@@ -82,6 +84,16 @@ export function ContractFacts({ reviewId, facts, source }: { reviewId: string; f
               <div className={`term__value${facts[k] === undefined ? " faint" : ""}`}>
                 {facts[k] === undefined ? "Not known" : shown(k, facts[k])}
                 {source[k] === "reviewer" && <span className="fact-source"> · set by a reviewer</span>}
+                {source[k] === "register" && <span className="fact-source"> · from the contract register</span>}
+              </div>
+            </div>
+          ))}
+          {REGISTER_KEYS.filter((k) => facts[k]).map((k) => (
+            <div className="term" key={k}>
+              <div className="term__label">{FACT_FIELDS[k].label}</div>
+              <div className="term__value">
+                {facts[k]}
+                <span className="fact-source"> · from the contract register</span>
               </div>
             </div>
           ))}

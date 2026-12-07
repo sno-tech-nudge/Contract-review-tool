@@ -82,6 +82,7 @@ Everything the tool knows that is defined in code rather than in the database, g
 - entities with detection signals and constitutional profiles (AIC NCore)
 - laws and every legal rule's id, ruleKey, title, reference, severity, when it applies and the recommendation
 - business rule kinds, the starter business rules, contract fact fields, model clauses
+- the contract register's natures, statuses, checks and name-matching constants (the register's rows themselves are data, in `RegisterEntry.ndjson`)
 - severities, risk weights, the risk formula and bands
 - every threshold (boilerplate, custom clauses, meaning, learned types, calibration)
 - the embedding model and its settings, review stages

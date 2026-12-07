@@ -1,0 +1,54 @@
+{
+  "title": "Sub-grant MoU listed in the contract register",
+  "description": "Invented. An MoU by which NLF passes an incubator cohort sub-grant to Kestrel Learning Foundation. The invented register lists the counterparty with a spelling slip (\"Lerning Foundaion\"), once under NLF and once under AIC, funded by Harbourline Finance, whom the MoU does not name. Expect the register match, the donor and programme facts, and a donor warning.",
+  "pages": [
+    "MEMORANDUM OF UNDERSTANDING\n\nThis Memorandum of Understanding is entered into on 2 June 2026 between Nudge LifeSkills Foundation (\"NLF\"), a company registered under section 8 of the Companies Act, 2013, and Kestrel Learning Foundation, a Section 8 company (\"the Organisation\").\n\n1. Purpose\nNLF shall support the Organisation as part of its incubator cohort to strengthen its programmes for first-generation learners in Jharkhand.\n\n2. Grant\nNLF shall disburse a grant of Rs. 6,00,000 to the Organisation in two tranches against the agreed milestones. The Organisation shall use the grant only for the purpose above.\n\n3. Reporting\nThe Organisation shall submit a progress report at the end of each quarter and a utilisation certificate at the end of the term.\n\n4. Term\nThis MoU is valid for twelve months from the date of signing.\n\n5. Termination\nEither party may end this MoU by giving thirty days' notice in writing. Unspent funds shall be returned to NLF.\n\n6. Governing law\nThis MoU is governed by the laws of India and the courts at Gurugram shall have jurisdiction.\n\nSigned for Nudge LifeSkills Foundation by its authorised signatory, and for Kestrel Learning Foundation by its Director."
+  ],
+  "register": [
+    {
+      "id": "reg-1",
+      "source": "Invented contract register",
+      "asOf": "June 2026",
+      "programme": "Incubator",
+      "counterparty": "Kestrel Lerning Foundaion",
+      "aliases": "",
+      "purpose": "Incubator cohort",
+      "nature": "subgrant",
+      "status": "active",
+      "entity": "nudge",
+      "donor": "Harbourline Finance",
+      "contractFile": "MoU between NLF and Kestrel Learning Foundation.pdf",
+      "remarks": ""
+    },
+    {
+      "id": "reg-2",
+      "source": "Invented contract register",
+      "asOf": "June 2026",
+      "programme": "Incubator",
+      "counterparty": "Kestrel Lerning Foundaion",
+      "aliases": "",
+      "purpose": "Incubator cohort",
+      "nature": "subgrant",
+      "status": "active",
+      "entity": "delta",
+      "donor": "Harbourline Finance",
+      "contractFile": "",
+      "remarks": "missing"
+    },
+    {
+      "id": "reg-3",
+      "source": "Invented contract register",
+      "asOf": "June 2026",
+      "programme": "Incubator",
+      "counterparty": "Moss Lane Trust",
+      "aliases": "",
+      "purpose": "Incubator cohort",
+      "nature": "subgrant",
+      "status": "pending",
+      "entity": "nudge",
+      "donor": "Harbourline Finance",
+      "contractFile": "",
+      "remarks": "missing"
+    }
+  ]
+}

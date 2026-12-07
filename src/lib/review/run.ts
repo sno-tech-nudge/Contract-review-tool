@@ -9,6 +9,7 @@ import { loadLibrary } from "../library";
 import { loadCustomClauses } from "../library/custom";
 import { computeReview, type ReviewStage } from "./engine";
 import { normaliseEntity } from "../contracts/entities";
+import { loadRegister } from "../register";
 import { riskScore, type ReviewResult } from "./types";
 
 export { REVIEW_STAGES, sortFindings, type ReviewStage } from "./engine";
@@ -36,10 +37,10 @@ export async function runReview(documentId: string, opts: { contractType?: Contr
   }
 
   await ensureStarterRules();
-  const [repository, legalSettings, businessRules, calibration, library, customClauses, examples, existing] = await Promise.all([
+  const [repository, legalSettings, businessRules, calibration, library, customClauses, examples, existing, register] = await Promise.all([
     prisma.document.findMany({
       where: { kind: "REPOSITORY" },
-      select: { id: true, title: true, contractType: true, entity: true, isTemplate: true, text: true, clauses: { select: { heading: true, text: true, clauseType: true } } },
+      select: { id: true, title: true, fileName: true, contractType: true, entity: true, isTemplate: true, text: true, clauses: { select: { heading: true, text: true, clauseType: true } } },
     }),
     loadLegalSettings(),
     prisma.businessRule.findMany({ orderBy: { createdAt: "asc" } }),
@@ -48,6 +49,7 @@ export async function runReview(documentId: string, opts: { contractType?: Contr
     loadCustomClauses(),
     clauseExamples(),
     opts.reviewId ? prisma.review.findUnique({ where: { id: opts.reviewId } }) : null,
+    loadRegister(),
   ]);
   // a review still being created has no earlier results to keep
   const previous = existing && existing.status === "COMPLETE" ? (JSON.parse(existing.resultJson) as ReviewResult) : null;
@@ -63,6 +65,7 @@ export async function runReview(documentId: string, opts: { contractType?: Contr
     library,
     customClauses,
     businessRules,
+    register,
     disabledLegalRules: legalSettings.disabled,
     legalOverrides: legalSettings.overrides,
     calibration,

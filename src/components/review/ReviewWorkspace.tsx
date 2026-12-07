@@ -14,6 +14,7 @@ import { FindingCard, type FeedbackVerdict, type FindingFeedbackState } from "./
 import { ContractLoader } from "@/components/ContractLoader";
 import { SplitPane } from "@/components/SplitPane";
 import { ContractFacts } from "@/components/review/ContractFacts";
+import { RegisterCard } from "@/components/review/RegisterCard";
 import { EntityProfileCard } from "@/components/review/EntityProfileCard";
 import { entityProfile } from "@/lib/contracts/entity-profiles";
 import { AskPanel } from "@/components/review/AskPanel";
@@ -477,6 +478,8 @@ export function ReviewWorkspace({ review, result, document: doc, aiAvailable, la
                   }}
                 />
               )}
+
+              {result.register && <RegisterCard register={result.register} onLocate={(r) => locate(r)} />}
 
               {result.facts && <ContractFacts reviewId={review.id} facts={result.facts.values} source={result.facts.source} />}
 

@@ -234,6 +234,8 @@ Turning a miss into a rule: "Create rule" links to `/rules?tab=business&fromMiss
 | `library` | `Added "<name>" to the clause library. Reviews of <scope phrase> now check for it.` | `POST /api/custom-clauses` |
 | `library` | `Switched on the clause library check for "<name>".` / `Switched off the clause library check for "<name>".` | `PATCH /api/custom-clauses/[id]` when `enabled` changed |
 | `library` | `Updated "<name>" in the clause library.` | `PATCH /api/custom-clauses/[id]` otherwise |
+| `register` | `Imported the contract register "<source>"[ (<asOf>)]: <n> contracts[, replacing <m> from the earlier import]. Reviews now recognise these counterparties and check the entity, contract type and donor against it.` | `POST /api/register` (import) |
+| `register` | `Added <counterparty> to the contract register.` / `Edited <counterparty>'s row in the contract register.` / `Removed <counterparty>[ (<entity>)] from the contract register.` | `POST /api/register` (one row), `PATCH`, `DELETE /api/register/[id]` |
 | `library` | `Removed "<name>" from the clause library.` | `DELETE /api/custom-clauses/[id]` |
 | `facts` | `Set the <fields, comma-joined> for "<title>"; its checks were run again.` (fields: value, months/duration labels from `FACT_FIELDS`, counterparty) | `POST /api/reviews/[id]/facts` |
 | `team` | `<name> created the first admin account. From now on everyone signs in with their own account.` | `POST /api/team` (first account) |
@@ -366,6 +368,7 @@ Files: `src/lib/ai/ask.ts` (`buildContext`, `answer`, `fallbackAnswer`, `INSTRUC
 5. Reference ids:
    - `C<n>`: clause n (1-based, document order), title `"<section>: <heading>"` or the heading, quote = `excerpt(text, 200)`, page.
    - `F<n>`: finding n in the re-ordered list, title, quote, page.
+   - `G1`: the contract register's record, when `result.register` is set; title `Contract register: <counterparty>`, quote and page of the name in the contract.
    - `R<n>`: business rules that apply (enabled; applies-to types empty or containing the review's type; entities empty or containing the review's entity), numbered first, then custom clauses that apply (`appliesTo`: enabled, type and entity scope), numbered after them. Title is the first quoted name in the rule line.
 6. Full-contract limit: `FULL_CONTRACT_LIMIT = 180_000` characters. Each clause counts up to 4,000 characters. If the total is within the limit, every clause is included; otherwise the 40 best-ranked clauses, in document order, and the context says "the 40 most relevant of N; the rest are not shown". Each clause block: `[C<n>] <section> > <heading> (page <p>, <clause type label>)` then up to 4,000 characters of text.
 7. The context text (sent as the second system block), in order:
@@ -373,7 +376,8 @@ Files: `src/lib/ai/ask.ts` (`buildContext`, `answer`, `fallbackAnswer`, `INSTRUC
    - `SUMMARY FROM THE CHECKS: <stored summary>` (the AI summary when there is one)
    - `KEY TERMS: label: value; ...` or "none found"
    - When the review's entity has a profile (`entityProfile`, `src/lib/contracts/entity-profiles.ts`; AIC delta and The/Nudge): `THE ENTITY SIGNING FOR US (from its constitution: MoA and AoA):` then `profileText(profile)` (legal name with former names, kind, incorporation, CIN when known, registered office, purpose, objects, and the rest of the profile).
-   - When facts exist: `CONTRACT FACTS: value ..., duration ... months, counterparty ..., counterparty employees ...` ("unknown" for missing values).
+   - When facts exist: `CONTRACT FACTS: value ..., duration ... months, counterparty ..., counterparty employees ...` ("unknown" for missing values), then `, donor <d> (from the register)` and `, programme <p> (from the register)` when known.
+   - When `result.register` is set: a blank line, `THE TEAM'S CONTRACT REGISTER [G1] (<source>, <asOf>; the team's own record, not part of the contract):`, `This contract: <counterparty>: <row>.`, one `Other contract with them: <row>.` per other row for the counterparty, `Stored in the repository: "<title>" (<entity>), ...` when any, and `The register lists <n> contracts in this programme.` when more than one. A row reads `<entity label or "entity not given">; <nature, lower-cased>; programme <p>; purpose <p>; funded by <donor>; <status, lower-cased>; signed copy: <file> | no signed copy on record`, empty parts left out.
    - `CLAUSES (...)` and the clause blocks.
    - `FINDINGS FROM THE AUTOMATED CHECKS (issue = must fix, warning = check, pass = fine):` then `[F<n>] <STATUS> · <check> · <severity> · <title>. <detail>[ What to do: <recommendation>]` for every finding, including passes and muted ones.
    - `THE TEAM'S RULES FOR THIS KIND OF CONTRACT:` then, per business rule, `[R<n>] Business rule "<name>" (<kind label>[: <pattern>][, limit <threshold>], severity <s>).[ Why: <description>][ Does not apply when <condition>, or when <condition>.]`, and per custom clause, `[R<n>] Clause the team requires in the clause library: "<name>" (required, <severity> if missing | optional).[ It must cover: <description>][ Standard wording: "<first 500 chars>"]`; or "(no business rules or required clauses apply)".
@@ -424,12 +428,13 @@ Client handling (`AskPanel.tsx`): reads the body with a reader, splits on newlin
 Always starts: "AI answers are switched off: an admin can add an Anthropic API key to turn them on. Until then, here is what the checks found."
 
 - If the question matches `/criteri|evaluat|assess|lens|what (?:does|do) (?:the|this) (?:tool|review) check|how (?:is|was|are) (?:this|it|contracts?) (?:reviewed|checked|scored)|business logic|rules? (?:apply|used|followed)/` (checked first): the opening line becomes "AI answers are switched off, so this is the list of criteria rather than a written answer. How every contract is evaluated:", then `HOW_REVIEWS_WORK` as bullets, then the `[R]` rules grouped under "Rules from the signing entity's constitution:", "Legal rules that ran:", "The team's business rules:" and "Clauses the team requires:" as `- <title> [R<n>]`, then "Severities and exceptions can be changed on the Rules page."
+- Else if it matches `/donor|funded|funder|who funds|programme|program\b|cohort|register|other contracts?|other version|other entity/`: with a register block in the context, the opening line becomes "AI answers are switched off, so here is what the team's contract register says [G1]:" followed by the block's lines as bullets; without one, "AI answers are switched off. This contract's counterparty is not in the contract register, so there is no programme, donor or related contract on record for it."
 - If the question matches `/summar|overview|what is this|tell me about/` (lower-cased): the stored summary, then "Most serious points:" with up to 5 non-pass findings as `- <title> [F<n>]`.
 - Otherwise: "The parts of the contract most related to your question:" with the top 3 sources as `- <title> (page <p>) [C<n>]: "<quote>"`, then "Related findings:" with up to 3 findings whose title and detail share the most tokens with the question, as `- Passed|Issue|Check: <title> [F<n>]`.
 
 #### 2.2.7 Data-handling notes for Ask
 
-- With a key, the following goes to Anthropic per question: the instructions, the context (contract title, risk score, summary, key terms, entity profile, facts, clause text up to 4,000 characters per clause for all or the 40 best clauses, every finding, applicable business rules and custom clauses with up to 500 characters of standard wording), up to 8 earlier turns, and the question.
+- With a key, the following goes to Anthropic per question: the instructions, the context (contract title, risk score, summary, key terms, entity profile, facts, the contract register's rows for this counterparty (names, programme, donor, status, file names), clause text up to 4,000 characters per clause for all or the 40 best clauses, every finding, applicable business rules and custom clauses with up to 500 characters of standard wording), up to 8 earlier turns, and the question.
 - Without a key, nothing is sent anywhere; the ranking uses the local embedding model or TF-IDF.
 - The question's embedding is cached in the `Embedding` table by hash only; the question text itself is not stored server-side. Conversations are stored only in the user's browser session storage.
 

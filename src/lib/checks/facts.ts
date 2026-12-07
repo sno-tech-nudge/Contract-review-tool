@@ -12,14 +12,18 @@ export type ContractFacts = {
   months?: number;
   counterparty?: string;
   employees?: number;
+  donor?: string; // from the contract register
+  programme?: string; // from the contract register
 };
-export type FactSource = Partial<Record<keyof ContractFacts, "contract" | "reviewer">>;
+export type FactSource = Partial<Record<keyof ContractFacts, "contract" | "reviewer" | "register">>;
 
 export const FACT_FIELDS = {
   value: { label: "Contract value", unit: "₹", numeric: true, help: "The largest rupee amount in the contract, unless a reviewer set it" },
   months: { label: "Duration", unit: "months", numeric: true, help: "From the contract's term or period" },
   employees: { label: "Counterparty employees", unit: "people", numeric: true, help: "Not in most contracts: a reviewer adds it on the review" },
   counterparty: { label: "Counterparty", unit: "", numeric: false, help: "The other party, as named in the contract" },
+  donor: { label: "Donor", unit: "", numeric: false, help: "Who funds it, from the contract register" },
+  programme: { label: "Programme", unit: "", numeric: false, help: "The programme it belongs to, from the contract register" },
   wording: { label: "Contract wording", unit: "", numeric: false, help: "Any phrase in the contract" },
 } as const;
 export type ConditionField = keyof typeof FACT_FIELDS;
@@ -34,6 +38,8 @@ export function describeCondition(c: Condition): string {
   const f = FACT_FIELDS[c.field];
   if (c.field === "wording") return `the contract says "${c.value}"`;
   if (c.field === "counterparty") return `the counterparty's name includes "${c.value}"`;
+  if (c.field === "donor") return `the donor in the contract register includes "${c.value}"`;
+  if (c.field === "programme") return `the programme in the contract register includes "${c.value}"`;
   if (c.field === "employees") return `the counterparty has ${c.op === "lt" ? "fewer" : "more"} than ${num(c.value).toLocaleString("en-IN")} employees`;
   return `${f.label.toLowerCase()} is ${c.op === "lt" ? "below" : "above"} ${show(c.field, num(c.value))}`;
 }
@@ -72,9 +78,10 @@ export function evaluateExceptions(conditions: Condition[], facts: ContractFacts
       if (lowerText.includes(c.value.toLowerCase().replace(/\s+/g, " "))) return { excused: describeCondition(c), unknown };
       continue;
     }
-    if (c.field === "counterparty") {
-      if (!facts.counterparty) unknown.push(describeCondition(c));
-      else if (facts.counterparty.toLowerCase().includes(c.value.toLowerCase())) return { excused: `the counterparty, ${facts.counterparty}, matches "${c.value}"`, unknown };
+    if (c.field === "counterparty" || c.field === "donor" || c.field === "programme") {
+      const actual = facts[c.field];
+      if (!actual) unknown.push(describeCondition(c));
+      else if (actual.toLowerCase().includes(c.value.toLowerCase())) return { excused: `the ${FACT_FIELDS[c.field].label.toLowerCase()}, ${actual}, matches "${c.value}"`, unknown };
       continue;
     }
     const actual = facts[c.field];

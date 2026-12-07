@@ -257,3 +257,27 @@ model Embedding {
   vector    Bytes // Float32Array, normalised
   createdAt DateTime @default(now())
 }
+
+// The team's contract register (a programme's contract database): one row per
+// contract a programme has or expects, with its counterparty, nature, entity,
+// donor and status. Imported from CSV on the Register page; reviews use it to
+// recognise the counterparty and cross-check the contract (src/lib/register/).
+model RegisterEntry {
+  id           String   @id @default(cuid())
+  source       String   @default("") // the register it came from, e.g. "Incubator contract database"
+  asOf         String   @default("") // the register's date, as written ("June 2026")
+  programme    String   @default("")
+  counterparty String
+  aliases      String   @default("") // semicolon-joined other names
+  purpose      String   @default("")
+  nature       String   @default("") // subgrant | grant | service | mou | other (NATURES in src/lib/register/match.ts)
+  status       String   @default("") // active | pending | ended; empty = not given
+  entity       String   @default("") // nudge | delta | spark; empty = not given
+  donor        String   @default("")
+  contractFile String   @default("") // file name or link text of the signed contract
+  remarks      String   @default("")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([source])
+}

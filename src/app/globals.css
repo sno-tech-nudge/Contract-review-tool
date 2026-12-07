@@ -638,6 +638,17 @@ button.term__value:hover { text-decoration-color: var(--brown-700); }
 .law-head h3 { font-size: var(--text-md); margin: 0; font-weight: var(--weight-regular); }
 .law-head span { font-size: var(--text-xs); color: var(--text-faint); }
 .law-head--stacked { flex-direction: column; align-items: flex-start; gap: var(--space-1); }
+
+/* ---------- contract register ---------- */
+.register-table td { vertical-align: top; }
+.register-table .caption { font-size: var(--text-xs); margin-top: 0.2em; }
+.register-table__contract { min-width: 150px; }
+.register-preview { border: 1px solid var(--rule); border-radius: var(--radius-sm); padding: var(--space-3) var(--space-4); font-size: var(--text-sm); display: grid; gap: var(--space-1); }
+.register-card { border-top: 1px solid var(--rule); }
+.register-card__row { display: flex; justify-content: space-between; gap: var(--space-4); padding: var(--space-2) 0; border-bottom: 1px solid var(--rule); font-size: var(--text-sm); }
+.register-card__row > span:first-child { color: var(--text-muted); flex-shrink: 0; }
+.register-card__row > span:last-child { text-align: right; min-width: 0; }
+.register-card__list { margin: var(--space-2) 0 0; padding: 0; list-style: none; font-size: var(--text-sm); display: grid; gap: var(--space-1); }
 .law-head--stacked span { line-height: 1.55; max-width: 72ch; }
 
 .modal-back { position: fixed; inset: 0; z-index: 80; background: color-mix(in srgb, var(--brown-900) 45%, transparent); display: grid; place-items: center; padding: var(--space-5); animation: toast-in var(--duration-base) var(--ease-out); }

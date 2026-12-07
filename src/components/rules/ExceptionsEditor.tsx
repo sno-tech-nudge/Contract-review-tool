@@ -37,14 +37,14 @@ export function ExceptionsEditor({ value, onChange }: { value: Condition[]; onCh
                 <option value="gt">is above</option>
               </select>
             ) : (
-              <span className="exception-row__op">{c.field === "wording" ? "includes" : "name includes"}</span>
+              <span className="exception-row__op">{c.field === "counterparty" || c.field === "donor" ? "name includes" : "includes"}</span>
             )}
             <input
               className="input"
               value={c.value}
               inputMode={numeric ? "numeric" : undefined}
               aria-label="Value"
-              placeholder={c.field === "value" ? "200000" : c.field === "months" ? "6" : c.field === "employees" ? "10" : c.field === "counterparty" ? "e.g. Government of" : "e.g. as per the funder's standard terms"}
+              placeholder={c.field === "value" ? "200000" : c.field === "months" ? "6" : c.field === "employees" ? "10" : c.field === "counterparty" ? "e.g. Government of" : c.field === "donor" ? "e.g. Harbourline Finance" : c.field === "programme" ? "e.g. Incubator" : "e.g. as per the funder's standard terms"}
               onChange={(e) => change({ value: e.target.value })}
             />
             {numeric && c.value && Number.isFinite(Number(c.value.replace(/,/g, ""))) && (
@@ -60,7 +60,7 @@ export function ExceptionsEditor({ value, onChange }: { value: Condition[]; onCh
         <Plus /> Add an exception
       </button>
       <span className="field__help">
-        Value, duration and counterparty are read from each contract. Counterparty employees is entered by a reviewer; until then the rule still runs and says what to confirm.
+        Value, duration and counterparty are read from each contract; donor and programme come from the contract register. Counterparty employees is entered by a reviewer; until then the rule still runs and says what to confirm.
       </span>
     </div>
   );

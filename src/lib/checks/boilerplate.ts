@@ -15,6 +15,7 @@ export type RepoDocument = {
   title: string;
   contractType: string;
   entity?: string;
+  fileName?: string;
   isTemplate: boolean;
   text: string;
   clauses: { heading: string; text: string; clauseType: string }[];
