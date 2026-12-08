@@ -40,7 +40,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             <div className="nav__end">
               <span className={`badge ${aiEnabled() ? "badge--moss" : "badge--neutral"}`} title={aiEnabled() ? "Claude adds a summary and extra risks to every review" : "Set ANTHROPIC_API_KEY to add AI review"}>
                 <span className="dot" aria-hidden />
-                {aiEnabled() ? "AI review on" : "Rule checks only"}
+                <span className="nav__badge-text">{aiEnabled() ? "AI review on" : "Rule checks only"}</span>
               </span>
               {user && user.role === "admin" && (
                 <Link href="/team" className="btn btn--ghost btn--icon" aria-label="Team" title="Team and sign-in">

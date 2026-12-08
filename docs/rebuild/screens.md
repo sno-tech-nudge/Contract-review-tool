@@ -78,6 +78,16 @@ A sticky bar, 60 px high (`--nav-h`), warm paper background with a hairline bott
    - **First name** of the signed-in person (`.nav__user`, tooltip shows their email). Only for personal accounts, not for the team-password session or local mode.
    - **Sign out** (`LogOut` icon, ghost icon button, tooltip "Sign out"). Only when sign-in is switched on and someone is signed in. It is a form that POSTs to `/api/auth/logout`, which deletes the cookie and redirects to `/login`.
 
+**Narrower windows.** The bar never pushes the page sideways; it gives way in steps (window width):
+
+| At or below | What changes |
+|---|---|
+| 1480 px | The product name "Contract review" is hidden (the wordmark stays). |
+| 1400 px | Tighter gaps between the brand, links and end; the AI status badge shows only its dot (`.nav__badge-text` hidden, tooltip unchanged). |
+| 1280 px | The signed-in person's first name is hidden. |
+| 1180 px | Main links show icons only. Each link has `title` set to its label, so the name appears on hover. |
+| 720 px | Phone layout: smaller padding, the AI badge is hidden. |
+
 ### 1.2a Footer and the how-to-use note (every signed-in page)
 
 Source: `src/components/help/SiteFooter.tsx`, `src/components/help/SopContent.tsx`. Rendered by the layout after the page on every page except `/login` and `/setup`.
@@ -95,6 +105,16 @@ Directly under the nav, a gold-tinted strip (`.notice-bar`, `role="status"`) sho
 - `ToastProvider` wraps every page, so any page can raise toasts (see 5.1).
 - The layout decides whether the page needs a user. If sign-in is on, the page is not `/login` or `/setup`, and there is no valid user, it redirects to `/login?next=<path>` (no `next` for `/`).
 - `/login` and `/setup` pages are full-screen overlays (`.login`, fixed, z-index 50) that cover the nav bar, so in practice they show no navigation.
+
+### 1.5 No sideways scrolling
+
+No page scrolls horizontally at any window width, down to 375 px. Tables (and the review tab strip) scroll inside their own box, never the page.
+
+- `body` has `overflow-x: clip` as a safety net.
+- The review panel body (`.side__body`) wraps long words (`overflow-wrap: break-word`). In the register card, values and file names wrap anywhere.
+- Under 720 px, button labels may wrap (`.btn` `white-space: normal`) instead of running off the edge.
+- Header button groups (for example on the register) wrap onto a second line.
+- The figure strips (`.repo-stats`) give each figure its own equal column, however many there are. Under 720 px they stack.
 
 ---
 
@@ -874,11 +894,22 @@ App-level tokens added in `globals.css`:
 | Token | Value |
 |---|---|
 | `--nav-h` | `60px` |
+| `--foot-h` | `40px` |
 | `--tone-issue` | `--clay` |
-| `--tone-warning` | `#9a7429` (gold darkened so text is legible on paper) |
+| `--tone-warning` | `#87651f` (gold darkened so text is legible on paper, 4.8:1) |
 | `--tone-pass` | `--moss` |
 | `--hl` | gold at 38 % (quote highlight) |
 | `--hl-strong` | gold at 60 % (highlight pulse start) |
+
+**Readability overrides** (`:root` in `globals.css`, after the token files, so they win). The design system's muted (`--brown-500`, 4.3:1 on paper) and faint (`--brown-400`, 2.6:1) steps were too light to read comfortably. The app makes them slightly darker, still lighter than the main text. Status words get darker text versions; the accent colours themselves (dots, bars, badge tints) are unchanged.
+
+| Token | App value | Contrast on paper |
+|---|---|---|
+| `--text-muted` | `#865646` | 5.5:1 |
+| `--text-faint` | `#8f6152` | 4.7:1 |
+| `--text-issue` | `#9c5233` (darker clay, for clay words: clay badges, error lines, the "High risk" label, the tab count when there are issues) | 5.1:1 |
+| `--text-pass` | `#5a6047` (darker moss, for moss words: moss badges, the "Low risk" label) | 5.9:1 |
+| `--rule`, `--border` | brown-700 at 26 % (from 20 %), so hairlines read on paper | n/a |
 
 Other raw colours in `globals.css`: gold badge text `#7a5c1d`; contract text in the Word viewer `#2b1b16`, table borders `#ccc`; white for sheets and inverse text.
 
@@ -1148,7 +1179,7 @@ These are behaviours in the current UI code that look unintended. The rebuild sh
 13. **Flagged misses have no page.** The flag modal never sends a page number, so locating a flagged miss's quote relies on text matching alone (and fails on scanned PDFs).
 14. **"1 pages" in the report.** The report meta line always says "pages"; the workspace handles the singular.
 15. **Pill and circle shapes** (`.chip`, `.chipbtn`, `.switch`, `.dot`, progress markers) use 999 px or 50 % radii, against the brand rule of small 2 to 6 px radii and the token file's "never pill-soft" note.
-16. **Raw hex colours outside the token files**: `#9a7429` (`--tone-warning`), `#7a5c1d` (gold badge text), `#2b1b16` and `#ccc` (Word viewer), and the inline styles of the "not configured" page in `src/middleware.ts`.
+16. **Raw hex colours outside the token files**: `#87651f` (`--tone-warning`), the readability overrides `#865646`, `#8f6152`, `#9c5233`, `#5a6047` (`--text-muted`, `--text-faint`, `--text-issue`, `--text-pass`), `#7a5c1d` (gold badge text), `#2b1b16` and `#ccc` (Word viewer), and the inline styles of the "not configured" page in `src/middleware.ts`.
 17. **Mixed dashes for missing values**: "–" (en dash) in most tables, "—" (em dash) in the Learning usefulness column.
 18. **Two different upload progress lists.** The home drop zone shows four cosmetic timed steps; the review page then shows six real stages with different wording.
 19. **Unused styles**: `.spinner`, `.card--pad`, `.panel-sunken` and all `.tn-*` utility classes; `.std-card` is used as a class name but has no rule.

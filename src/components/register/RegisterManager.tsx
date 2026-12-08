@@ -72,7 +72,7 @@ export function RegisterManager({ items, canEdit }: { items: RegisterItem[]; can
           </p>
         </div>
         {canEdit && (
-          <div style={{ display: "flex", gap: "var(--space-2)" }}>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--space-2)" }}>
             <button className="btn btn--ghost" onClick={() => setEditing({ ...EMPTY, source: items[0]?.source ?? "", asOf: items[0]?.asOf ?? "" })}>
               <Plus /> Add a contract
             </button>

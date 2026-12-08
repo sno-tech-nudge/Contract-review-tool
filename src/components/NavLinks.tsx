@@ -18,7 +18,7 @@ export function NavLinks() {
   return (
     <nav className="nav__links" aria-label="Main">
       {LINKS.map(({ href, label, icon: Icon, match }) => (
-        <Link key={href} href={href} className={`nav__link${match(pathname) ? " nav__link--active" : ""}`} aria-current={match(pathname) ? "page" : undefined}>
+        <Link key={href} href={href} className={`nav__link${match(pathname) ? " nav__link--active" : ""}`} aria-current={match(pathname) ? "page" : undefined} title={label}>
           <Icon size={16} strokeWidth={1.75} aria-hidden />
           <span>{label}</span>
         </Link>
