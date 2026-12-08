@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { NavLinks } from "@/components/NavLinks";
 import { ToastProvider } from "@/components/Toast";
+import { SiteFooter } from "@/components/help/SiteFooter";
 import { aiEnabled } from "@/lib/ai/claude";
 import { authEnabled } from "@/lib/auth";
 import { currentUser } from "@/lib/users";
@@ -66,6 +67,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             </div>
           )}
           {children}
+          {!isPublic && <SiteFooter />}
         </ToastProvider>
       </body>
     </html>
