@@ -72,7 +72,7 @@ One uploaded file. `REPOSITORY` documents form the knowledge base that reviews c
 | --- | --- | --- | --- | --- | --- |
 | `id` | text | cuid | Primary key | ingest | everywhere |
 | `kind` | text | none | `REPOSITORY` or `REVIEW` | ingest (from the calling route: `/api/repository` and `to-repository` give `REPOSITORY`, `/api/reviews` gives `REVIEW`) | run (repository = `kind: "REPOSITORY"`), `/repository`, `/library`, `/learning`, `/rules`, `/api/repository/[id]` (only acts on `REPOSITORY`) |
-| `title` | text | none | Display title. Given title, else the file name without extension, `_`/`-` turned into spaces. Up to 200 characters when edited | ingest; `PATCH /api/repository/[id]` | all pages; ai (sent to Claude), ask, events in logs |
+| `title` | text | none | Display title. Given title, else the file name without extension, `_`/`-` turned into spaces. Up to 200 characters when edited | ingest; `PATCH /api/repository/[id]` | all pages; ai (sent to the AI service: Gemini, or Claude as fallback), ask, events in logs |
 | `fileName` | text | none | Original file name as uploaded (up to 255 characters for Blob uploads). Used for the download name | ingest | `/api/files/[id]`, `to-repository` (re-ingest), `/repository` search |
 | `mimeType` | text | none | `application/pdf`, `application/vnd.openxmlformats-officedocument.wordprocessingml.document` or `text/plain`, from the extension | ingest | `/api/files/[id]` (Content-Type), `/api/files/[id]/html` (only for Word), viewer choice, pages (plain text is shown from `text`) |
 | `size` | integer | none | File size in bytes | ingest | `/api/files/[id]` (Content-Length), `/repository` pages |
@@ -408,7 +408,7 @@ type ReviewResult = {
   detectedConfidence: number;      // 0 to 1, two decimals (keyword detection caps at 0.98; a learned match reports its similarity)
   detectedLearned?: boolean;       // true when a confirmed example decided the type
   typeFromRegister?: { type: string; nature: string; natureLabel: string; counterparty: string; detected: string }; // the register decided the type (review-engine.md 14.5)
-  summary: string;                 // rule-based summary, or Claude's when summarySource is "ai"
+  summary: string;                 // rule-based summary, or the AI's when summarySource is "ai"
   summarySource: "ai" | "rules";
   keyTerms: KeyTerm[];
   findings: Finding[];             // sorted: issue, warning, pass; then by severity
@@ -421,7 +421,11 @@ type ReviewResult = {
     basisCount: number;            // repository contracts of this type
   };
   checksRun: { legalRules: number; businessRules: number; repositoryDocs: number; libraryClauses?: number };
-  ai: { status: "off" | "pending" | "done" | "failed"; model?: string; error?: string };
+  ai: { status: "off" | "pending" | "done" | "failed"; model?: string; error?: string; discarded?: number };
+                                   // model: the model id the AI review was (or will be) written with, e.g. "gemini-3.8-flash"
+                                   // or "claude-opus-5-5"; older reviews keep theirs, so the page still says "Written by Claude"
+                                   // discarded: AI key terms and risks left out because their quote was not found in the contract
+                                   // (absent on reviews written before the quote check)
   register?: {                     // present when the counterparty is in the contract register
     record: RegisterRecord;        // the row for this contract: RegisterEntry without createdAt/updatedAt
     matchedName: string;           // the register name that matched
@@ -437,7 +441,7 @@ type ReviewResult = {
 type KeyTerm = {
   label: string;    // rule-based labels: a party role (title-cased, or "Party"), "Date", "Term", "Ends",
                     // "Value", "Foreign value", "Payments", "Notice period", "Governing law", "Disputes";
-                    // free text when it came from Claude
+                    // free text when it came from the AI review
   value: string;
   quote?: string;   // text copied from the contract
   page?: number;    // 1-based
@@ -463,7 +467,7 @@ type Finding = {
   id: string;                  // stable per review; see "Identifiers"
   check: CheckKind;
   category: string;            // e.g. a law label ("FCRA"), "Missing clause", "One-sided term", "Business rule",
-                               // "Your clauses", "Clause library", "Unfamiliar clause", a clause type label, or Claude's category
+                               // "Your clauses", "Clause library", "Unfamiliar clause", a clause type label, or the AI's category
   title: string;
   detail: string;
   severity: Severity;          // after calibration; passes are "info"
@@ -629,7 +633,7 @@ In `prisma/migrations/`, applied in order by `prisma migrate deploy` during ever
 | `custom:<CustomClause.id>` | `runCustomClauseCheck` (`src/lib/library/custom.ts`) | custom clause id |
 | `biz:<BusinessRule.id>` | `runBusinessCheck` (`src/lib/checks/business.ts`) | business rule id |
 | `register:entity`, `register:nature`, `register:donor` | `runRegisterCheck` (`src/lib/checks/register.ts`) | none |
-| `ai:<slug of category>` | `aiReview` (`src/lib/ai/claude.ts`) | Claude's category lower-cased, each run of characters other than `a-z0-9` replaced by `-` (leading or trailing `-` is kept) |
+| `ai:<slug of category>` | `groundAiReview` (`src/lib/ai/review.ts`), called by `aiReview` | the AI's category lower-cased, each run of characters other than `a-z0-9` replaced by `-` (leading or trailing `-` is kept) |
 | `<check>:<slug>` (legacy) | `ruleKeyOf` in `src/lib/review/types.ts`, for findings saved without a key | if the id starts with `legal-`: `legal:<rest>`; with `biz-`: `biz:<rest>`; otherwise `check + ":" + (category + " " + title)` lower-cased, non-alphanumerics replaced by `-`, cut to 80 characters |
 
 Slugs in `bp:one-sided:` are lower-case with each run of non-alphanumerics replaced by `-` and leading and trailing `-` removed.
@@ -650,7 +654,7 @@ Feedback is stored per `(reviewId, findingId)`, and the review page matches vote
 | `custom-<CustomClause.id>` | `custom:<id>` | one per custom clause |
 | `biz-<BusinessRule.id>` | `biz:<id>` | one per business rule |
 | `register-entity`, `register-nature`, `register-donor` | `register:entity`, `register:nature`, `register:donor` | one each per review |
-| `ai-<n>` | `ai:<slug>` | `n` is the 1-based position in Claude's list; stable across reruns (AI findings are carried over) but not across a new AI review |
+| `ai-<n>` | `ai:<slug>` | `n` is the 1-based position in the AI's list of risks kept by the quote check; stable across reruns (AI findings are carried over) but not across a new AI review |
 
 The position-based ids depend on the clause splitter: a rebuilt splitter must give existing contracts the same clauses in the same order, or votes already given will attach to different findings. Calibration itself is not affected, because it keys on rule keys, not finding ids.
 

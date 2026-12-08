@@ -32,7 +32,7 @@ All paths below are relative to the repository root.
    │      loaded and saved by runReview (src/lib/review/run.ts), run after the response by Next after()
    ├── Learning: calibration, nearest-neighbour type models, event log (src/lib/learning)
    ├── Embedding model in-process: bge-small via @huggingface/transformers + onnxruntime-node (src/lib/embeddings)
-   ├── Optional Claude: AI review and Ask (src/lib/ai)
+   ├── Optional AI: Google Gemini (Claude as fallback) for the AI review and Ask (src/lib/ai)
    │
    ├── Postgres via Prisma (prisma/schema.prisma, src/lib/db.ts)
    └── File storage: private Vercel Blob, or local disk (src/lib/storage.ts)
@@ -65,7 +65,15 @@ Browser-only libraries:
 
 - **Document viewer** (`src/components/viewer/`): PDFs are rendered with react-pdf (pdf.js) from `/api/files/[id]`; Word files are shown as HTML from `/api/files/[id]/html`; text files are shown from `Document.text`. `match.ts` finds a finding's `quote` in the rendered text layer to scroll to and highlight it. This is why every finding should carry a quote copied verbatim from the contract.
 - **OCR** (`src/lib/ocr-client.ts`): before upload, every PDF is opened with pdf.js; pages with fewer than 30 non-space characters of text layer (`SCANNED_PAGE_CHARS`, kept equal to the server's constant in `src/lib/extract.ts`) are rendered to a 1700 px wide canvas with `intent: "print"` (the default display intent waits on animation frames and stalls in background tabs) and recognised by tesseract.js (English). The result is an array with one entry per page: recognised text for scanned pages, `null` for pages that already have text. It is sent with the upload as `ocrPages`. Both libraries are loaded on demand.
-- **Upload client** (`src/lib/upload-client.ts`, `sendContract`): when the server reports Blob storage is configured (`directUpload` prop, from `blobEnabled()`), the file goes from the browser straight to private Blob storage under `uploads/<sanitised name>` (Blob adds a random suffix), using a short-lived token from `POST /api/upload`. The ingest route then receives JSON `{ blobPathname, fileName, ...fields, ocrPages? }`. Without Blob (local development) the file is posted as `multipart/form-data` with the same fields.
+- **Upload client** (`src/lib/upload-client.ts`, `sendContract`): when the server reports Blob storage is configured (`directUpload` prop, from `blobEnabled()`), the file goes from the browser straight to private Blob storage under `uploads/<sanitised name>` (Blob adds a random suffix), using a short-lived token from `POST /api/upload`. The ingest route then receives JSON `{ blobPathname, fileName, ...fields, ocrPages? }`. Without Blob (local development) the file is posted as `multipart/form-data` with the same fields. The Blob content type is taken from the file extension, not the browser's guess (which can be empty or unusual and would be refused).
+  - `submitContract` wraps `sendContract` for all three uploaders (home, repository, clause library). It reads the reply as text before parsing, so a non-JSON reply (a Vercel time-out or size-limit page) still gives a plain-words message. Failures become `UploadFailure(message, retryable)`:
+    - Too large (413 or a Blob size error): "This file is too large. Files must be 25 MB or smaller." Not retried.
+    - 401/403: "Your sign-in has ended…". Not retried.
+    - 504 or a body mentioning TIMEOUT: "This file took too long to process…". Retried.
+    - A dropped connection: "The connection dropped while sending the file…". Retried.
+    - A JSON `error` from the route: shown as is. Retried only when the status is 500 or above.
+    - Any other 5xx: "The server could not process this file (error <n>)…". Retried.
+  - A retryable failure is tried once more after 1.5 s (the repository tray shows "Trying again…"); a second failure is reported.
 
 ### Middleware and sign-in
 
@@ -92,21 +100,21 @@ All routes are in `src/app/api/`. Bodies are JSON unless stated. Errors are `{ e
 | Method and path | Purpose | Notes |
 | --- | --- | --- |
 | `POST /api/upload` | Issues a Blob client-upload token | Only `uploads/*.pdf|docx|txt`, the three accepted MIME types, at most 25 MB, random suffix added |
-| `POST /api/reviews` | Ingest a contract as a `REVIEW` document and start its review | multipart or Blob JSON; fields `contractType?`, `entity?`, `ocrPages?`; returns `{ id }` (review id) at once; the checks run in `after()`; `maxDuration` 60 |
+| `POST /api/reviews` | Ingest a contract as a `REVIEW` document and start its review | multipart or Blob JSON; fields `contractType?`, `entity?`, `ocrPages?`; returns `{ id }` (review id) at once; the checks run in `after()`; `maxDuration` 300 |
 | `GET /api/reviews/[id]` | Progress of a review | `{ status, stage, error, createdAt }`; polled every 1.2 s |
 | `DELETE /api/reviews/[id]` | Delete the review's document (cascades to the review) and its file | |
-| `POST /api/reviews/[id]/rerun` | Run the checks again, synchronously | `{ contractType?, entity? }`; a new entity is saved on the document first; `maxDuration` 60 |
+| `POST /api/reviews/[id]/rerun` | Run the checks again, synchronously | `{ contractType?, entity? }`; a new entity is saved on the document first; `maxDuration` 300 |
 | `POST /api/reviews/[id]/facts` | Set or clear reviewer facts, then rerun synchronously | `{ value?, months?, employees?, counterparty? }`, `null` or `""` clears |
-| `POST /api/reviews/[id]/ai` | Add Claude's summary, key terms and extra risks | `maxDuration` 300; returns `{ status, error? }` |
+| `POST /api/reviews/[id]/ai` | Add the AI's summary, key terms and extra risks | Points whose quote is not in the contract are dropped and counted; `maxDuration` 300; returns `{ status, error? }` |
 | `POST /api/reviews/[id]/ask` | Answer a question about the contract | `{ question, history[] }`; streams NDJSON; `maxDuration` 120 |
 | `POST /api/reviews/[id]/feedback` | Useful / not relevant on a finding | `{ findingId, verdict: "useful" | "not_relevant" | null, reason? }`; returns the rule's new learning effect |
 | `POST /api/reviews/[id]/missed` | Flag something the checks missed | `{ quote, note, severity, page? }` |
 | `POST /api/reviews/[id]/to-repository` | File the reviewed contract into the repository | Re-ingests a copy as a `REPOSITORY` document; `{ isTemplate? }` |
-| `POST /api/repository` | Add one file to the repository | multipart or Blob JSON; fields `contractType?`, `isTemplate?`, `entity?`, `ocrPages?`; `maxDuration` 60 |
+| `POST /api/repository` | Add one file to the repository | multipart or Blob JSON; fields `contractType?`, `isTemplate?`, `entity?`, `ocrPages?`; `maxDuration` 300 |
 | `PATCH /api/repository/[id]` | Edit title, type, entity, counterparty, tags, template flag, notes | A type set here becomes a training example |
 | `DELETE /api/repository/[id]` | Delete a repository document and its file | |
 | `PATCH /api/clauses/[id]` | Correct a clause's type | Becomes a clause-type training example |
-| `POST /api/library` | Import one clause-library PDF | multipart or Blob JSON; the uploaded file is deleted afterwards; `maxDuration` 60 |
+| `POST /api/library` | Import one clause-library PDF | multipart or Blob JSON; the uploaded file is deleted afterwards; `maxDuration` 300 |
 | `PATCH /api/library/[id]` | Correct a library clause's type or contract types | Sets `edited`, retrains |
 | `DELETE /api/library/[id]` | Remove a library clause and its training example | |
 | `POST /api/custom-clauses`, `PATCH`/`DELETE /api/custom-clauses/[id]` | Team-defined clauses reviews check for | Admin and legal only |
@@ -190,12 +198,12 @@ Postgres through Prisma 6 (`prisma/schema.prisma`, migrations in `prisma/migrati
 
 `.npmrc` sets `onnxruntime-node-install-cuda=skip` because the GPU binaries failed to download on Vercel; `next.config.mjs` lists the package in `serverExternalPackages` and keeps other platforms' binaries out of the function bundles.
 
-### Optional Claude
+### Optional AI (Gemini, with Claude as fallback)
 
-`src/lib/ai/` uses `@anthropic-ai/sdk` when `ANTHROPIC_API_KEY` is set (model `ANTHROPIC_MODEL`, default `claude-opus-5-5`). Without a key, every rule-based check still runs, `ai.status` is `"off"`, and Ask returns a rule-based fallback. Unlike the embedding model, these calls send the contract text to Anthropic.
+`src/lib/ai/provider.ts` chooses the service (`aiProvider()`, `aiEnabled()`, `aiModel()`): Google Gemini when `GOOGLE_API_KEY` or `GEMINI_API_KEY` is set (`GOOGLE_API_KEY` wins; model `GEMINI_MODEL`, default `gemini-3.8-flash`), otherwise Claude when `ANTHROPIC_API_KEY` is set (model `ANTHROPIC_MODEL`, default `claude-opus-5-5`), otherwise off. Gemini is called over its REST API with `fetch` (`gemini.ts`, key in the `x-goog-api-key` header, never in the URL); Claude through `@anthropic-ai/sdk` (`claude.ts`). Without a key, every rule-based check still runs, `ai.status` is `"off"`, and Ask returns a rule-based fallback. Unlike the embedding model, these calls send the contract text to Google (or Anthropic); see `config-and-deployment.md` for what Google's terms allow on the free and billed tiers.
 
-- **AI review** (`claude.ts`, `aiReview`): one structured-output call (zod schema: summary, key terms with quotes, up to 8 extra risks with severity, category, quote, recommendation), with the rule findings listed so they are not repeated. The system prompt is in `knowledge.json`.
-- **Ask** (`ask.ts`): builds a context of all clauses (or the 40 most relevant when the clause text exceeds 180,000 characters), all findings and the applicable business rules and custom clauses, each with a citation id (`C1...`, `F1...`, `R1...`, assigned per request and not stored), and streams Claude's answer. The context block is marked for prompt caching.
+- **AI review** (`review.ts`, `aiReview`): one call with a JSON answer checked against a zod schema (summary, key terms with quotes, up to 8 extra risks with severity, category, quote, recommendation), with the signing entity (and its constitution when recorded) and the rule findings listed so they are not repeated. Every key term and risk must quote the contract word for word: `groundAiReview` drops any whose quote is not found and counts them in `ai.discarded`. The system prompt is in `knowledge.json`.
+- **Ask** (`ask.ts`): builds a context of all clauses (or the 40 most relevant when the clause text exceeds 180,000 characters), all findings and the applicable business rules and custom clauses, each with a citation id (`C1...`, `F1...`, `R1...`, assigned per request and not stored), and streams the AI's answer. After the answer, any cited id that is not in the material is called out in a "(Check: ...)" note. With Claude the context block is marked for prompt caching; the Gemini request sets no caching.
 
 ### Learning layer
 
@@ -259,10 +267,10 @@ Each runs `runReview(documentId, { reviewId, contractType? })` synchronously and
 
 ### The Ask tab
 
-1. `AskPanel` posts `{ question, history }` to `POST /api/reviews/[id]/ask`, where `history` is the earlier turns of the conversation held only in the browser. The server keeps at most 2,000 characters of the question, uses only well-formed history turns (8,000 characters each) and sends at most the last 8 to Claude.
+1. `AskPanel` posts `{ question, history }` to `POST /api/reviews/[id]/ask`, where `history` is the earlier turns of the conversation held only in the browser. The server keeps at most 2,000 characters of the question, uses only well-formed history turns (8,000 characters each) and sends at most the last 8 to the AI.
 2. The route loads the review (must be `COMPLETE`), its document's pages, all business rules and custom clauses.
 3. `buildContext` re-segments the contract from `pagesJson`, ranks clauses by meaning against the question (BGE query vector against passage vectors, TF-IDF if the model is unavailable), takes the top 5 as "sources", and builds the context text: contract summary line, the checks' summary, key terms, the AIC entity profile when relevant, contract facts, clauses, findings and applicable rules with their citation ids.
-4. The response is `application/x-ndjson`, one JSON event per line: first `{"type":"refs","refs":[...],"sources":[...]}` (every citable clause, finding and rule with title, quote and page), then `{"type":"text","text":"..."}` chunks as Claude streams, possibly `{"type":"error","message":"..."}`, and finally `{"type":"done"}`.
+4. The response is `application/x-ndjson`, one JSON event per line: first `{"type":"refs","refs":[...],"sources":[...]}` (every citable clause, finding and rule with title, quote and page), then `{"type":"text","text":"..."}` chunks as the AI streams, possibly `{"type":"error","message":"..."}`, a final `text` note "(Check: [X9] does not match anything in this contract's material, ...)" when the answer cites an id that is not in `refs`, and finally `{"type":"done"}`.
 5. Without an API key, a single text event lists the most relevant clauses and related findings instead of a written answer.
 6. The panel turns `[C3]` and `[F2]` in the text into buttons that scroll the viewer to the cited passage, and `[R1]` into a link to the business rules tab of `/rules`. An id that is not in `refs` is shown as missing.
 
@@ -270,10 +278,10 @@ Nothing about Ask is stored.
 
 ### The AI review
 
-1. A review computed while `ANTHROPIC_API_KEY` is set gets `ai: { status: "pending", model }`. The first time the workspace renders such a result, it calls `POST /api/reviews/[id]/ai` once (guarded by a ref so it does not repeat).
-2. The route sends the contract's full text, title, contract type and the non-passing rule findings to Claude (`aiReview`).
-3. Each returned quote is placed on a page by searching the first 50 normalised characters of the quote in each page. The result's `summary`, `summarySource: "ai"`, `keyTerms` and the `ai` findings (ids `ai-1`, `ai-2`, ...) replace any earlier AI output; rule findings are kept.
-4. `ai` becomes `{ status: "done", model }`, or `{ status: "failed", model, error }` with a friendly message for authentication, rate-limit and API errors. `riskScore` is recomputed and the review row updated. The browser refreshes.
+1. A review computed while an AI key is set gets `ai: { status: "pending", model }`. The first time the workspace renders such a result, it calls `POST /api/reviews/[id]/ai` once (guarded by a ref so it does not repeat).
+2. The route sends the contract's full text, title, contract type, signing entity (with its constitution when recorded) and the non-passing rule findings to Gemini, or Claude as the fallback (`aiReview` in `review.ts`).
+3. `groundAiReview` keeps only the key terms and risks whose quote is found word for word in the contract and counts the rest. Each kept quote is placed on a page by searching the first 50 normalised characters of the quote in each page. The result's `summary`, `summarySource: "ai"`, `keyTerms` and the `ai` findings (ids `ai-1`, `ai-2`, ...) replace any earlier AI output; rule findings are kept.
+4. `ai` becomes `{ status: "done", model, discarded }`, or `{ status: "failed", model, error }` with a plain-words message for a rejected key, an unavailable model, usage limits, a busy service, a time-out, an early stop or an unexpected format. `riskScore` is recomputed and the review row updated. The browser refreshes.
 5. A review computed without a key has `ai.status: "off"`; the workspace does not call the route.
 
 ### Feedback and flagged misses (for completeness)
@@ -306,7 +314,8 @@ Environment variables (see `.env.example`; never commit values):
 | `STORAGE_DIR` | Disk storage root when Blob is off (default `storage`) |
 | `APP_PASSWORD` | Turns on sign-in; the shared password works only until the first account exists |
 | `AUTH_SECRET` | Signs session cookies; changing it (or `APP_PASSWORD` when it is empty) signs everyone out |
-| `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL` | Optional AI review and Ask |
+| `GEMINI_API_KEY` (or `GOOGLE_API_KEY`, which wins), `GEMINI_MODEL` | Optional AI review and Ask with Google Gemini |
+| `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL` | Claude for the AI review and Ask, only when no Gemini key is set |
 | `VERCEL`, `VERCEL_ENV`, `VERCEL_GIT_COMMIT_SHA` | Set by Vercel; change storage, model cache and fail-closed behaviour, and label exports |
 
 ## Mapping to an ERP
@@ -360,7 +369,7 @@ These are in the code today; the rebuild should decide deliberately rather than 
 
 - **Authorisation is mostly at the edge.** The middleware checks only the cookie's signature and expiry. Pages check the account through the layout, but most API routes do not call `currentUser()`: only team, export and custom-clause routes check a role. So a switched-off account's cookie, or a team-password cookie issued before the first account existed, still works against most API routes until it expires (30 days or 12 hours). Members can also change business rules, legal rule settings, overrides and library clauses through the API. An ERP rebuild should authorise every endpoint.
 - **Ingestion plus the first review share one 60 second budget** because `after()` runs in the same invocation. A large contract can stall as `PROCESSING`; the UI treats more than 3 minutes as stalled.
-- **Freshly added AI findings are not calibrated** until the next rerun (`/api/reviews/[id]/ai` does not call `applyCalibration`), and their ids (`ai-1`, `ai-2`, ...) are positions in Claude's answer, so they are not stable across AI runs.
+- **Freshly added AI findings are not calibrated** until the next rerun (`/api/reviews/[id]/ai` does not call `applyCalibration`), and their ids (`ai-1`, `ai-2`, ...) are positions in the AI's list after the quote check, so they are not stable across AI runs.
 - **Clause rows for review documents are written but not read**: the engine re-splits the contract from `pagesJson` on every run, and Ask splits it again (without learned types). Only repository clauses are read back.
 - **No concurrency control**: two simultaneous reruns of a review both write `resultJson`; the last one wins.
 - **Pages assume a complete result**: `/review/[id]/report` and the feedback route parse `resultJson` without checking `status`, and fail for a review still processing.

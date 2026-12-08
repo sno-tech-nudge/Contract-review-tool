@@ -39,7 +39,7 @@ npm run dev
 
 Open http://localhost:3000. Locally there is no sign-in (leave `APP_PASSWORD` empty) and files are stored under `storage/`.
 
-Optional: set `ANTHROPIC_API_KEY` in `.env` to have Claude add a plain-language summary, key terms and any risks the rules missed. Without it, every rule-based check still runs.
+Optional: set `GEMINI_API_KEY` in `.env` to have Google Gemini add a plain-language summary, key terms and any risks the rules missed, and write answers in Ask. Without it, every rule-based check still runs and no contract text goes to any AI service. Use a key from a Google Cloud project with billing switched on: on Google's free tier, prompts and responses may be used to improve Google's products and read by human reviewers, and Google's terms say not to send confidential information there; on a billed project prompts are not used to improve Google's products and are logged only for a limited time for policy enforcement. Claude (`ANTHROPIC_API_KEY`) is used instead only when no Gemini key is set.
 
 ## Deploying to Vercel
 
@@ -51,7 +51,7 @@ The app is ready for Vercel: Postgres for data, a private Vercel Blob store for 
 4. **Set the remaining environment variables** (*Settings → Environment Variables*):
    - `APP_PASSWORD`: turns sign-in on. It is the team password until the first personal account is created on the Team page; after that people sign in with their own accounts. Until it is set, the deployed app refuses every visitor, so contracts are never exposed.
    - `AUTH_SECRET`: any long random string.
-   - `ANTHROPIC_API_KEY` (optional) for the AI review.
+   - `GEMINI_API_KEY` (optional) for the AI review and Ask answers, from a Google Cloud project with billing switched on (see above). `GEMINI_MODEL` changes the model (default `gemini-3.8-flash`).
 5. **Deploy.** Redeploy after adding variables so the build picks them up. If something is missing, the build log says what (look for lines starting with ✖ or ⚠). Every later push to `main` deploys automatically.
 
 Changing `APP_PASSWORD` or `AUTH_SECRET` signs everyone out. To change the database schema, edit `prisma/schema.prisma`, run `npm run db:migrate` locally to create a migration, and commit it: the next deploy applies it.
@@ -71,7 +71,7 @@ Changing `APP_PASSWORD` or `AUTH_SECRET` signs everyone out. To change the datab
 - `src/lib/checks/boilerplate.ts` compares clauses with the repository using TF-IDF similarity. Expected clauses are learned from the repository once it holds two or more contracts of a type; until then a standard checklist is used.
 - `src/lib/checks/legal/rules.ts` holds the legal rules. Each rule says when it applies and what wording satisfies it, with the statutory reference.
 - `src/lib/checks/business.ts` runs the configurable business rules.
-- `src/lib/review/run.ts` runs everything and stores the result. `src/lib/ai/claude.ts` adds the optional AI review.
+- `src/lib/review/run.ts` runs everything and stores the result. `src/lib/ai/review.ts` adds the optional AI review (Gemini in `gemini.ts`, Claude as a fallback in `claude.ts`, chosen in `provider.ts`) and drops any AI point whose quote is not in the contract.
 
 Checks look for wording, so a pass means a contract addresses a point, not that it is legally sufficient. The tool prepares a contract for legal review; it does not replace it.
 

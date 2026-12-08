@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/db";
-import { aiEnabled } from "@/lib/ai/claude";
+import { aiEnabled } from "@/lib/ai/provider";
 import { LAWS } from "@/lib/checks/legal/rules";
 import type { ReviewResult } from "@/lib/review/types";
 import { ReviewWorkspace } from "@/components/review/ReviewWorkspace";

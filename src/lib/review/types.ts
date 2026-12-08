@@ -64,7 +64,7 @@ export type ReviewResult = {
   comparedWith: { id: string; title: string; similarity: number; isTemplate: boolean }[];
   coverage: { expected: number; present: number; basis: "repository" | "baseline"; basisCount: number };
   checksRun: { legalRules: number; businessRules: number; repositoryDocs: number; libraryClauses?: number };
-  ai: { status: "off" | "pending" | "done" | "failed"; model?: string; error?: string };
+  ai: { status: "off" | "pending" | "done" | "failed"; model?: string; error?: string; discarded?: number }; // discarded: AI points left out because their quote was not found in the contract
   register?: RegisterContext; // the contract register's record of this contract, when its counterparty is in the register
 };
 

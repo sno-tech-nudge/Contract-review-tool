@@ -1,85 +1,63 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
-import { z } from "zod";
-import type { Finding, KeyTerm } from "../review/types";
+import { AiReview, type AiReviewOutput } from "./review";
+import { aiModel } from "./provider";
 
-// Optional AI layer. The rule-based checks always run; when an Anthropic API
-// key is configured, Claude adds a plain-language summary, key terms and any
-// risks the rules did not catch.
+// Claude, used only when no Gemini key is set and an Anthropic key is.
 
-export function aiEnabled(): boolean {
-  return Boolean(process.env.ANTHROPIC_API_KEY);
-}
-
-export function aiModel(): string {
-  return process.env.ANTHROPIC_MODEL || "claude-opus-5-5";
-}
-
-const AiReview = z.object({
-  summary: z.string().describe("3 to 5 plain sentences: what the contract is, who it binds, the money and timeline, and the most important concerns."),
-  key_terms: z
-    .array(z.object({ label: z.string(), value: z.string(), quote: z.string().describe("Exact text copied from the contract that supports this value.") }))
-    .describe("Parties, value, term, key dates, payment schedule, notice period, governing law, dispute forum."),
-  risks: z
-    .array(
-      z.object({
-        title: z.string(),
-        detail: z.string(),
-        severity: z.enum(["critical", "high", "medium", "low"]),
-        category: z.string().describe("Short area, e.g. Payment, Liability, FCRA, Reporting burden."),
-        quote: z.string().describe("Exact text copied from the contract, under 300 characters."),
-        recommendation: z.string(),
-      })
-    )
-    .describe("Risks not already covered by the automated findings. At most 8. Empty if none."),
-});
-
-export const SYSTEM = `You review contracts for The/Nudge, an Indian non-profit (legal entity: Nudge Lifeskills Foundation) working on livelihoods and poverty alleviation. Contracts are mostly grant, CSR, partnership, MoU, vendor and consultancy agreements.
-
-Review from the non-profit's side. Pay attention to obligations that are hard for a non-profit to meet (reporting burden, refund and clawback triggers, unlimited liability, IP over programme materials, data on beneficiaries), and to Indian regulatory exposure (FCRA, CSR rules, income-tax registrations, GST, DPDP Act, stamp duty).
-
-You will also receive the findings an automated rule engine already produced. Do not repeat them. Add only risks a careful lawyer would raise that those findings miss. Quote the contract exactly so the reviewer can locate the text. Write in plain UK English, without legal jargon where a simpler word works.`;
-
-export async function aiReview(input: { title: string; contractType: string; text: string; findings: Finding[] }): Promise<{ summary: string; keyTerms: KeyTerm[]; findings: Finding[] }> {
+export async function claudeReview(system: string, message: string): Promise<AiReviewOutput> {
   const client = new Anthropic();
-  const existing = input.findings
-    .filter((f) => f.status !== "pass")
-    .map((f) => `- [${f.check}/${f.severity}] ${f.title}: ${f.detail}`)
-    .join("\n");
-
   const response = await client.beta.messages.parse({
     model: aiModel(),
     max_tokens: 16000,
     betas: ["server-side-fallback-2026-07-01"],
     fallbacks: "default",
     output_config: { effort: "high", format: zodOutputFormat(AiReview) },
-    system: SYSTEM,
-    messages: [
-      {
-        role: "user",
-        content: `Contract title: ${input.title}\nDetected type: ${input.contractType}\n\nAutomated findings already reported:\n${existing || "(none)"}\n\n<contract>\n${input.text}\n</contract>`,
-      },
-    ],
+    system,
+    messages: [{ role: "user", content: message }],
   });
-
   if (response.stop_reason === "refusal") throw new Error("The model declined to review this document.");
-  const parsed = response.parsed_output;
-  if (!parsed) throw new Error("The AI review returned an unexpected format.");
+  if (!response.parsed_output) throw new Error("The AI review returned an unexpected format.");
+  return response.parsed_output;
+}
 
-  return {
-    summary: parsed.summary,
-    keyTerms: parsed.key_terms.map((k) => ({ label: k.label, value: k.value, quote: k.quote })),
-    findings: parsed.risks.map((r, i) => ({
-      id: `ai-${i + 1}`,
-      ruleKey: `ai:${r.category.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`,
-      check: "ai",
-      category: r.category,
-      title: r.title,
-      detail: r.detail,
-      severity: r.severity,
-      status: "issue",
-      quote: r.quote,
-      recommendation: r.recommendation,
-    })),
-  };
+// Ask answers from Claude, streamed. The contract material stays the same
+// across questions, so it is cached.
+export async function* claudeAskStream(
+  instructions: string,
+  material: string,
+  turns: { role: "user" | "assistant"; content: string }[],
+  model: string
+): AsyncGenerator<{ text?: string; problem?: string }> {
+  const client = new Anthropic();
+  try {
+    const stream = client.beta.messages.stream({
+      model,
+      max_tokens: 64000,
+      betas: ["server-side-fallback-2026-07-01"],
+      fallbacks: "default",
+      output_config: { effort: "medium" },
+      system: [
+        { type: "text", text: instructions },
+        { type: "text", text: material, cache_control: { type: "ephemeral" } },
+      ],
+      messages: turns.map((t) => ({ role: t.role, content: t.content })),
+    });
+    for await (const event of stream) {
+      if (event.type === "content_block_delta" && event.delta.type === "text_delta") yield { text: event.delta.text };
+    }
+    const final = await stream.finalMessage();
+    if (final.stop_reason === "refusal") yield { problem: "The model declined to answer this question." };
+    else if (final.stop_reason === "max_tokens") yield { problem: "The answer was cut short." };
+  } catch (err) {
+    if (err instanceof Anthropic.AuthenticationError) throw new Error("The Anthropic API key was rejected. Check ANTHROPIC_API_KEY.");
+    throw err;
+  }
+}
+
+export function claudeErrorMessage(err: unknown): string | null {
+  if (err instanceof Anthropic.AuthenticationError) return "The Anthropic API key was rejected. Check ANTHROPIC_API_KEY.";
+  if (err instanceof Anthropic.RateLimitError) return "The AI service is busy. Try again in a minute.";
+  if (err instanceof Anthropic.APIError) return `The AI service returned an error (${err.status}).`;
+  return null;
 }

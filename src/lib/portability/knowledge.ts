@@ -20,7 +20,8 @@ import { EMBEDDING_MODEL, QUERY_PREFIX } from "../embeddings";
 import { REVIEW_STAGES } from "../review/engine";
 import { RISK_WEIGHT, SEVERITY_ORDER, SEVERITY_LABEL } from "../review/types";
 import { FULL_CONTRACT_LIMIT, HOW_REVIEWS_WORK, SOURCES, INSTRUCTIONS as ASK_INSTRUCTIONS } from "../ai/ask";
-import { SYSTEM as AI_REVIEW_SYSTEM } from "../ai/claude";
+import { SYSTEM as AI_REVIEW_SYSTEM } from "../ai/review";
+import { ANTHROPIC_DEFAULT_MODEL, GEMINI_DEFAULT_MODEL } from "../ai/provider";
 import { MIN_PASSWORD, ROLES, SETUP_DAYS } from "../users";
 import { SESSION_MAX_AGE, TEAM_SESSION_MAX_AGE } from "../auth";
 
@@ -106,7 +107,10 @@ export function knowledgeCatalogue() {
     embeddings: { model: EMBEDDING_MODEL, pooling: "cls", normalised: true, dimensions: 384, queryPrefix: QUERY_PREFIX },
     reviewStages: REVIEW_STAGES,
     ai: {
-      defaultModel: "claude-opus-5-5",
+      provider: "Google Gemini when GOOGLE_API_KEY or GEMINI_API_KEY is set; Claude when only ANTHROPIC_API_KEY is set; off otherwise",
+      defaultModel: GEMINI_DEFAULT_MODEL,
+      anthropicDefaultModel: ANTHROPIC_DEFAULT_MODEL,
+      quoteCheck: "an AI key term or risk is kept only when its quote is found word for word in the contract (letters and digits compared; each part of a quote shortened with ... must be found, in order, with at least 12 letters or digits)",
       reviewSystemPrompt: AI_REVIEW_SYSTEM,
       askInstructions: ASK_INSTRUCTIONS,
       askHowReviewsWork: HOW_REVIEWS_WORK,

@@ -86,14 +86,14 @@ Everything the tool knows that is defined in code rather than in the database, g
 - severities, risk weights, the risk formula and bands
 - every threshold (boilerplate, custom clauses, meaning, learned types, calibration)
 - the embedding model and its settings, review stages
-- the AI review system prompt and Ask instructions, AI limits
+- the AI provider choice and default models, the quote check on AI points, the AI review system prompt and Ask instructions, AI limits
 - auth constants (roles, password length, session lengths, password hash format)
 
 `knowledgeVersion` changes when the shape of this file changes.
 
 ## What is not in the export
 
-- Secrets: `AUTH_SECRET`, `APP_PASSWORD`, `ANTHROPIC_API_KEY`, `BLOB_READ_WRITE_TOKEN`, database URLs. Set new ones in the new system.
+- Secrets: `AUTH_SECRET`, `APP_PASSWORD`, `GEMINI_API_KEY` or `GOOGLE_API_KEY`, `ANTHROPIC_API_KEY`, `BLOB_READ_WRITE_TOKEN`, database URLs. Set new ones in the new system.
 - Plain passwords. `User.passwordHash` is `scrypt:<salt base64>:<key base64>` (16-byte salt, 64-byte key, Node's default scrypt cost N=16384, r=8, p=1), so a rebuild that verifies the same format keeps everyone's password working. `User.setupHash` is the SHA-256 of a one-time setup link token; links expire after 7 days, so they need not carry over.
 - The embedding model weights (downloaded on demand from Hugging Face, see `learning-and-ai.md`). Cached vectors are in the `Embedding` table, keyed by model and text, so they stay valid only while the same model is used.
 - Browser-only state: the split pane width (`localStorage`) and Ask conversations (`sessionStorage`, gone when the tab closes). See `screens.md`.

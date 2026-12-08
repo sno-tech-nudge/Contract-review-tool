@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { aiNameFor } from "@/lib/ai/names";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FileDown, Flag, FolderPlus, GraduationCap, RefreshCw, Sparkles, Trash2, X } from "lucide-react";
@@ -300,7 +301,7 @@ export function ReviewWorkspace({ review, result, document: doc, aiAvailable, la
   const aiBanner =
     aiRunning || result.ai.status === "pending" ? (
       <div className="ai-banner ai-banner--busy">
-        <RefreshCw /> Claude is reading the contract for a summary and any risks the rules missed. This can take a minute.
+        <RefreshCw /> {aiNameFor(result.ai.model)} is reading the contract for a summary and any risks the rules missed. This can take a minute.
       </div>
     ) : result.ai.status === "failed" ? (
       <div className="ai-banner">
@@ -447,7 +448,7 @@ export function ReviewWorkspace({ review, result, document: doc, aiAvailable, la
               <div className="block">
                 <div className="block__head">
                   <span className="kicker">Summary</span>
-                  <span className="micro source-tag">{result.summarySource === "ai" ? <><Sparkles size={12} /> Written by Claude</> : "From the automated checks"}</span>
+                  <span className="micro source-tag">{result.summarySource === "ai" ? <><Sparkles size={12} /> Written by {aiNameFor(result.ai.model)}</> : "From the automated checks"}</span>
                 </div>
                 <p className="summary">{result.summary}</p>
               </div>
@@ -701,12 +702,17 @@ export function ReviewWorkspace({ review, result, document: doc, aiAvailable, la
           {tab === "ai" && (
             <>
               {aiBanner && <div className="block">{aiBanner}</div>}
-              {!aiAvailable && !byCheck.ai.length && <p className="caption">Set ANTHROPIC_API_KEY on the server to add an AI review.</p>}
+              {!aiAvailable && !byCheck.ai.length && <p className="caption">Set GEMINI_API_KEY on the server to add an AI review.</p>}
               {result.ai.status === "done" && (
                 <>
                   <p className="caption" style={{ marginBottom: "var(--space-4)" }}>
-                    Risks Claude found that the rule checks did not cover.
+                    Risks {aiNameFor(result.ai.model)} found that the rule checks did not cover. Each one quotes the contract; points whose quote could not be found in the contract are left out.
                   </p>
+                  {!!result.ai.discarded && (
+                    <p className="caption" style={{ marginBottom: "var(--space-4)" }}>
+                      {result.ai.discarded} AI point{result.ai.discarded === 1 ? " was" : "s were"} left out because the quoted wording is not in the contract.
+                    </p>
+                  )}
                   {byCheck.ai.length ? renderGroups(byCheck.ai) : <p className="caption">No additional risks found.</p>}
                   {mutedSection("ai")}
                 </>

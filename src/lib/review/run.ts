@@ -2,7 +2,7 @@ import { prisma } from "../db";
 import { CONTRACT_TYPE_KEYS, type ContractType } from "../contracts/types";
 import { ensureStarterRules } from "../checks/business";
 import { loadLegalSettings } from "../checks/legal";
-import { aiEnabled, aiModel } from "../ai/claude";
+import { aiEnabled, aiModel } from "../ai/provider";
 import { clauseExamples, guessContractType, learnContractType, loadLearnedModels } from "../learning";
 import { loadCalibration } from "../learning/calibration";
 import { loadLibrary } from "../library";

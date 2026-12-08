@@ -14,8 +14,11 @@ Annotated in `.env.example`. None of their values are in the repository or in ex
 | `STORAGE_DIR` | no | `src/lib/storage.ts` | Disk folder for files when there is no Blob store. Default `storage`. |
 | `APP_PASSWORD` | on Vercel | `src/middleware.ts`, `src/lib/auth.ts` | Turns sign-in on, and is the team password until the first personal account exists. On Vercel without it, every request gets 503 (fail closed). Locally, empty means no sign-in. |
 | `AUTH_SECRET` | recommended | `src/lib/auth.ts` | Mixed into session tokens. Changing it, or `APP_PASSWORD`, signs everyone out. |
-| `ANTHROPIC_API_KEY` | no | `src/lib/ai/*` | Turns on the AI review and written Ask answers. Without it every rule-based check still runs and Ask returns the most relevant clauses and findings. |
-| `ANTHROPIC_MODEL` | no | `src/lib/ai/claude.ts` | Model id. Default `claude-opus-5-5`. |
+| `GEMINI_API_KEY` | no | `src/lib/ai/provider.ts`, `src/lib/ai/gemini.ts` | Turns on the AI review and written Ask answers with Google Gemini. Without any AI key every rule-based check still runs and Ask returns the most relevant clauses and findings. Use a key from a Google Cloud project with billing switched on (see "Security model"). |
+| `GOOGLE_API_KEY` | no | `src/lib/ai/provider.ts` | Same as `GEMINI_API_KEY`; wins when both are set. |
+| `GEMINI_MODEL` | no | `src/lib/ai/provider.ts` | Gemini model id. Default `gemini-3.8-flash`. |
+| `ANTHROPIC_API_KEY` | no | `src/lib/ai/provider.ts`, `src/lib/ai/claude.ts` | Fallback: Claude writes the AI review and Ask answers only when no Gemini key is set. |
+| `ANTHROPIC_MODEL` | no | `src/lib/ai/provider.ts` | Claude model id for the fallback. Default `claude-opus-5-5`. |
 | `VERCEL`, `VERCEL_ENV`, `VERCEL_GIT_COMMIT_SHA` | set by Vercel | storage, export | Detect the read-only filesystem; label exports with the environment and commit. |
 
 ## Hosting today
@@ -43,7 +46,7 @@ Constraints that shaped the design, and what a rebuild may relax:
   - **Team password** (`APP_PASSWORD`): works only until the first personal account exists, so the team can create it. Sessions last 12 hours.
   - The session cookie is `cr_session`: `<base64url JSON payload>.<base64url HMAC-SHA256>`, keyed by `AUTH_SECRET` (or `contract-review:<APP_PASSWORD>` when `AUTH_SECRET` is empty). The payload is `{ userId, name, role, expires }`. The middleware checks the signature on every page and API route except `/login`, `/api/auth/login`, `/setup` and `/api/auth/setup` (static assets are outside its matcher), so a new route is protected automatically. Whether the account is still active is checked on the server, which can reach the database.
 - **Roles**: admins manage people, export everything and change settings; legal reviewers' feedback votes count double in calibration; members review. `api.md` lists the check on each endpoint.
-- **Contract data** goes to Anthropic only when `ANTHROPIC_API_KEY` is set (AI review and Ask). The embedding model runs inside the app; contract text is not sent to Hugging Face (only the model files are downloaded from it).
+- **Contract data** goes to an AI service only when an AI key is set (AI review and Ask): to Google when `GOOGLE_API_KEY` or `GEMINI_API_KEY` is set, otherwise to Anthropic when `ANTHROPIC_API_KEY` is set. Google's Gemini API terms treat the two tiers differently. On the free tier ("Unpaid Services") Google may use prompts and responses to improve its products and human reviewers may read them, and the terms say not to send confidential information. With a Google Cloud project that has an active billing account ("Paid Services") prompts are not used to improve Google's products and are logged only for a limited time for policy enforcement. Use a key from a billed project. The embedding model runs inside the app; contract text is not sent to Hugging Face (only the model files are downloaded from it).
 - **Untrusted text**: contract text is data. The AI prompts say so explicitly. Word files are shown as HTML converted by mammoth (`/api/files/[id]/html`); a rebuild should sanitise that HTML before display.
 - **Text hygiene**: Postgres rejects NUL bytes, so `extract.ts` strips them.
 

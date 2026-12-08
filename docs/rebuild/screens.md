@@ -73,7 +73,7 @@ A sticky bar, 60 px high (`--nav-h`), warm paper background with a hairline bott
    - Learning (`GraduationCap`) → `/learning`.
    The active link is darker and has a 2 px brown underline sitting on the bar's bottom edge; it also gets `aria-current="page"`.
 3. **Right-hand end** (`.nav__end`, pushed right):
-   - **AI status badge**: "AI review on" (moss badge with a dot) when the server has an Anthropic API key, tooltip "Claude adds a summary and extra risks to every review"; otherwise "Rule checks only" (neutral badge), tooltip "Set ANTHROPIC_API_KEY to add AI review".
+   - **AI status badge**: "AI review on" (moss badge with a dot) when the server has an AI key (a Gemini key, or an Anthropic key as the fallback), tooltip "<name> adds a summary and extra risks to every review", where `<name>` is "Gemini", "Claude" or "AI" from the configured model id (`aiNameFor` in `src/lib/ai/names.ts`); otherwise "Rule checks only" (neutral badge), tooltip "Set GEMINI_API_KEY to add AI review".
    - **Team icon button** (`Users` icon, ghost icon button, tooltip "Team and sign-in") → `/team`. Only when the current user's role is admin (this includes the team-password session and local mode).
    - **First name** of the signed-in person (`.nav__user`, tooltip shows their email). Only for personal accounts, not for the team-password session or local mode.
    - **Sign out** (`LogOut` icon, ghost icon button, tooltip "Sign out"). Only when sign-in is switched on and someone is signed in. It is a form that POSTs to `/api/auth/logout`, which deletes the cookie and redirects to `/login`.
@@ -311,7 +311,7 @@ Blocks top to bottom (each `.block`, with a small uppercase kicker heading):
 
 1. **Risk summary** (`.risk`): big score "/100"; band badge; a gradient meter (moss to 20 %, gold to 50 %, clay to 100 %) with a dark marker at the score; counts row with coloured dots: "<n> issues" (clay, a button that switches to the Legal tab with the Issues filter), "<n> to check" (dark gold `--tone-warning`), "<n> passed" (moss).
 2. **AI banner** (only while AI is running or after it failed; see 3.6.9).
-3. **Summary**: kicker "Summary", right-hand tag "Written by Claude" with a sparkles icon (AI summary) or "From the automated checks". The summary paragraph.
+3. **Summary**: kicker "Summary", right-hand tag "Written by <name>" with a sparkles icon (AI summary) or "From the automated checks". `<name>` comes from the model id stored with the review (`result.ai.model`, through `aiNameFor`): "Gemini", "Claude" or "AI". Reviews keep the model id they were written with, so older ones still say "Written by Claude". The summary paragraph.
 4. **Key terms** (if any): kicker "Key terms", caption "Click a value to find it". A two-column grid of label/value pairs (`.terms`, one column under 720 px). Values that carry a quote are underlined buttons that highlight the passage in the viewer.
 5. **Signing entity** (only when the entity has a constitution profile; currently only AIC NCore): see `EntityProfileCard` in 5.9.
 6. **Contract register** (only when `result.register` is set): see `RegisterCard` in 5.12.
@@ -356,9 +356,9 @@ Findings are grouped by category in the order they arrive (already sorted issues
 #### 3.6.9 AI tab and AI banner
 
 - On first opening a review whose AI status is "pending", the page automatically POSTs `/api/reviews/<id>/ai` once (it runs synchronously, up to about a minute), then refreshes.
-- **Busy banner** (dashed box, spinning refresh icon): "Claude is reading the contract for a summary and any risks the rules missed. This can take a minute." Shown on Overview and AI tabs.
+- **Busy banner** (dashed box, spinning refresh icon): "<name> is reading the contract for a summary and any risks the rules missed. This can take a minute." (`<name>` from the review's stored model, as for "Written by" in 3.6.3). Shown on Overview and AI tabs.
 - **Failed banner**: sparkles icon, "AI review did not complete: <error>" and a secondary small button **Try again** that re-POSTs. A failed call also raises an error toast with the error (or "AI review failed").
-- AI tab content: if AI is not configured and there are no AI findings, caption "Set ANTHROPIC_API_KEY on the server to add an AI review." When AI is done: caption "Risks Claude found that the rule checks did not cover." then grouped findings or "No additional risks found.", then the muted section.
+- AI tab content: if AI is not configured and there are no AI findings, caption "Set GEMINI_API_KEY on the server to add an AI review." When AI is done: caption "Risks <name> found that the rule checks did not cover. Each one quotes the contract; points whose quote could not be found in the contract are left out."; when `result.ai.discarded` is above zero, a second caption "<n> AI point was left out because the quoted wording is not in the contract." ("<n> AI points were left out ..." for more than one); then grouped findings or "No additional risks found.", then the muted section.
 - Re-running the checks keeps a completed AI result.
 
 #### 3.6.10 Ask tab
@@ -428,7 +428,7 @@ On load the server also detects and saves an entity for older contracts that hav
 **Upload tray** (`.uploads`, fixed bottom right, 380 px, brown header): header "Adding <n> file(s)…" while active, otherwise "<n> added", with an X that clears the tray (disabled while active). One row per file, newest batch on top:
 - Icon: small loader (fixed on the reading icon during OCR, cycling while queued or uploading), moss check when done, clay alert on error.
 - Name (links to the new contract when done).
-- Status line: "Waiting"; during OCR the OCR progress text (default "Checking for scanned pages"); "Reading and indexing clauses…" while uploading; the error in clay ("Only PDF, Word or text files", server messages or "Upload failed").
+- Status line: "Waiting"; during OCR the OCR progress text (default "Checking for scanned pages"); "Reading and indexing clauses…" while uploading, "Trying again…" during an automatic retry; the error in clay ("Only PDF, Word or text files", or a plain-words message from `submitContract`, see architecture "Upload client").
 - When done, inline correction controls: contract type select, entity select ("Entity not set" plus entities) and a "Template" checkbox. Each change PATCHes `/api/repository/<id>` and refreshes the list (no toast, no error handling).
 - After the whole batch the page data refreshes.
 
@@ -455,7 +455,7 @@ The page shows three kinds of clause: **approved clauses** imported from clause 
 
 **Header row** (`.pagehead-row`): kicker "Clause library", title "Standard wording, by clause". Right: **Add a clause** (primary, plus icon; only admins and legal reviewers) and **Import clause PDFs** (secondary, upload icon; everyone). During import the secondary button shows the small loader and "Importing <i> of <n>…" and is disabled. Lead: "The standard wording for every clause, grouped into operational, financial, legal and compliance clauses: approved versions with the kinds of contract each is meant for, how we have drafted them in past contracts, and clauses you add yourselves. Reviews check every contract against them."
 
-**Import**: through the picker (PDF only, multiple) or by dropping files anywhere on the page (dark overlay "Drop clause library PDFs to import them"). Non-PDF files are ignored; if none are PDFs, error toast "Clause libraries are imported from PDF files". Files are sent one at a time to `/api/library` (no OCR). At the end: toast "<n> clause(s) added, <m> updated. Reviews use them from now on" when anything changed, and an error toast "Could not import <file names>: not a clause library export" for any that failed. Then the page refreshes.
+**Import**: through the picker (PDF only, multiple) or by dropping files anywhere on the page (dark overlay "Drop clause library PDFs to import them"). Non-PDF files are ignored; if none are PDFs, error toast "Clause libraries are imported from PDF files". Files are sent one at a time to `/api/library` (no OCR). At the end: toast "<n> clause(s) added, <m> updated. Reviews use them from now on" when anything changed, and an error toast "Could not import <file name>: <reason>" (several joined by "; ") for any that failed, with the server's or upload client's reason. Then the page refreshes.
 
 **Two-column body** (`.library`, 260 px sidebar; stacks under 1100 px):
 
@@ -700,9 +700,9 @@ Kicker "Contract register" with the source and date in italic on the right. Capt
 ### 5.11 AskPanel (`src/components/review/AskPanel.tsx`)
 
 A chat about the contract under review.
-- **Intro** (no conversation yet): sparkles tile; text "Ask anything about this contract: whether a clause is there, what a flag means, whether it meets your business rules and required clauses. Answers cite the clause or finding they come from."; when AI is off, caption "AI answers are off until an admin adds an Anthropic API key. Questions still show the most relevant clauses and findings."; suggestion chips that ask immediately: "Summarise this contract", "Summarise the flags and what to do about them", "Is there a termination clause? What does it say?", "Does this contract meet our business rules and required clauses?", "Explain the most serious flag", "What are the payment terms?". For AIC NCore contracts an extra first chip: "Does this fit AIC's objects and the limits in its MoA and AoA?"
+- **Intro** (no conversation yet): sparkles tile; text "Ask anything about this contract: whether a clause is there, what a flag means, whether it meets your business rules and required clauses. Answers cite the clause or finding they come from."; when AI is off, caption "AI answers are off until an admin adds a Gemini API key. Questions still show the most relevant clauses and findings."; suggestion chips that ask immediately: "Summarise this contract", "Summarise the flags and what to do about them", "Is there a termination clause? What does it say?", "Does this contract meet our business rules and required clauses?", "Explain the most serious flag", "What are the payment terms?". For AIC NCore contracts an extra first chip: "Does this fit AIC's objects and the limits in its MoA and AoA?"
 - **Thread**: the user's questions as brown right-aligned bubbles; answers left-aligned. While waiting: italic "Reading the contract…". Answers stream in as they are written. Errors appear in a clay row under the answer.
-- **Answer formatting**: paragraphs, bullet lists (lines starting "-", "*", "•", "1." or "1)"), **bold**, leading "#" removed. Citations like `[C3]`, `[F2]`, `[R1]` or `[C1, F2]` become small taupe chips: clause (C) and finding (F) chips locate the passage (tooltip "<title> · p.<n>. Show in contract"); rule (R) chips link to `/rules?tab=business`; unknown ids are shown faded and inert.
+- **Answer formatting**: paragraphs, bullet lists (lines starting "-", "*", "•", "1." or "1)"), **bold**, leading "#" removed. Citations like `[C3]`, `[F2]`, `[R1]` or `[C1, F2]` become small taupe chips: clause (C) and finding (F) chips locate the passage (tooltip "<title> · p.<n>. Show in contract"); rule (R) chips link to `/rules?tab=business`; unknown ids are shown faded and inert. When an answer cites an id that is not in the material, the server appends a note: "(Check: [<id>] does not match anything in this contract's material, so do not rely on that reference.)" (plural wording for several).
 - After each answer, "Most related clauses" with chips "<id> <title> · p.<n>" that locate the clause (tooltip shows the excerpt).
 - **Input** (sticky at the bottom of the panel): two-row textarea, placeholder "Ask about this contract, e.g. Is there a refund clause?". Enter sends, Shift+Enter adds a new line. Disabled while an answer streams. Buttons: **Start a new conversation** (ghost, rotate icon; only when there is a conversation) clears the thread; **Ask** (primary icon button, up arrow; disabled when empty or busy).
 - Request: POST `/api/reviews/<id>/ask` `{question, history}` where history is every earlier successful turn (the server uses the last eight). The response is newline-delimited JSON events: `refs` (citation targets and related clause ids), `text` (chunks), `error`, `done`. Without an API key the server returns a fallback answer listing the most related clauses and findings.
@@ -783,7 +783,7 @@ Link copied · <name> added · Your account is ready. Add the rest of the team b
 
 ### 9.3 Error toasts
 
-Server message or "Something went wrong" (review actions) · AI review failed / <AI error> · The checks could not finish · Could not save your feedback · Could not save the facts · Could not save changes · Could not remove this contract · Could not save the clause type · Could not save the change · Could not remove the clause · Could not change the clause · Clause libraries are imported from PDF files · Could not import <files>: not a clause library export · Could not update the rule · Could not update the check · team and clause messages from the server.
+Server message or "Something went wrong" (review actions) · AI review failed / <AI error> · The checks could not finish · Could not save your feedback · Could not save the facts · Could not save changes · Could not remove this contract · Could not save the clause type · Could not save the change · Could not remove the clause · Could not change the clause · Clause libraries are imported from PDF files · Could not import <file>: <reason> · Could not update the rule · Could not update the check · team and clause messages from the server.
 
 ---
 
@@ -1183,5 +1183,5 @@ These are behaviours in the current UI code that look unintended. The rebuild sh
 17. **Mixed dashes for missing values**: "–" (en dash) in most tables, "—" (em dash) in the Learning usefulness column.
 18. **Two different upload progress lists.** The home drop zone shows four cosmetic timed steps; the review page then shows six real stages with different wording.
 19. **Unused styles**: `.spinner`, `.card--pad`, `.panel-sunken` and all `.tn-*` utility classes; `.std-card` is used as a class name but has no rule.
-20. **Library import error message is generic.** Any failed import (including a sign-in or server error) is reported as "not a clause library export".
+20. **Retries can duplicate in rare cases.** The upload client retries once after a time-out or server error. If the first attempt had already saved the document before timing out, the retry adds a second copy, which has to be removed by hand.
 21. **Team page in local mode** offers "Create the first admin account" with a password even though sign-in is off, and lists "Switch off" on every row because the local user is never "you".

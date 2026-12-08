@@ -5,7 +5,8 @@ import { redirect } from "next/navigation";
 import { NavLinks } from "@/components/NavLinks";
 import { ToastProvider } from "@/components/Toast";
 import { SiteFooter } from "@/components/help/SiteFooter";
-import { aiEnabled } from "@/lib/ai/claude";
+import { aiEnabled, aiModel } from "@/lib/ai/provider";
+import { aiNameFor } from "@/lib/ai/names";
 import { authEnabled } from "@/lib/auth";
 import { currentUser } from "@/lib/users";
 import { LogOut, Users } from "lucide-react";
@@ -38,7 +39,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             </Link>
             <NavLinks />
             <div className="nav__end">
-              <span className={`badge ${aiEnabled() ? "badge--moss" : "badge--neutral"}`} title={aiEnabled() ? "Claude adds a summary and extra risks to every review" : "Set ANTHROPIC_API_KEY to add AI review"}>
+              <span className={`badge ${aiEnabled() ? "badge--moss" : "badge--neutral"}`} title={aiEnabled() ? `${aiNameFor(aiModel())} adds a summary and extra risks to every review` : "Set GEMINI_API_KEY to add AI review"}>
                 <span className="dot" aria-hidden />
                 <span className="nav__badge-text">{aiEnabled() ? "AI review on" : "Rule checks only"}</span>
               </span>

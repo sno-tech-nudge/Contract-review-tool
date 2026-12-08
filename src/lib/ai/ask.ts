@@ -1,4 +1,3 @@
-import Anthropic from "@anthropic-ai/sdk";
 import type { BusinessRule } from "@prisma/client";
 import { segment, type Segment } from "../contracts/segment";
 import { clauseTypeLabel, contractTypeLabel } from "../contracts/types";
@@ -11,7 +10,7 @@ import { embedPassages, embedQuery, similarity } from "../embeddings";
 import { cosine, TfIdf, tokenize } from "../text/similarity";
 import { DocText, excerpt } from "../text/locate";
 import type { Finding, ReviewResult } from "../review/types";
-import { aiEnabled, aiModel } from "./claude";
+import { aiEnabled, aiModel, aiProvider } from "./provider";
 import { LAWS, LEGAL_RULES } from "../checks/legal/rules";
 import type { LegalRuleOverride } from "../checks/legal";
 import { natureLabel, statusLabel } from "../register/match";
@@ -19,9 +18,11 @@ import { natureLabel, statusLabel } from "../register/match";
 // "Ask about this contract": answers questions about one reviewed contract,
 // grounded in its clauses, its findings and the team's rules. Clauses are
 // ranked by meaning to choose the sources shown for each question; for a
-// contract of ordinary length Claude also sees every clause, so a clause the
+// contract of ordinary length the AI also sees every clause, so a clause the
 // ranking missed is never reported as absent. Every statement must cite a
-// clause [C3], finding [F2] or rule [R1] from the material it was given.
+// clause [C3], finding [F2] or rule [R1] from the material it was given; a
+// citation to anything that is not in the material is called out after the
+// answer.
 
 export type Ref = { id: string; kind: "clause" | "finding" | "rule"; title: string; quote?: string; page?: number };
 export type AskTurn = { role: "user" | "assistant"; content: string };
@@ -215,38 +216,47 @@ export async function* answer(context: Context, question: string, history: AskTu
     return;
   }
 
-  const client = new Anthropic();
-  const messages: Anthropic.Beta.BetaMessageParam[] = [...history.slice(-8).map((t) => ({ role: t.role, content: t.content })), { role: "user", content: question }];
+  const turns = [...history.slice(-8), { role: "user" as const, content: question }];
+  let written = "";
   try {
-    const stream = client.beta.messages.stream({
-      model: aiModel(),
-      max_tokens: 64000,
-      betas: ["server-side-fallback-2026-07-01"],
-      fallbacks: "default",
-      output_config: { effort: "medium" },
-      // the contract and findings stay the same across questions: cached
-      system: [
-        { type: "text", text: INSTRUCTIONS },
-        { type: "text", text: context.system, cache_control: { type: "ephemeral" } },
-      ],
-      messages,
-    });
-    for await (const event of stream) {
-      if (event.type === "content_block_delta" && event.delta.type === "text_delta") yield { type: "text", text: event.delta.text };
+    const stream =
+      aiProvider() === "gemini"
+        ? (await import("./gemini")).geminiStream({
+            system: `${INSTRUCTIONS}\n\n${context.system}`,
+            // a Gemini conversation starts with a user turn
+            contents: turns
+              .slice(turns.findIndex((t) => t.role === "user"))
+              .map((t) => ({ role: t.role === "assistant" ? ("model" as const) : ("user" as const), parts: [{ text: t.content }] })),
+            thinking: "medium",
+          })
+        : (await import("./claude")).claudeAskStream(INSTRUCTIONS, context.system, turns, aiModel());
+    for await (const part of stream) {
+      if (part.text) {
+        written += part.text;
+        yield { type: "text", text: part.text };
+      }
+      if (part.problem) yield { type: "text", text: `\n\n(${part.problem})` };
     }
-    const final = await stream.finalMessage();
-    if (final.stop_reason === "refusal") yield { type: "error", message: "The model declined to answer this question." };
-    else if (final.stop_reason === "max_tokens") yield { type: "text", text: "\n\n(The answer was cut short.)" };
   } catch (err) {
     console.error(err);
-    yield { type: "error", message: err instanceof Anthropic.AuthenticationError ? "The Anthropic API key is not valid." : "Could not get an answer just now. Try again." };
+    yield { type: "error", message: err instanceof Error && /key was rejected|usage limit|not available to this key|busy/.test(err.message) ? err.message : "Could not get an answer just now. Try again." };
   }
+  const unknown = unknownCitations(written, context.refs);
+  if (unknown.length)
+    yield { type: "text", text: `\n\n(Check: ${unknown.map((id) => `[${id}]`).join(", ")} ${unknown.length === 1 ? "does" : "do"} not match anything in this contract's material, so do not rely on ${unknown.length === 1 ? "that reference" : "those references"}.)` };
   yield { type: "done" };
+}
+
+// Citations in an answer that point to no clause, finding or rule it was given.
+export function unknownCitations(text: string, refs: Ref[]): string[] {
+  const known = new Set(refs.map((r) => r.id));
+  const cited = [...text.matchAll(/\[([^\]\n]{1,60})\]/g)].flatMap((m) => m[1].split(/[\s,;]+/)).filter((id) => /^[CFRG]\d+$/.test(id));
+  return [...new Set(cited.filter((id) => !known.has(id)))];
 }
 
 function fallbackAnswer(context: Context, question: string): string {
   const q = question.toLowerCase();
-  const lines: string[] = ["AI answers are switched off: an admin can add an Anthropic API key to turn them on. Until then, here is what the checks found."];
+  const lines: string[] = ["AI answers are switched off: an admin can add a Gemini API key to turn them on. Until then, here is what the checks found."];
   if (/criteri|evaluat|assess|lens|what (?:does|do) (?:the|this) (?:tool|review) check|how (?:is|was|are) (?:this|it|contracts?) (?:reviewed|checked|scored)|business logic|rules? (?:apply|used|followed)/.test(q)) {
     const rules = context.system.split("\n").filter((l) => /^\[R\d+\]/.test(l));
     const group = (test: (l: string) => boolean, heading: string) => {

@@ -19,7 +19,7 @@ const HOW = [
   ["Type and entity", "The type comes from the contract's title and wording, from corrections the team has made on similar contracts, or, when the title names no type, from the contract register. The entity comes from the names in the contract; \"NLF\" in capitals means The/Nudge."],
   ["Facts and register", "Value, duration, counterparty and its size are read from the contract; donor and programme come from the register when the counterparty is in it."],
   ["Four checks", "Boilerplate: each clause against the closest clause in our signed contracts of the same type and the clause library; a clause is reported missing only when our past contracts of that type normally have it. Legal: FCRA, CSR, income tax, GST, the DPDP Act, stamp duty, governing law and safeguarding, plus the constitutions of AIC delta and The/Nudge. Business: the team's own rules and limits. Register: the signing entity, the contract type against the register's nature, and whether a grant names its donor."],
-  ["Findings and risk score", "Every finding cites the passage it is about. Team feedback mutes, lowers or raises checks per contract type. With AI on, Claude adds a summary, extra risks and answers in Ask."],
+  ["Findings and risk score", "Every finding cites the passage it is about. Team feedback mutes, lowers or raises checks per contract type. With AI on, Gemini adds a summary, extra risks and answers in Ask; any AI point whose quote is not found in the contract is left out."],
   ["A legal reviewer signs off", "A person reads the findings and the contract and approves through the usual sign-off. Their votes, flagged misses and corrections teach the tool."],
 ] as const;
 
@@ -158,7 +158,7 @@ export function SopContent() {
         </ul>
         <h4>AI and outside services</h4>
         <ul>
-          <li>AI (Claude) is optional; the badge in the top bar shows whether it is on. When it is on, the contract&apos;s text and the review context, including the register&apos;s record for that counterparty, are sent to Anthropic. When it is off, no contract text goes to any AI service.</li>
+          <li>AI (Google Gemini) is optional; the badge in the top bar shows whether it is on. When it is on, the contract&apos;s text and the review context, including the register&apos;s record for that counterparty, are sent to Google. Use a key from a Google Cloud project with billing switched on: on Google&apos;s free tier, prompts may be used to improve Google&apos;s products and read by human reviewers, and Google&apos;s terms say not to send confidential information there. When AI is off, no contract text goes to any AI service.</li>
           <li>Treat AI findings and Ask answers as leads to check against the passage they cite, never as facts.</li>
           <li>Do not connect other outside services without the admin&apos;s agreement.</li>
         </ul>

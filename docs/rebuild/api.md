@@ -26,7 +26,7 @@ Contents:
 - Dates in JSON are ISO 8601 strings (Prisma `DateTime` serialised by `NextResponse.json`).
 - Fields that hold lists in the database are semicolon-joined strings (for example `Document.tags`, `BusinessRule.appliesTo`). Endpoints that return raw rows return them in that form.
 
-Environment variables mentioned in this document (names only): `APP_PASSWORD`, `AUTH_SECRET`, `VERCEL`, `NODE_ENV`, `BLOB_READ_WRITE_TOKEN`, `STORAGE_DIR`, `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL`, `VERCEL_GIT_COMMIT_SHA`, `VERCEL_ENV`.
+Environment variables mentioned in this document (names only): `APP_PASSWORD`, `AUTH_SECRET`, `VERCEL`, `NODE_ENV`, `BLOB_READ_WRITE_TOKEN`, `STORAGE_DIR`, `GEMINI_API_KEY`, `GOOGLE_API_KEY`, `GEMINI_MODEL`, `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL`, `VERCEL_GIT_COMMIT_SHA`, `VERCEL_ENV`.
 
 ---
 
@@ -139,10 +139,14 @@ Note that on Vercel a request body over 4.5 MB fails before reaching the functio
 Used by `POST /api/reviews`, `POST /api/repository` and `POST /api/reviews/:id/to-repository`.
 
 1. File type from the extension (`mimeFor` in `src/lib/extract.ts`): `.pdf` (`application/pdf`), `.docx` (`application/vnd.openxmlformats-officedocument.wordprocessingml.document`), `.txt` (`text/plain`). Anything else: `IngestError("Only PDF, Word (.docx) and plain text files are supported.")`.
-2. Text extraction: PDF per page with unpdf; Word and text as a single page.
+2. Text extraction: PDF per page with unpdf; Word and text as a single page. If extraction throws, the error is logged and becomes an `IngestError` naming the likely cause:
+   - A password or encryption error: "This PDF is password-protected. Save a copy without the password and upload that."
+   - Another PDF error: "This PDF could not be opened. It may be damaged: save a fresh copy (for example with Print to PDF) and upload it again."
+   - Word: "This Word file could not be opened. It may be damaged, or an old .doc file renamed to .docx: open it in Word, save it as .docx and upload it again."
+   - Otherwise: "This file could not be read. Check that it opens on your computer and upload it again."
 3. OCR merge (`mergeOcr`): `ocrPages` is used only if it is an array with exactly one entry per page and at most 2,000,000 characters in total; an entry replaces a page only when that page has fewer than 30 non-space characters (`SCANNED_PAGE_CHARS`). If any page was replaced, `Document.textSource = "ocr"`, otherwise `"pdf"` (also for Word and text files).
-4. Fewer than 50 non-space characters in total: `IngestError("No readable text found. If this is a scanned PDF, upload it again here and let the text recognition finish.")`.
-5. Contract type guess (keyword rules plus learned nearest-neighbour examples), clause segmentation, clause type learning, and clause meaning vectors. Computing vectors writes new rows to the `Embedding` table (a cache keyed by a hash of model and text).
+4. Fewer than 50 non-space characters in total: for a PDF `IngestError("No readable text found. If this is a scanned PDF, upload it again here and let the text recognition finish.")`; for Word or text `IngestError("This file has almost no text in it, so there is nothing to read. Check it is the full contract.")`.
+5. Contract type guess (keyword rules plus learned nearest-neighbour examples), clause segmentation, clause type learning, and clause meaning vectors. Computing vectors writes new rows to the `Embedding` table (a cache keyed by a hash of model and text). Vectors have a 40-second budget (`EMBED_BUDGET_MS`): if the model is slow to load or the contract is very long, the file is stored without them (clause types from word matching only) instead of the upload timing out.
 6. File storage: if the file is not already in storage (multipart upload, or `to-repository`), `saveFile` stores it at `blob:contracts/<YYYY-MM>/<uuid><ext>` in the private Blob store, or at `<YYYY-MM>/<uuid><ext>` under `STORAGE_DIR` (default `storage/`) on disk. On Vercel without Blob, it throws "File storage is not configured. Connect a Vercel Blob store to this project (BLOB_READ_WRITE_TOKEN)."
 7. Writes one `Document` row (`kind`, `title` from `opts.title` or the file name with the extension removed and `_`/`-` turned into spaces, `fileName`, `mimeType`, `size`, `storageKey`, `contractType` = the given type or the guess, `entity` = the given entity if valid else detected from the text, `counterparty`, `tags`, `isTemplate`, `pageCount`, `textSource`, `text`, `pagesJson`) and one `Clause` row per segment (`position`, `heading` up to 200 characters, `text`, `clauseType`, `page`).
 8. Training example: if a contract type was given and `opts.learnType !== false`, `learnContractType` upserts a `TrainingExample` (`kind: "contract_type"`, `sourceId` = the new document id, `label` = the type, `text` = first 6,000 characters of flattened text) and logs a `contract_type` learning event if the type differs from the guess.
@@ -302,7 +306,7 @@ PDFs are rendered in the browser with pdf.js from `GET /api/files/:id`; plain-te
 
 #### POST /api/reviews
 
-Source: `src/app/api/reviews/route.ts`. Any signed-in user. `runtime = "nodejs"`, `maxDuration = 60`.
+Source: `src/app/api/reviews/route.ts`. Any signed-in user. `runtime = "nodejs"`, `maxDuration = 300`.
 
 Request: contract upload (section 3.1). Fields used:
 
@@ -337,11 +341,17 @@ Response: `200 { "ok": true }`. Error: `404 { error: "Review not found." }`.
 
 Source: `src/app/api/reviews/[id]/ai/route.ts`. Any signed-in user. `runtime = "nodejs"`, `maxDuration = 300`. No body.
 
-Adds Claude's summary, key terms and extra risks to a finished review. Calls `aiReview` (`src/lib/ai/claude.ts`): Anthropic Messages API with structured output, model `ANTHROPIC_MODEL` or the default in that file, the whole contract text and the existing non-pass findings.
+Adds the AI's summary, key terms and extra risks to a finished review. Calls `aiReview` (`src/lib/ai/review.ts`) with the title, contract type, signing entity, the whole contract text and the existing non-pass findings. The provider comes from `aiProvider()` (`src/lib/ai/provider.ts`): Google Gemini (`generateContent` over REST, JSON output, model `GEMINI_MODEL` or `gemini-3.8-flash`) when `GOOGLE_API_KEY` or `GEMINI_API_KEY` is set, else Claude (Anthropic Messages API with structured output, model `ANTHROPIC_MODEL` or `claude-opus-5-5`) when `ANTHROPIC_API_KEY` is set. The answer is then checked against the contract: a key term or risk whose quote is not found word for word in the contract is dropped (see `learning-and-ai.md` 2.1.4).
 
-Errors before the call: `400 { error: "AI review is not configured." }` (no `ANTHROPIC_API_KEY`), `404 { error: "Review not found." }`.
+Errors before the call: `400 { error: "AI review is not configured." }` (no AI key), `404 { error: "Review not found." }`.
 
-Side effects: rewrites `Review.resultJson`: `summary` (AI), `summarySource: "ai"`, `keyTerms` (each with a `page` found by matching the first 50 characters of its quote), `findings` (previous `check: "ai"` findings replaced by the new ones, then re-sorted), `ai: { status: "done", model }`. If the AI call fails, only `ai` changes, to `{ status: "failed", model, error }`, where `error` is one of: "The Anthropic API key was rejected. Check ANTHROPIC_API_KEY.", "The AI service is busy. Try again in a minute.", "The AI service returned an error (`<status>`).", or the error's own message. `Review.riskScore` is recalculated either way.
+Side effects: rewrites `Review.resultJson`: `summary` (AI), `summarySource: "ai"`, `keyTerms` (each with a `page` found by matching the first 50 characters of its quote), `findings` (previous `check: "ai"` findings replaced by the new ones, then re-sorted), `ai: { status: "done", model, discarded }` (`discarded` = how many AI key terms and risks were dropped by the quote check). If the AI call fails, only `ai` changes, to `{ status: "failed", model, error }`. `error` is a plain-words message:
+
+- Gemini: "The Gemini API key was rejected. Check GEMINI_API_KEY." (401, 403, or an error about the API key); "The model "`<model>`" is not available to this key. Check GEMINI_MODEL." (404); "The Gemini API's usage limit was reached. Try again in a minute, or check the project's quota." (429); "The Gemini service is busy or unavailable. Try again in a minute." (5xx); "The Gemini API returned an error (`<status>`)[: `<detail>`]." (other); "Gemini declined to read this contract (`<reason>`)."; "The AI answer was cut short."; "Gemini stopped without a usable answer (`<reason>`)."
+- Claude: "The Anthropic API key was rejected. Check ANTHROPIC_API_KEY.", "The AI service is busy. Try again in a minute.", "The AI service returned an error (`<status>`).", "The model declined to review this document."
+- Either: "The AI review returned an unexpected format.", "The AI service took too long to answer. Try again." (the Gemini call is cut off after 280 seconds), or the error's own message.
+
+`Review.riskScore` is recalculated either way.
 
 Response: always `200 { "status": "done" | "failed", "error"?: string }` once the review exists.
 
@@ -366,7 +376,7 @@ Response: `200`, `Content-Type: application/x-ndjson; charset=utf-8`, `Cache-Con
 |---|---|---|
 | `refs` | `{ "type": "refs", "refs": Ref[], "sources": string[] }` | Always first, exactly once. |
 | `text` | `{ "type": "text", "text": string }` | Zero or more. Append each `text` to the answer in order. |
-| `error` | `{ "type": "error", "message": string }` | At most once, after any text. |
+| `error` | `{ "type": "error", "message": string }` | At most once, after the streamed answer text (a citation check `text` can still follow it). |
 | `done` | `{ "type": "done" }` | Always last. |
 
 `Ref` is `{ "id": string, "kind": "clause" | "finding" | "rule", "title": string, "quote"?: string, "page"?: number }`:
@@ -381,14 +391,14 @@ The answer text cites these ids in square brackets, for example `[C4]`, `[F2]`, 
 
 Paths through the stream:
 
-- No `ANTHROPIC_API_KEY`: `refs`, one `text` (a fallback that starts "AI answers are switched off: an admin can add an Anthropic API key to turn them on. ..." and lists the most related clauses and findings, or a summary and the top open findings when the question asks for a summary or overview), `done`.
-- AI configured: `refs`, then one `text` per streamed text delta from Claude. If the model refused: `error` with "The model declined to answer this question.". If it hit the token limit: an extra `text` "\n\n(The answer was cut short.)". If the call failed: `error` with "The Anthropic API key is not valid." (authentication error) or "Could not get an answer just now. Try again.". Then `done`.
+- No AI key: `refs`, one `text` (a fallback that starts "AI answers are switched off: an admin can add a Gemini API key to turn them on. ..." and lists the most related clauses and findings, or a summary and the top open findings when the question asks for a summary or overview), `done`.
+- AI configured: `refs`, then one `text` per streamed piece of the answer from Gemini (`streamGenerateContent`, server-sent events; thinking parts are not forwarded) or, as the fallback, Claude. If the model stopped early, an extra `text` "\n\n(`<problem>`)": for Gemini "The AI answer was cut short.", "Gemini declined to read this contract (`<reason>`)." or "Gemini stopped without a usable answer (`<reason>`)."; for Claude "The answer was cut short." or "The model declined to answer this question.". If the call failed: `error` with the provider's message when it is about the key, the usage limit, the model not being available to the key, or the service being busy (the Gemini and Claude messages listed under `POST /api/reviews/:id/ai`), otherwise "Could not get an answer just now. Try again." (also when the Gemini stream is cut off after 120 seconds). Then, if the answer written so far cites a `[C…]`, `[F…]`, `[R…]` or `[G…]` id that is not in `refs`, one more `text`: "\n\n(Check: [`<id>`], ... does (or do) not match anything in this contract's material, so do not rely on that reference (or those references).)". Then `done`.
 
 The HTTP status is 200 even when an `error` event is sent.
 
 #### POST /api/reviews/:id/facts
 
-Source: `src/app/api/reviews/[id]/facts/route.ts`. Any signed-in user. `maxDuration = 60`.
+Source: `src/app/api/reviews/[id]/facts/route.ts`. Any signed-in user. `maxDuration = 300`.
 
 A reviewer corrects or adds facts that business rule exceptions depend on. Request JSON; every key is optional and only keys present are changed:
 
@@ -447,7 +457,7 @@ Response: `200`, the created `MissedIssue` row: `{ id, reviewId, contractType, q
 
 #### POST /api/reviews/:id/rerun
 
-Source: `src/app/api/reviews/[id]/rerun/route.ts`. Any signed-in user. `maxDuration = 60`.
+Source: `src/app/api/reviews/[id]/rerun/route.ts`. Any signed-in user. `maxDuration = 300`.
 
 Re-runs the checks, optionally as a different contract type or for a different entity. Also used to retry a failed review (the progress screen posts with no body). Request JSON (optional):
 
@@ -462,7 +472,7 @@ Response: `200 { "ok": true }`. Errors: `404 { error: "Review not found." }`; a 
 
 #### POST /api/reviews/:id/to-repository
 
-Source: `src/app/api/reviews/[id]/to-repository/route.ts`. Any signed-in user. `maxDuration = 60`.
+Source: `src/app/api/reviews/[id]/to-repository/route.ts`. Any signed-in user. `maxDuration = 300`.
 
 Files a reviewed contract into the repository so later reviews learn from it. Request JSON: `{ "isTemplate"?: boolean }` (the UI sends `{}`).
 
@@ -474,7 +484,7 @@ Response: `200 { "id": string }` (the new repository document id). Errors: `404 
 
 #### POST /api/repository
 
-Source: `src/app/api/repository/route.ts`. Any signed-in user. `runtime = "nodejs"`, `maxDuration = 60`. One file per request (the client uploads files one by one).
+Source: `src/app/api/repository/route.ts`. Any signed-in user. `runtime = "nodejs"`, `maxDuration = 300`. One file per request (the client uploads files one by one).
 
 Request: contract upload (section 3.1). Fields used:
 
@@ -532,7 +542,7 @@ Response: `200 { "ok": true }`.
 
 #### POST /api/library
 
-Source: `src/app/api/library/route.ts`. Any signed-in user. `maxDuration = 60`. Imports one clause-library PDF export (standard and alternative wording per topic).
+Source: `src/app/api/library/route.ts`. Any signed-in user. `maxDuration = 300`. Imports one clause-library PDF export (standard and alternative wording per topic).
 
 Request: contract upload (section 3.1); no extra fields. The file name must end in `.pdf`.
 
@@ -794,7 +804,7 @@ Reads:
 
 - `x-pathname` request header (set by the middleware) to tell whether the page is public (`/login`, `/setup`).
 - `currentUser()` for non-public pages. If auth is on and the result is `null` (no session, switched-off account, team session after accounts exist), redirects to `/login?next=<path>`.
-- `aiEnabled()` (is `ANTHROPIC_API_KEY` set) for the "AI review on" / "Rule checks only" badge; `authEnabled()` for the sign-out button.
+- `aiEnabled()` (is `GOOGLE_API_KEY`, `GEMINI_API_KEY` or `ANTHROPIC_API_KEY` set, `src/lib/ai/provider.ts`) for the "AI review on" / "Rule checks only" badge, and `aiModel()` for the name in its tooltip; `authEnabled()` for the sign-out button.
 
 Shows: the Team link only to admins; the user's first name and email (as a tooltip) for a person; a notice for a team-password session asking them to create their own admin account.
 

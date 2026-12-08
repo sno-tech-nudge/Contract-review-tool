@@ -64,7 +64,7 @@ Entry point: `computeReview(input: ReviewInputs): Promise<ReviewResult>` in `src
 | `clauseExamples` | every `TrainingExample` with `kind = "clause_type"`, `fromPerson = !sourceId.startsWith("library:")` |
 | `useMeaning` | always `true` in `run.ts` |
 | `previous` | the review's earlier result if the review exists and is `COMPLETE` |
-| `ai` | `{status: "pending", model}` if an Anthropic key is configured, else `{status: "off"}` |
+| `ai` | `{status: "pending", model}` if an AI key is configured (`aiEnabled()` and `aiModel()` in `src/lib/ai/provider.ts`: a Gemini key, or an Anthropic key when there is no Gemini key), else `{status: "off"}` |
 
 If `opts.contractType` was given and accepted, `run.ts` also records it as a training example (`learnContractType`), before computing. If the chosen type differs from the stored one, the document's type is updated.
 
@@ -882,7 +882,7 @@ Stable sort by status (`issue` 0, `warning` 1, `pass` 2), then by severity in `K
 
 ### 17.2 Earlier AI findings and summary
 
-AI findings come from a separate step (`POST /api/reviews/[id]/ai`, `src/lib/ai/claude.ts`): `id: ai-${n}`, `ruleKey: ai:${slug(category)}`, `check: ai`, `status: issue`, uncalibrated when first added; it also replaces the summary and key terms (`summarySource = "ai"`) and sets `ai.status = "done"`. On a re-run of the same review:
+AI findings come from a separate step (`POST /api/reviews/[id]/ai`, `src/lib/ai/review.ts`; Gemini, or Claude as fallback): `id: ai-${n}`, `ruleKey: ai:${slug(category)}`, `check: ai`, `status: issue`, uncalibrated when first added. Only risks and key terms whose quote is found word for word in the contract are kept (`groundAiReview`); the number dropped is stored in `ai.discarded`. The step also replaces the summary and key terms (`summarySource = "ai"`) and sets `ai.status = "done"`. On a re-run of the same review:
 
 - `previousAi` = the earlier result's `ai` findings, each with `learning` removed and severity restored to `learning.originalSeverity` if present, then re-calibrated.
 - If the earlier `summarySource` was `ai`: keep its `summary` and `summarySource`, and its `keyTerms` if non-empty (else the new rule-based ones). Otherwise `summary = ruleSummary(...)`, `summarySource = "rules"`, fresh key terms.
