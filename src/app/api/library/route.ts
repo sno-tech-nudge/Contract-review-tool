@@ -5,7 +5,7 @@ import { importLibrary } from "@/lib/library";
 import { parseClauseLibrary } from "@/lib/library/parse";
 import { deleteFile } from "@/lib/storage";
 
-export const maxDuration = 60;
+export const maxDuration = 300; // long or scanned contracts and a cold start can take minutes
 
 // Import one clause-library PDF (standard and alternative clauses per topic).
 export async function POST(request: Request) {

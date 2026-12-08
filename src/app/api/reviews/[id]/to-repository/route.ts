@@ -5,7 +5,7 @@ import { ingestFile } from "@/lib/contracts/ingest";
 import { readFile } from "@/lib/storage";
 import type { ContractType } from "@/lib/contracts/types";
 
-export const maxDuration = 60;
+export const maxDuration = 300; // long or scanned contracts and a cold start can take minutes
 
 // Files a reviewed contract into the repository so future reviews learn from it.
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {

@@ -5,7 +5,7 @@ import { CONTRACT_TYPE_KEYS, type ContractType } from "@/lib/contracts/types";
 import { runReview } from "@/lib/review/run";
 import { isEntity } from "@/lib/contracts/entities";
 
-export const maxDuration = 60;
+export const maxDuration = 300; // long or scanned contracts and a cold start can take minutes
 
 // Re-run the checks, optionally with a corrected contract type.
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {

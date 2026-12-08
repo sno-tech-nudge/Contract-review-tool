@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Check, CircleAlert, FileUp } from "lucide-react";
 import { CONTRACT_TYPES, CONTRACT_TYPE_KEYS } from "@/lib/contracts/types";
 import { describeOcr, recogniseScannedPages, type OcrProgress } from "@/lib/ocr-client";
-import { sendContract } from "@/lib/upload-client";
+import { submitContract } from "@/lib/upload-client";
 import { ContractLoader } from "@/components/ContractLoader";
 
 const ACCEPT = ".pdf,.docx,.txt";
@@ -54,9 +54,7 @@ export function ReviewUpload({ repositoryCount, legalRuleCount, directUpload }: 
       }
       setPhase("upload");
       try {
-        const res = await sendContract("/api/reviews", file, contractType ? { contractType } : {}, directUpload, ocrPages);
-        const json = await res.json();
-        if (!res.ok) throw new Error(json.error ?? "Upload failed.");
+        const json = await submitContract<{ id: string }>("/api/reviews", file, contractType ? { contractType } : {}, directUpload, ocrPages);
         setStep(steps.length);
         router.push(`/review/${json.id}`);
       } catch (e) {

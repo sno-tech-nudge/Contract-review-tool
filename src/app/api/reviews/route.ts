@@ -6,7 +6,7 @@ import { prisma } from "@/lib/db";
 import { runReviewInBackground } from "@/lib/review/background";
 
 export const runtime = "nodejs";
-export const maxDuration = 60;
+export const maxDuration = 300; // long or scanned contracts and a cold start can take minutes
 
 // Upload a contract and start its review. The response returns as soon as the
 // file is stored and read; the checks run afterwards and the review page

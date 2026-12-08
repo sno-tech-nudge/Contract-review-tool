@@ -7,7 +7,7 @@ import { BookOpen, Copy, Pencil, Plus, Scale, Search, Trash2, Upload } from "luc
 import { CLAUSE_CATEGORIES, CLAUSE_TYPES, CLAUSE_TYPE_KEYS, CONTRACT_TYPES, CONTRACT_TYPE_KEYS, clauseTypeLabel, contractTypeLabel } from "@/lib/contracts/types";
 import { CustomClauseCard, CustomClauseEditor, type CustomClauseView } from "./CustomClauses";
 import { MODEL_CLAUSES, MODEL_CLAUSE_SOURCE } from "@/lib/checks/model-clauses";
-import { sendContract } from "@/lib/upload-client";
+import { submitContract } from "@/lib/upload-client";
 import { ContractLoader } from "@/components/ContractLoader";
 import { useToast } from "@/components/Toast";
 
@@ -217,19 +217,17 @@ export function ClauseLibrary({
     setImporting({ done: 0, total: files.length });
     for (let i = 0; i < files.length; i++) {
       try {
-        const res = await sendContract("/api/library", files[i], {}, directUpload);
-        const body = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(body.error);
+        const body = await submitContract<{ added?: number; updated?: number }>("/api/library", files[i], {}, directUpload);
         added += body.added ?? 0;
         updated += body.updated ?? 0;
-      } catch {
-        failed.push(files[i].name);
+      } catch (e) {
+        failed.push(`${files[i].name}: ${e instanceof Error ? e.message : "upload failed"}`);
       }
       setImporting({ done: i + 1, total: files.length });
     }
     setImporting(null);
     if (added || updated) toast(`${added} clause${added === 1 ? "" : "s"} added${updated ? `, ${updated} updated` : ""}. Reviews use them from now on`);
-    if (failed.length) toast(`Could not import ${failed.join(", ")}: not a clause library export`, "error");
+    if (failed.length) toast(`Could not import ${failed.join("; ")}`, "error");
     router.refresh();
   };
 

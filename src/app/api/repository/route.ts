@@ -4,7 +4,7 @@ import { ingestFile } from "@/lib/contracts/ingest";
 import { CONTRACT_TYPE_KEYS, type ContractType } from "@/lib/contracts/types";
 
 export const runtime = "nodejs";
-export const maxDuration = 60;
+export const maxDuration = 300; // long or scanned contracts and a cold start can take minutes
 
 // Adds one file to the repository. The client uploads files one at a time so
 // each can show its own progress and error.

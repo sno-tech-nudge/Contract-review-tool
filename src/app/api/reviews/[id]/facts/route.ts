@@ -5,7 +5,7 @@ import { logLearning } from "@/lib/learning";
 import { runReview } from "@/lib/review/run";
 import { FACT_FIELDS, type ContractFacts } from "@/lib/checks/facts";
 
-export const maxDuration = 60;
+export const maxDuration = 300; // long or scanned contracts and a cold start can take minutes
 
 // A reviewer corrects or adds facts about the contract (its value, duration,
 // counterparty, the counterparty's headcount); the checks then run again so

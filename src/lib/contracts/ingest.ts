@@ -24,6 +24,31 @@ export type IngestOptions = {
 
 export class IngestError extends Error {}
 
+// How long an upload waits for clause meaning vectors before storing the file
+// without them (word matching still works; reviews compute vectors later).
+const EMBED_BUDGET_MS = 40_000;
+
+function withinTime<T>(work: Promise<T | null>, ms: number): Promise<T | null> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<null>((resolve) => {
+    timer = setTimeout(() => {
+      console.warn(`Embeddings took over ${ms / 1000}s; storing the file without them.`);
+      resolve(null);
+    }, ms);
+  });
+  return Promise.race([work, late]).finally(() => clearTimeout(timer));
+}
+
+// A file that opened but could not be read, in words a person can act on.
+function unreadableMessage(err: unknown, mimeType: string): string {
+  const text = err instanceof Error ? `${err.name} ${err.message}` : String(err);
+  if (/password|encrypt/i.test(text)) return "This PDF is password-protected. Save a copy without the password and upload that.";
+  if (mimeType === "application/pdf") return "This PDF could not be opened. It may be damaged: save a fresh copy (for example with Print to PDF) and upload it again.";
+  if (mimeType.includes("wordprocessingml"))
+    return "This Word file could not be opened. It may be damaged, or an old .doc file renamed to .docx: open it in Word, save it as .docx and upload it again.";
+  return "This file could not be read. Check that it opens on your computer and upload it again.";
+}
+
 export function titleFromFileName(fileName: string): string {
   return fileName
     .replace(/\.[^.]+$/, "")
@@ -46,20 +71,32 @@ async function ingest(buffer: Buffer, fileName: string, opts: IngestOptions) {
   const mimeType = mimeFor(fileName);
   if (!mimeType) throw new IngestError("Only PDF, Word (.docx) and plain text files are supported.");
 
-  const extracted = await extractText(buffer, mimeType);
+  let extracted: Awaited<ReturnType<typeof extractText>>;
+  try {
+    extracted = await extractText(buffer, mimeType);
+  } catch (err) {
+    console.error("Could not read an uploaded file:", err);
+    throw new IngestError(unreadableMessage(err, mimeType));
+  }
   const { pages, usedOcr } = mergeOcr(extracted.pages, opts.ocrPages);
   const pageCount = extracted.pageCount;
   const doc = new DocText(pages);
   if (doc.full.replace(/\s/g, "").length < 50) {
-    throw new IngestError("No readable text found. If this is a scanned PDF, upload it again here and let the text recognition finish.");
+    throw new IngestError(
+      mimeType === "application/pdf"
+        ? "No readable text found. If this is a scanned PDF, upload it again here and let the text recognition finish."
+        : "This file has almost no text in it, so there is nothing to read. Check it is the full contract."
+    );
   }
 
   const models = await loadLearnedModels();
   const detected = guessContractType(doc.full, models);
   // types people confirmed for near-identical clauses, by meaning when the
-  // model is available (it also caches the vectors later reviews compare against)
+  // model is available (it also caches the vectors later reviews compare against).
+  // Only a refinement: if the model is slow to load or the contract is very
+  // long, the file is stored without it rather than the upload timing out.
   let segments = segment(doc, (h, t) => learnedClauseType(h, t, models));
-  const vectors = await tryEmbedPassages(segments.map((s) => `${s.heading} ${s.text}`));
+  const vectors = await withinTime(tryEmbedPassages(segments.map((s) => `${s.heading} ${s.text}`)), EMBED_BUDGET_MS);
   if (vectors) segments = await applyLearnedTypes(segments, vectors, await clauseExamples());
   const storageKey = opts.storageKey ?? (await saveFile(buffer, fileName, mimeType));
 

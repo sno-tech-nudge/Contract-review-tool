@@ -8,7 +8,7 @@ import { CONTRACT_TYPES, CONTRACT_TYPE_KEYS, contractTypeLabel } from "@/lib/con
 import { ENTITIES, ENTITY_KEYS, entityLabel } from "@/lib/contracts/entities";
 import { extOf, formatDate, formatSize } from "@/components/ui";
 import { describeOcr, recogniseScannedPages } from "@/lib/ocr-client";
-import { sendContract } from "@/lib/upload-client";
+import { submitContract } from "@/lib/upload-client";
 import { ContractLoader } from "@/components/ContractLoader";
 
 export type RepoDoc = {
@@ -87,15 +87,15 @@ export function RepositoryBrowser({ docs, directUpload }: { docs: RepoDoc[]; dir
         } catch (e) {
           console.warn("Text recognition failed", e);
         }
-        update(items[i].key, { state: "uploading" });
+        update(items[i].key, { state: "uploading", note: undefined });
         const fields: Record<string, string> = {};
         if (folder !== "all" && folder !== "templates") fields.contractType = folder;
         if (folder === "templates") fields.isTemplate = "true";
         if (entity !== "all" && entity !== "none") fields.entity = entity;
         try {
-          const res = await sendContract("/api/repository", files[i], fields, directUpload, ocrPages);
-          const json = await res.json();
-          if (!res.ok) throw new Error(json.error ?? "Upload failed");
+          const json = await submitContract<{ id: string; contractType: string; entity: string }>("/api/repository", files[i], fields, directUpload, ocrPages, () =>
+            update(items[i].key, { note: "Trying again…" })
+          );
           update(items[i].key, { state: "done", id: json.id, contractType: json.contractType, entity: json.entity, isTemplate: folder === "templates" });
         } catch (e) {
           update(items[i].key, { state: "error", error: e instanceof Error ? e.message : "Upload failed" });
@@ -362,7 +362,7 @@ export function RepositoryBrowser({ docs, directUpload }: { docs: RepoDoc[]; dir
                   </div>
                   <div className="upload__row">
                     {u.state === "reading" && (u.note ?? "Checking for scanned pages")}
-                    {u.state === "uploading" && "Reading and indexing clauses…"}
+                    {u.state === "uploading" && (u.note ?? "Reading and indexing clauses…")}
                     {u.state === "queued" && "Waiting"}
                     {u.state === "error" && <span className="upload__err">{u.error}</span>}
                     {u.state === "done" && (
