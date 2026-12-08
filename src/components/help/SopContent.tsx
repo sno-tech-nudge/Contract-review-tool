@@ -158,7 +158,7 @@ export function SopContent() {
         </ul>
         <h4>AI and outside services</h4>
         <ul>
-          <li>AI (Google Gemini) is optional; the badge in the top bar shows whether it is on. When it is on, the contract&apos;s text and the review context, including the register&apos;s record for that counterparty, are sent to Google. Use a key from a Google Cloud project with billing switched on: on Google&apos;s free tier, prompts may be used to improve Google&apos;s products and read by human reviewers, and Google&apos;s terms say not to send confidential information there. When AI is off, no contract text goes to any AI service.</li>
+          <li>AI (Google Gemini) is optional; the badge in the top bar shows whether it is on. When it is on, the contract&apos;s text and the review context, including the register&apos;s record for that counterparty, are sent to Google. When AI is off, no contract text goes to any AI service.</li>
           <li>Treat AI findings and Ask answers as leads to check against the passage they cite, never as facts.</li>
           <li>Do not connect other outside services without the admin&apos;s agreement.</li>
         </ul>

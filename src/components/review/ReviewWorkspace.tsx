@@ -702,7 +702,7 @@ export function ReviewWorkspace({ review, result, document: doc, aiAvailable, la
           {tab === "ai" && (
             <>
               {aiBanner && <div className="block">{aiBanner}</div>}
-              {!aiAvailable && !byCheck.ai.length && <p className="caption">Set GEMINI_API_KEY on the server to add an AI review.</p>}
+              {!aiAvailable && !byCheck.ai.length && <p className="caption">AI review is off.</p>}
               {result.ai.status === "done" && (
                 <>
                   <p className="caption" style={{ marginBottom: "var(--space-4)" }}>

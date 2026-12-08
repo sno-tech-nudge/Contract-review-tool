@@ -50,13 +50,13 @@ export async function* claudeAskStream(
     if (final.stop_reason === "refusal") yield { problem: "The model declined to answer this question." };
     else if (final.stop_reason === "max_tokens") yield { problem: "The answer was cut short." };
   } catch (err) {
-    if (err instanceof Anthropic.AuthenticationError) throw new Error("The Anthropic API key was rejected. Check ANTHROPIC_API_KEY.");
+    if (err instanceof Anthropic.AuthenticationError) throw new Error("The AI service turned the request down. An admin can find the reason in the server logs.");
     throw err;
   }
 }
 
 export function claudeErrorMessage(err: unknown): string | null {
-  if (err instanceof Anthropic.AuthenticationError) return "The Anthropic API key was rejected. Check ANTHROPIC_API_KEY.";
+  if (err instanceof Anthropic.AuthenticationError) { console.error(`Anthropic ${err.status}: ${err.message}`); return "The AI service turned the request down. An admin can find the reason in the server logs."; }
   if (err instanceof Anthropic.RateLimitError) return "The AI service is busy. Try again in a minute.";
   if (err instanceof Anthropic.APIError) return `The AI service returned an error (${err.status}).`;
   return null;

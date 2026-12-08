@@ -256,7 +256,7 @@ export function unknownCitations(text: string, refs: Ref[]): string[] {
 
 function fallbackAnswer(context: Context, question: string): string {
   const q = question.toLowerCase();
-  const lines: string[] = ["AI answers are switched off: an admin can add a Gemini API key to turn them on. Until then, here is what the checks found."];
+  const lines: string[] = ["AI answers are switched off. Here is what the checks found."];
   if (/criteri|evaluat|assess|lens|what (?:does|do) (?:the|this) (?:tool|review) check|how (?:is|was|are) (?:this|it|contracts?) (?:reviewed|checked|scored)|business logic|rules? (?:apply|used|followed)/.test(q)) {
     const rules = context.system.split("\n").filter((l) => /^\[R\d+\]/.test(l));
     const group = (test: (l: string) => boolean, heading: string) => {

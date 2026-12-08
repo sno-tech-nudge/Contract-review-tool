@@ -106,11 +106,11 @@ async function errorFrom(res: Response, model: string): Promise<GeminiError> {
     detail = "";
   }
   console.error(`Gemini ${res.status}: ${detail || text.slice(0, 300)}`);
-  if (res.status === 401 || res.status === 403 || /api key/i.test(detail)) return new GeminiError("The Gemini API key was rejected. Check GEMINI_API_KEY (or GOOGLE_API_KEY, which wins when both are set).", res.status);
-  if (res.status === 404) return new GeminiError(`The model "${model}" is not available to this key. Check GEMINI_MODEL.`, res.status);
-  if (res.status === 429) return new GeminiError("The Gemini API's usage limit was reached. Try again in a minute, or check the project's quota.", res.status);
+  if (res.status === 401 || res.status === 403 || /api key/i.test(detail)) return new GeminiError("The AI service turned the request down. An admin can find the reason in the server logs.", res.status);
+  if (res.status === 404) return new GeminiError("The AI model is not available. An admin can find the reason in the server logs.", res.status);
+  if (res.status === 429) return new GeminiError("The AI service's usage limit was reached. Try again in a minute.", res.status);
   if (res.status >= 500) return new GeminiError("The Gemini service is busy or unavailable. Try again in a minute.", res.status);
-  return new GeminiError(`The Gemini API returned an error (${res.status})${detail ? `: ${detail}` : ""}.`, res.status);
+  return new GeminiError(`The AI service returned an error (${res.status}).`, res.status);
 }
 
 const textOf = (c?: Candidate) => (c?.content?.parts ?? []).filter((p) => !p.thought && p.text).map((p) => p.text).join("");

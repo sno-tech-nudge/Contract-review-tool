@@ -39,7 +39,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             </Link>
             <NavLinks />
             <div className="nav__end">
-              <span className={`badge ${aiEnabled() ? "badge--moss" : "badge--neutral"}`} title={aiEnabled() ? `${aiNameFor(aiModel())} adds a summary and extra risks to every review` : "Set GEMINI_API_KEY to add AI review"}>
+              <span className={`badge ${aiEnabled() ? "badge--moss" : "badge--neutral"}`} title={aiEnabled() ? `${aiNameFor(aiModel())} adds a summary and extra risks to every review` : "AI review is off"}>
                 <span className="dot" aria-hidden />
                 <span className="nav__badge-text">{aiEnabled() ? "AI review on" : "Rule checks only"}</span>
               </span>

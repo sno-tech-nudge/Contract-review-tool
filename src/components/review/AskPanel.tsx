@@ -154,7 +154,7 @@ export function AskPanel({ reviewId, entity, aiOn, onLocate }: { reviewId: strin
             Ask anything about this contract: whether a clause is there, what a flag means, whether it meets your business rules and required clauses. Answers cite the clause or finding they come
             from.
           </p>
-          {!aiOn && <p className="caption">AI answers are off until an admin adds a Gemini API key. Questions still show the most relevant clauses and findings.</p>}
+          {!aiOn && <p className="caption">AI answers are off. Questions still show the most relevant clauses and findings.</p>}
           <div className="ask-suggestions">
             {(ENTITY_QUESTION[entity ?? ""] ? [ENTITY_QUESTION[entity ?? ""], ...SUGGESTIONS] : SUGGESTIONS).map((s) => (
               <button key={s} className="chip" onClick={() => ask(s)}>
