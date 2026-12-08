@@ -72,6 +72,15 @@ export const TITLE_WEIGHT = (type: ContractType) => (type === "mou" ? 20 : 40);
 export const GENERIC_CAP = 12;
 
 export function detectContractType(fullText: string): ContractTypeGuess {
+  const scores = contractTypeScores(fullText).sort((a, b) => b.score - a.score);
+  const [first, second] = scores;
+  if (!first || first.score < 4) return { type: "other", confidence: 0.3 };
+  const confidence = Math.min(0.98, first.score / (first.score + (second?.score ?? 0) + 1));
+  return { type: first.key, confidence: Math.round(confidence * 100) / 100 };
+}
+
+// Every type's score, in CONTRACT_TYPE_KEYS order (without "other").
+export function contractTypeScores(fullText: string): { key: ContractType; score: number }[] {
   // PDF line breaks split phrases across lines, so match on flattened text.
   const all = fullText.replace(/\s+/g, " ").toLowerCase();
   const head = all.slice(0, 6000);
@@ -86,9 +95,5 @@ export function detectContractType(fullText: string): ContractTypeGuess {
   // the document calls itself (MoU, grant agreement, project letter).
   const csrMentions = count(all, "corporate social responsibility", 5) + count(all, "csr", 5) + count(all, "section 135", 2) * 2 + count(all, "schedule vii", 2) * 2;
   if (csrMentions >= 2) scores.find((s) => s.key === "csr")!.score += 35;
-  scores.sort((a, b) => b.score - a.score);
-  const [first, second] = scores;
-  if (!first || first.score < 4) return { type: "other", confidence: 0.3 };
-  const confidence = Math.min(0.98, first.score / (first.score + (second?.score ?? 0) + 1));
-  return { type: first.key, confidence: Math.round(confidence * 100) / 100 };
+  return scores;
 }

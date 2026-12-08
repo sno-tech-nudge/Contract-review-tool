@@ -15,6 +15,7 @@ import { runCustomClauseCheck, type CustomClause } from "../library/custom";
 import { contractFacts } from "../checks/facts-detect";
 import { runRegisterCheck } from "../checks/register";
 import type { RegisterRecord } from "../register/match";
+import type { RegisterTypeChoice } from "../register/type";
 import { isMuted, SEVERITY_ORDER, type Finding, type ReviewResult } from "./types";
 
 // The review engine: everything a review computes, given its inputs. It reads
@@ -44,7 +45,7 @@ export function sortFindings(findings: Finding[]): Finding[] {
 export type ReviewInputs = {
   pages: string[]; // the contract's text, one string per page
   contractType: ContractType; // the type to review as
-  detected: { type: string; confidence: number; learned?: boolean }; // what detection said
+  detected: { type: string; confidence: number; learned?: boolean; fromRegister?: RegisterTypeChoice }; // what detection said; fromRegister when the register decided the type
   entity: string; // nudge | delta (AIC delta) | spark, empty when not set
   factsJson: string; // facts a reviewer supplied (Document.factsJson)
   counterparty: string; // Document.counterparty
@@ -140,6 +141,7 @@ export async function computeReview(input: ReviewInputs): Promise<ReviewResult> 
     detectedType: input.detected.type,
     detectedConfidence: input.detected.confidence,
     detectedLearned: input.detected.learned,
+    ...(input.detected.fromRegister ? { typeFromRegister: input.detected.fromRegister } : {}),
     summary: keepAi ? previous!.summary : ruleSummary(contractType, keyTerms, findings.filter((f) => !isMuted(f))),
     summarySource: keepAi ? "ai" : "rules",
     keyTerms: keepAi && previous!.keyTerms.length ? previous!.keyTerms : keyTerms,

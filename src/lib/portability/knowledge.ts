@@ -9,6 +9,7 @@ import { STARTER_RULES } from "../checks/business";
 import { FACT_FIELDS } from "../checks/facts";
 import { REGISTER_CHECKS } from "../checks/register";
 import { NAME_GENERIC_WORDS, NAME_STOP_WORDS, NATURES, STATUSES } from "../register/match";
+import { SURE_SCORE } from "../register/type";
 import { MODEL_CLAUSES, MODEL_CLAUSE_SOURCE } from "../checks/model-clauses";
 import { ALIGNED, DIFFERENT, LIBRARY_MATCH } from "../checks/boilerplate";
 import { DIFFERENT as CUSTOM_DIFFERENT, PRESENT as CUSTOM_PRESENT, SEVERITIES } from "../library/custom";
@@ -75,6 +76,11 @@ export function knowledgeCatalogue() {
         order: "the contract's counterparty (read or set) first, else the register name found earliest in the text; among a counterparty's rows, the one for the contract's entity, else the first active row",
       },
       factsAdded: ["donor", "programme", "counterparty (only when the contract gives none)"],
+      typeGuidance: {
+        sureScore: SURE_SCORE,
+        when: "nobody has confirmed the contract's type, detection is not a learned match, and no type scores sureScore or more (no title phrase, no CSR override)",
+        choice: "the type the register row's nature allows (natures[nature].types) that scores highest; ties go to the earlier type in that list. Not a training example; re-decided on every run",
+      },
     },
     businessRuleKinds: BUSINESS_RULE_KINDS,
     starterBusinessRules: STARTER_RULES,

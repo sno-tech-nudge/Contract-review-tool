@@ -354,7 +354,14 @@ export function ReviewWorkspace({ review, result, document: doc, aiAvailable, la
                 ))}
               </select>
             </span>
-            {result.contractType !== result.detectedType ? (
+            {result.typeFromRegister && result.typeFromRegister.type === result.contractType ? (
+              <span
+                className="faint"
+                title={`The contract's title does not say what kind of contract it is, so the contract register decided: it lists this contract with ${result.typeFromRegister.counterparty} as “${result.typeFromRegister.natureLabel}”. Detection alone would have said ${lowerLabel(contractTypeLabel(result.typeFromRegister.detected))}. Pick a type to override.`}
+              >
+                from the contract register
+              </span>
+            ) : result.contractType !== result.detectedType ? (
               <span className="faint">set manually</span>
             ) : result.detectedLearned ? (
               <span className="faint" title="Detected by the model trained on your team's corrections">

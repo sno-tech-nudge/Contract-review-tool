@@ -62,7 +62,7 @@ function rulesText(rules: BusinessRule[], customs: CustomClause[], contractType:
 
 // How a review is done, in plain words: the same for every contract.
 export const HOW_REVIEWS_WORK = [
-  "Each contract is read, its type (grant, service, NDA, ...) and the entity signing it (The/Nudge, AIC delta or the*spark) are detected or set by a person, and it is split into clauses.",
+  "Each contract is read, its type (grant, service, NDA, ...) and the entity signing it (The/Nudge, AIC delta or the*spark) are detected or set by a person (when detection is unsure and the counterparty is in the contract register, the register's record of what kind of contract it is decides the type), and it is split into clauses.",
   "Clauses and boilerplate: the contract is compared with the team's repository of past contracts of the same type. A clause is expected when at least 60% of those past contracts (and at least two) have it, plus the essential clauses for the type; with fewer than two past contracts of the type, a starter list for the type is used. Missing expected clauses, wording far from the team's usual wording, and one-sided terms are flagged.",
   "Clause library: clauses the team marked as required (or optional) in the clause library are looked for.",
   "Legal checks: built-in rules for Indian non-profits (FCRA, CSR, income tax, GST, data protection, stamp duty and execution, the Contract Act, disputes, anti-corruption, safeguarding), each with its legal reference. Each rule runs only on the contracts it applies to.",
@@ -162,7 +162,7 @@ export async function buildContext(input: {
       ].filter(Boolean)
     : [];
   const context = [
-    `CONTRACT: "${input.title}", a ${contractTypeLabel(result.contractType)}${result.entity ? ` for ${entityLabel(result.entity)}` : ""}. Risk score ${input.riskScore}/100. ${result.coverage.present} of ${result.coverage.expected} expected clauses present.`,
+    `CONTRACT: "${input.title}", a ${contractTypeLabel(result.contractType)}${result.entity ? ` for ${entityLabel(result.entity)}` : ""}${result.typeFromRegister && result.typeFromRegister.type === result.contractType ? ` (type taken from the contract register, which lists it as "${result.typeFromRegister.natureLabel}"; detection alone said ${contractTypeLabel(result.typeFromRegister.detected)})` : ""}. Risk score ${input.riskScore}/100. ${result.coverage.present} of ${result.coverage.expected} expected clauses present.`,
     `SUMMARY FROM THE CHECKS: ${result.summary}`,
     `KEY TERMS: ${result.keyTerms.map((k) => `${k.label}: ${k.value}`).join("; ") || "none found"}`,
     profile ? `\nTHE ENTITY SIGNING FOR US (from its constitution: MoA and AoA):\n${profileText(profile)}\n` : "",

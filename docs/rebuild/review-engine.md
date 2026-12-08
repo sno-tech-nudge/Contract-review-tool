@@ -48,8 +48,8 @@ Entry point: `computeReview(input: ReviewInputs): Promise<ReviewResult>` in `src
 | Input | Source in `runReview` |
 | --- | --- |
 | `pages: string[]` | `Document.pagesJson` (one string per page, stored at ingest, section 3) |
-| `contractType` | `opts.contractType` if it is a valid key; else `Document.contractType` if non-empty; else `detected.type` |
-| `detected` | `guessContractType(pages.join("\n\n"), models)` (section 5) |
+| `contractType` | `opts.contractType` if it is a valid key; else `Document.contractType` if non-empty; else `detected.type`. Then, when nobody has confirmed the type, the contract register may decide it (section 14.5) |
+| `detected` | `guessContractType(pages.join("\n\n"), models)` (section 5), plus `fromRegister` when the register decided the type (section 14.5) |
 | `entity` | `normaliseEntity(Document.entity)`: `nudge`, `delta`, `spark` or empty, set at ingest; a legacy `aic` becomes `delta` (section 6) |
 | `factsJson`, `counterparty` | `Document.factsJson`, `Document.counterparty` (reviewer-entered) |
 | `repository` | every `Document` with `kind = "REPOSITORY"`: `id, title, fileName, contractType, entity, isTemplate, text, clauses[{heading, text, clauseType}]`. No `orderBy` (see section 20) |
@@ -86,7 +86,7 @@ If `opts.contractType` was given and accepted, `run.ts` also records it as a tra
 
 ### 2.3 Output (`ReviewResult`, `src/lib/review/types.ts`)
 
-`contractType`, `entity`, `facts {values, source}`, `detectedType`, `detectedConfidence`, `detectedLearned`, `summary`, `summarySource ("rules" | "ai")`, `keyTerms[]`, `findings[]`, `clauses[]` (one `ClauseMatch` per segment), `comparedWith[]` (top 5 repository documents), `coverage {expected, present, basis, basisCount}`, `checksRun {legalRules, businessRules, repositoryDocs, libraryClauses}`, `ai {status, model?, error?}`, and `register` (only when the counterparty is in the contract register; section 14.4).
+`contractType`, `entity`, `facts {values, source}`, `detectedType`, `detectedConfidence`, `detectedLearned`, `summary`, `summarySource ("rules" | "ai")`, `keyTerms[]`, `findings[]`, `clauses[]` (one `ClauseMatch` per segment), `comparedWith[]` (top 5 repository documents), `coverage {expected, present, basis, basisCount}`, `checksRun {legalRules, businessRules, repositoryDocs, libraryClauses}`, `ai {status, model?, error?}`, `register` (only when the counterparty is in the contract register; section 14.4), and `typeFromRegister` (only when the register decided the type; section 14.5).
 
 A `Finding` has `id`, `check` (`boilerplate | legal | business | ai`), `category`, `title`, `detail`, `severity` (`critical | high | medium | low | info`), `status` (`issue | warning | pass`), optional `quote`, `page`, `recommendation`, `reference`, `suggestion {text, source, documentId?}`, `ruleKey`, and `learning {effect, reason, originalSeverity}` when calibration changed it.
 
@@ -809,6 +809,17 @@ The register is the team's record of a programme's contracts (`RegisterEntry`, s
 
 The Register page links each row to stored documents the same way, using only documents whose entity is empty, the row's entity is empty, or both are equal.
 
+### 14.5 Contract type from the register (`typeFromRegister`, `src/lib/register/type.ts`)
+
+Runs in `run.ts` (and in `scripts/spec.ts` for fixtures without a `contractType`) after the type is chosen as in section 2.1 and before the engine. It applies only when nobody has confirmed the type: no `opts.contractType`, and no `TrainingExample` with `kind = "contract_type"` and `sourceId` = the document's id (for a fixture: no `contractType`). Then, with `scores = contractTypeScores(fullText)` (the per-type scores of section 5.2, before sorting):
+
+1. Skip if `detected.learned`, the register is empty, or the highest score is at least 20 (`K.contractRegister.typeGuidance.sureScore`): a title phrase (20 or 40) or the CSR override (35) means detection is sure; keyword counts alone never exceed the generic cap of 12.
+2. `match = matchRegister(DocText(pages).flat, register, {counterparty, entity})` (section 14.4), where `counterparty` is the reviewer's `factsJson.counterparty` if a non-empty string, else `Document.counterparty`. Skip if no match.
+3. `allowed = K.contractRegister.natures[match.record.nature].types`. Skip if empty or it already contains the current type.
+4. The new type is the allowed type with the highest score; ties go to the earlier type in `allowed` (the nature's most usual form first: a sub-grant becomes a grant, a service row a service contract).
+
+The result `{type, nature, natureLabel, counterparty, detected}` (`detected` = detection's type) is set as `detected.fromRegister`, and the review uses `type`; `run.ts` stores it on the document like any other change of type. It is not a training example. Because the decision is re-taken on every run, editing the register row's nature changes the type on the next re-run, and picking a type by hand (a training example) stops it for good.
+
 ---
 
 ## 15. Business rules
@@ -893,7 +904,7 @@ Only the fresh rule findings that are not muted are passed in.
 
 ### 17.5 Other fields
 
-`checksRun = {legalRules: legal.rulesRun, businessRules: business.rulesRun, repositoryDocs: repository.length, libraryClauses: library.length}`. `detectedType`, `detectedConfidence`, `detectedLearned` come from `input.detected`. `facts = {values, source}` from section 14.3. `run.ts` stores `riskScore(result.findings)` and the JSON result.
+`checksRun = {legalRules: legal.rulesRun, businessRules: business.rulesRun, repositoryDocs: repository.length, libraryClauses: library.length}`. `detectedType`, `detectedConfidence`, `detectedLearned` come from `input.detected` (`detectedType` stays what detection said, even when the register decided the type); `typeFromRegister` is `input.detected.fromRegister` when set. `facts = {values, source}` from section 14.3. `run.ts` stores `riskScore(result.findings)` and the JSON result.
 
 ---
 

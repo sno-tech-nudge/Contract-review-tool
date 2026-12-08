@@ -1,0 +1,24 @@
+{
+  "title": "Untitled sub-grant typed from the contract register",
+  "description": "Invented. A short agreement headed only \"AGREEMENT\" by which NLF funds Wren Valley Collective's cohort work, paid against deliverables and invoices, so keyword detection leans to a service contract without being sure. The invented register lists the counterparty as a sub-grant under NLF, funded by Harbourline Finance, whom the agreement names. No type is given, so the register's nature decides: expect the contract to be reviewed as a grant (typeFromRegister set, detection alone said service), no contract-type warning, and a donor pass.",
+  "pages": [
+    "AGREEMENT\n\nThis Agreement is made on 3 August 2026 between Nudge LifeSkills Foundation (\"NLF\"), a company registered under Section 8 of the Companies Act, 2013, and Wren Valley Collective, a trust registered in Pune (\"the Organisation\").\n\n1. Purpose\nNLF will support the Organisation's work with the 2026 incubator cohort, funded by Harbourline Finance. The support amount is Rs. 6,00,000 (six lakh rupees).\n\n2. Payment\nNLF will release the amount in two tranches. The first disbursement of Rs. 3,00,000 will be made on signing. The second will be made on receipt of the deliverables listed in Schedule 1 and an invoice from the Organisation.\n\n3. Deliverables\nThe Organisation will submit the deliverables in Schedule 1 by 31 March 2027 and a report on the use of the funds within 30 days after that.\n\n4. Unspent funds\nAny amount not used for the purpose will be refunded to NLF within 30 days of the end of this Agreement.\n\n5. Term and termination\nThis Agreement is valid from the date of signing until 30 April 2027. Either party may terminate it with 30 days' written notice.\n\n6. Governing law\nThis Agreement is governed by the laws of India and the courts at Bengaluru have jurisdiction.\n\nSchedule 1: Deliverables\n(a) Mentoring sessions for the cohort; (b) a mid-term progress note; (c) a final report.\n\nSigned for Nudge LifeSkills Foundation\nSigned for Wren Valley Collective"
+  ],
+  "register": [
+    {
+      "id": "reg-1",
+      "source": "Invented contract register",
+      "asOf": "July 2026",
+      "programme": "Incubator",
+      "counterparty": "Wren Valley Collective",
+      "aliases": "",
+      "purpose": "Cohort mentoring",
+      "nature": "subgrant",
+      "status": "active",
+      "entity": "nudge",
+      "donor": "Harbourline Finance",
+      "contractFile": "",
+      "remarks": ""
+    }
+  ]
+}

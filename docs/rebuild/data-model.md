@@ -407,6 +407,7 @@ type ReviewResult = {
   detectedType: string;            // what type detection said
   detectedConfidence: number;      // 0 to 1, two decimals (keyword detection caps at 0.98; a learned match reports its similarity)
   detectedLearned?: boolean;       // true when a confirmed example decided the type
+  typeFromRegister?: { type: string; nature: string; natureLabel: string; counterparty: string; detected: string }; // the register decided the type (review-engine.md 14.5)
   summary: string;                 // rule-based summary, or Claude's when summarySource is "ai"
   summarySource: "ai" | "rules";
   keyTerms: KeyTerm[];

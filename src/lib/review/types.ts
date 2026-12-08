@@ -55,6 +55,7 @@ export type ReviewResult = {
   detectedType: string;
   detectedConfidence: number;
   detectedLearned?: boolean; // the type came from the model trained on corrections
+  typeFromRegister?: import("../register/type").RegisterTypeChoice; // detection was unsure, so the contract register's nature decided the type
   summary: string;
   summarySource: "ai" | "rules";
   keyTerms: KeyTerm[];

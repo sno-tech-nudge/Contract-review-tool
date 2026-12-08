@@ -103,7 +103,7 @@ Contract type at ingest and review (`guessContractType(fullText, models)`):
 3. If the match is at least `CONTRACT_MATCH` **and its label differs from the rules' answer**, return `{ type: match.label, confidence: similarity rounded to 2 decimals, learned: true }`.
 4. Otherwise return the rules' answer with `learned: false`.
 
-The result is saved on the review as `detectedType`, `detectedConfidence`, `detectedLearned`. A person's explicit type always wins over detection (`runReview` uses `opts.contractType`, then `Document.contractType`, then detection).
+The result is saved on the review as `detectedType`, `detectedConfidence`, `detectedLearned`. A person's explicit type always wins over detection (`runReview` uses `opts.contractType`, then `Document.contractType`, then detection). When nobody has confirmed the type and detection is unsure, the contract register's nature for the counterparty decides it (review-engine.md 14.5); this is not a training example.
 
 Clause type, two paths:
 

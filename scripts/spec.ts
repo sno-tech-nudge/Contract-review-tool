@@ -18,9 +18,11 @@ import { CONTRACT_TYPE_KEYS, type ContractType } from "../src/lib/contracts/type
 import { detectEntity } from "../src/lib/contracts/entities";
 import { STARTER_RULES } from "../src/lib/checks/business";
 import { guessContractType } from "../src/lib/learning";
-import { computeReview } from "../src/lib/review/engine";
+import { computeReview, type ReviewInputs } from "../src/lib/review/engine";
 import { riskScore } from "../src/lib/review/types";
 import type { RegisterRecord } from "../src/lib/register/match";
+import { typeFromRegister } from "../src/lib/register/type";
+import { DocText } from "../src/lib/text/locate";
 
 type Fixture = { title: string; description?: string; pages: string[]; contractType?: string; entity?: string; factsJson?: string; counterparty?: string; register?: RegisterRecord[] };
 
@@ -47,9 +49,22 @@ const starterRules: BusinessRule[] = STARTER_RULES.map((r, i) => ({
 export async function runFixture(f: Fixture) {
   const full = f.pages.join("\n\n");
   const models = { contractType: null, clauseType: null };
-  const detected = guessContractType(full, models);
-  const contractType = (f.contractType && CONTRACT_TYPE_KEYS.includes(f.contractType as ContractType) ? f.contractType : detected.type) as ContractType;
+  const detected: ReviewInputs["detected"] = guessContractType(full, models);
+  const chosen = f.contractType && CONTRACT_TYPE_KEYS.includes(f.contractType as ContractType) ? (f.contractType as ContractType) : null;
+  let contractType: ContractType = chosen ?? (detected.type as ContractType);
   const entity = f.entity ?? detectEntity(full);
+  // as in run.ts: a fixture without a type is one nobody has typed
+  if (!chosen) {
+    let counterparty = f.counterparty ?? "";
+    try {
+      const v = (JSON.parse(f.factsJson ?? "{}") as { counterparty?: unknown }).counterparty;
+      if (typeof v === "string" && v) counterparty = v;
+    } catch {
+      // no reviewer facts
+    }
+    const fromRegister = typeFromRegister({ fullText: full, flatText: new DocText(f.pages).flat, current: contractType, detected, register: f.register ?? [], counterparty, entity });
+    if (fromRegister) [contractType, detected.fromRegister] = [fromRegister.type, fromRegister];
+  }
   const result = await computeReview({
     pages: f.pages,
     contractType,
