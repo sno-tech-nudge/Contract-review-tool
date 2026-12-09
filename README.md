@@ -63,6 +63,17 @@ Changing `APP_PASSWORD` or `AUTH_SECRET` signs everyone out. To change the datab
 - **"Sign-in is not set up yet":** add `APP_PASSWORD` and redeploy.
 - **No deployment appears after a push:** check *Settings → Git* that the project is connected to `sno-tech-nudge/Contract-review-tool` and the production branch is `main`.
 
+### Locked out
+
+Normally an admin opens the Team page and clicks **New link** next to the person. When no admin can do that, someone with access to the Vercel project can make the same one-time link from their own computer:
+
+1. In Vercel, open *Settings → Environment Variables* and copy the database address (`POSTGRES_PRISMA_URL` for Supabase, `DATABASE_URL` for Neon). Keep it out of chat, email and files.
+2. In PowerShell, in the project folder, point this terminal (only this one) at the live database: `$env:DATABASE_URL = "<the address>"`
+3. Run `npm run setup-link -- <their email> <the site's address>`, for example `npm run setup-link -- person@example.org https://your-site.vercel.app`. It prints a link valid for 7 days, used once.
+4. Close the terminal, or run `Remove-Item Env:DATABASE_URL`, so later commands use the local database again.
+
+The person opens the link and chooses a new password; their old password works until then. The Learning page records that a link was made from the command line.
+
 ## How it works
 
 - `src/lib/extract.ts` pulls text per page from PDF (pdf.js), Word (mammoth) and text files.

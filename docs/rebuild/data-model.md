@@ -294,7 +294,7 @@ People who sign in.
 | `name` | text | none | Display name, up to 80 characters; copied into votes, misses and events | `POST /api/team` | users, `/team`, layout |
 | `role` | text | `'member'` | `admin`, `legal`, `member`. The first account is always `admin`. The last active admin cannot be demoted or switched off | `POST /api/team`, `PATCH /api/team/[id]` | users, routes that check roles, feedback (weight) |
 | `passwordHash` | text | `''` | `scrypt:<salt base64>:<key base64>` with a 16-byte random salt and a 64-byte key (Node `scrypt` defaults). `''` until the person completes setup; an account with no hash cannot sign in | `POST /api/team` (first admin), `/api/auth/setup` | `/api/auth/login`, users, `/team` (status) |
-| `setupHash` | text | `''` | Lower-case hex SHA-256 of the current one-time setup token (32 random bytes, base64url). Cleared when used | users (`createSetupLink`), `/api/auth/setup` | users (`userForSetupToken`) |
+| `setupHash` | text | `''` | Lower-case hex SHA-256 of the current one-time setup token (32 random bytes, base64url). Cleared when used | users (`createSetupLink` in `setup-link.ts`, also `scripts/setup-link.ts`), `/api/auth/setup` | users (`userForSetupToken`) |
 | `setupExpires` | timestamp, nullable | none | Setup link expiry, 7 days after creation; null once used | as above | users, `/team` (invited or expired) |
 | `active` | boolean | `true` | Switched-off accounts cannot sign in and are not "signed in" on pages | `PATCH /api/team/[id]` | users, `/api/auth/login`, `/team`, `accountCount` |
 | `lastSeenAt` | timestamp, nullable | none | Last sign-in (updated at sign-in, not per request) | users (`signIn`) | `/team` |

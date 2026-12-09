@@ -78,12 +78,13 @@ Roles (`ROLES` in `src/lib/users.ts`):
 | `legal` | Legal reviewer | Feedback votes count double (`FindingFeedback.weight = 2`); may edit custom clauses. |
 | `member` | Member | Cannot create, edit or delete custom clauses; otherwise the same as the others. |
 
-### 2.5 Passwords and setup links (`src/lib/users.ts`, `src/lib/auth.ts`)
+### 2.5 Passwords and setup links (`src/lib/users.ts`, `src/lib/setup-link.ts`, `src/lib/auth.ts`)
 
 - `MIN_PASSWORD = 10` characters. No other password rules.
 - Password hash: scrypt with a random 16-byte salt and 64-byte key, stored as `scrypt:<salt base64>:<key base64>` in `User.passwordHash`. Verified with `timingSafeEqual`.
 - Team password check: SHA-256 of the candidate compared, constant-time, with SHA-256 of `APP_PASSWORD`.
 - Setup links: `createSetupLink(userId, origin)` makes a random 32-byte token (base64url), stores only its SHA-256 in `User.setupHash` and sets `User.setupExpires` to now plus 7 days (`SETUP_DAYS`). A new link replaces any earlier one. The link is `<origin>/setup?token=<token>`, where origin comes from `originOf(request)`: `x-forwarded-proto` and `x-forwarded-host` headers if present, else the request URL.
+- Recovery without an admin: `npm run setup-link -- <email> <site address>` (`scripts/setup-link.ts`) calls the same `createSetupLink` with the given site's origin, for an active account found by lower-cased email, and logs a `team` learning event "A new setup link for `<name>` was made from the command line." It refuses unknown emails, switched-off accounts and anything that is not a web address. It talks to whichever database `DATABASE_URL` names, so it needs the live database address (README "Locked out").
 - `userForSetupToken(token)` finds an active user whose `setupHash` equals the token's SHA-256 and whose `setupExpires` is in the future.
 - Accounts are never deleted through the API; they are switched off (`active: false`).
 

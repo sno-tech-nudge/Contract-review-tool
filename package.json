@@ -16,7 +16,8 @@
     "export": "tsx scripts/export.ts",
     "import": "tsx scripts/import.ts",
     "knowledge": "tsx scripts/knowledge.ts",
-    "spec": "tsx scripts/spec.ts"
+    "spec": "tsx scripts/spec.ts",
+    "setup-link": "tsx scripts/setup-link.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.3.0",

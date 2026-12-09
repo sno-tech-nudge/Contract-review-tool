@@ -72,17 +72,7 @@ export async function signIn(res: NextResponse, user: { id: string; name: string
   if (!team) await prisma.user.update({ where: { id: user.id }, data: { lastSeenAt: new Date() } }).catch(() => undefined);
 }
 
-export const SETUP_DAYS = 7;
-
-// A new link replaces any earlier one; only its hash is stored.
-export async function createSetupLink(userId: string, origin: string): Promise<string> {
-  const token = randomBytes(32).toString("base64url");
-  await prisma.user.update({
-    where: { id: userId },
-    data: { setupHash: await sha256(token), setupExpires: new Date(Date.now() + SETUP_DAYS * 24 * 60 * 60 * 1000) },
-  });
-  return `${origin}/setup?token=${token}`;
-}
+export { createSetupLink, SETUP_DAYS } from "./setup-link";
 
 export async function userForSetupToken(token: string) {
   if (!token) return null;
