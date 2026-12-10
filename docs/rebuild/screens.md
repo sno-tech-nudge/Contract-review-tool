@@ -412,7 +412,7 @@ On load the server also detects and saves an entity for older contracts that hav
 
 **Two-column body** (`.repo`, 250 px sidebar + content; stacks under 1100 px):
 
-- **Folder sidebar** (`.folders`, sticky under the nav): "All contracts" (folder-open icon), "Approved templates" (badge-check icon), a rule, small caps "By type", then one folder per contract type (folder icon). Each shows its count on the right; the selected folder has a taupe fill. Selecting a folder filters the list and also decides where new uploads go (see below).
+- **Folder sidebar** (`.folders`, sticky under the nav, at most the window's height and scrolling on its own, so a long list scrolls without moving the main column; below 1100px wide it becomes a wrapping row with no scroll of its own): "All contracts" (folder-open icon), "Approved templates" (badge-check icon), a rule, small caps "By type", then one folder per contract type (folder icon). Each shows its count on the right; the selected folder has a taupe fill. Selecting a folder filters the list and also decides where new uploads go (see below).
 - **Entity chips** (`.entity-filter`, toggle chips with `aria-pressed`): "All entities", "The/Nudge", "AIC delta", "the*spark", and "Not set" only if some contract has no entity. Each shows its count. Single selection.
 - **Toolbar**: search box (search icon, placeholder "Search titles, parties and contract text"; matches every word typed against title, counterparty, tags, file name and the first 12,000 characters of the text, case-insensitive); sort select "Recently added" (default) or "Title A to Z"; view toggle (segmented, grid icon and list icon; default grid).
 - **Content**:
@@ -459,7 +459,7 @@ The page shows three kinds of clause: **approved clauses** imported from clause 
 
 **Two-column body** (`.library`, 260 px sidebar; stacks under 1100 px):
 
-- **Sidebar** (`.folders`):
+- **Sidebar** (`.folders`, sticky and scrolling on its own like the repository's; the search box stays pinned at its top):
   - Search box "Search all clauses" at the top. Typing searches all three kinds across every type; the results title becomes `Results for "<query>"`.
   - Four groups with small caps labels: **Operational** (Scope & deliverables, Term & duration, Reporting & monitoring, Audit & records, Branding & publicity, Notices, Insurance, Assignment & subcontracting), **Financial** (Payment & disbursement, Use of funds, Unspent funds & refund, Taxes), **Legal & boilerplate** (Parties & recitals, Definitions, Confidentiality, Intellectual property, Indemnity, Limitation of liability, Remedies & equitable relief, Representations & warranties, Termination, Survival, Force majeure, Dispute resolution, Governing law & jurisdiction, Amendment, Entire agreement, Severability, Waiver, Relationship of parties, Non-solicitation & non-compete, Execution & signatures), **Compliance** (Compliance with laws, Anti-bribery & ethics, Data protection, Safeguarding, Conflict of interest). Each entry shows a count (approved + contract clauses of that type).
   - Custom clauses appear under their group with the count text "yours" in italic, tooltip "A clause your team added"; switched-off ones are faded.
