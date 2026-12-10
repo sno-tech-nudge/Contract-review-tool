@@ -74,6 +74,12 @@ Normally an admin opens the Team page and clicks **New link** next to the person
 
 The person opens the link and chooses a new password; their old password works until then. The Learning page records that a link was made from the command line.
 
+### Adding many contracts at once
+
+`npm run repository:import -- <list.csv>` adds a batch of signed contracts to the repository, typed by the contract register's nature: sub-grant and grant become a grant agreement, a service contract (vendor) a service / vendor agreement, an MoU an MoU. The list has the columns `file` (a path relative to the list, or a folder holding one file), `nature` and `entity`, plus optional `counterparty`, `title` and `tags`. Each type counts as the team's choice, so the tool learns from it. Files already in the repository (same name and size) are skipped, `--dry-run` shows what would happen, and scanned PDFs are reported for upload on the Repository page, which reads them in the browser.
+
+To add them to the live site, set the live database address (as in "Locked out") and the Blob store's `BLOB_READ_WRITE_TOKEN` from Vercel in the same terminal first, then close it. Keep the files and the list outside this folder: they are real contracts.
+
 ## How it works
 
 - `src/lib/extract.ts` pulls text per page from PDF (pdf.js), Word (mammoth) and text files.
