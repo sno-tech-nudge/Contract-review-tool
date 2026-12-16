@@ -574,6 +574,18 @@ Side effects: sets `edited: true` (future imports keep these choices) and the va
 
 Response: `200 { "clauseType": string, "validFor": string }`. Note `validFor` here is the stored `;`-joined string, not an array.
 
+#### GET /api/library/export
+
+Source: `src/app/api/library/export/route.ts`, `src/lib/library/export.ts` (pure: `libraryRows`, `libraryCsv`), `src/lib/library/load.ts` (`loadLibrary`, the same reads as the Clause library page). Any signed-in user. Returns the whole clause library as `text/csv; charset=utf-8` with `Content-Disposition: attachment; filename="clause-library-<YYYY-MM-DD>.csv"`, streamed in 256 KB pieces (Vercel refuses unstreamed responses over 4.5 MB).
+
+- Format: UTF-8 with a byte-order mark (so Excel reads ₹ and curly quotes), CRLF line ends, RFC 4180 quoting. A cell starting with `=`, `+`, `@`, or `-` not followed by a space gets a leading apostrophe so spreadsheets show it as text.
+- Columns: Category, Clause type, Kind, Topic or name, Version, Title, Applies to, Exceptions, Notes, Full text, Source.
+- One row per clause, sorted by category, then clause type (the sidebar's order), then kind: "Approved: standard", "Approved: alternative", "Team clause", "Starter wording", "From a contract".
+  - Approved (`LibraryClause`): Version is the label; Applies to is `validForPhrase(validFor)` ("Any contract" when empty); Exceptions for a standard version is "Use an alternative version instead when: <labels of the topic's alternatives>", for an alternative "Use this version [instead of the standard one] only when: <label>"; Notes flag US law and team corrections; Source is the imported file.
+  - Team clause (`CustomClause`, clause type "Team clause"): Applies to is `scopePhrase` (contract types and entities); Exceptions say "Optional: a contract without it is not flagged" and "Switched off: reviews do not check it" when they apply; Notes give what it must cover, the severity when required and the recognising phrases; Full text is the standard wording; Source "Added by <name>".
+  - Starter wording (`MODEL_CLAUSES`): Applies to "Any contract", Source `MODEL_CLAUSE_SOURCE`.
+  - From a contract (repository `Clause`, excluding other, parties and signatures): Topic is the clause heading, Applies to is the contract's type and entity, Notes "From an approved template" for templates, Source "<contract title>, p.<page>".
+
 #### DELETE /api/library/:id
 
 Same file. Any signed-in user. Deletes the clause's `TrainingExample` and the `LibraryClause`. No learning event.
@@ -928,6 +940,7 @@ Derives: one row per (rule key, contract type) with votes or an override: `title
 | DELETE | `/api/repository/:id` | Remove a repository contract |
 | PATCH | `/api/clauses/:id` | Correct a clause type |
 | POST | `/api/library` | Import a clause-library PDF |
+| GET | `/api/library/export` | Download the clause library as CSV |
 | PATCH | `/api/library/:id` | Correct a library clause |
 | DELETE | `/api/library/:id` | Remove a library clause |
 | POST | `/api/custom-clauses` | Add a custom clause |

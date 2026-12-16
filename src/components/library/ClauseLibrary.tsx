@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useRef, useState } from "react";
-import { BookOpen, Copy, Pencil, Plus, Scale, Search, Trash2, Upload } from "lucide-react";
+import { BookOpen, Copy, Download, Pencil, Plus, Scale, Search, Trash2, Upload } from "lucide-react";
 import { CLAUSE_CATEGORIES, CLAUSE_TYPES, CLAUSE_TYPE_KEYS, CONTRACT_TYPES, CONTRACT_TYPE_KEYS, clauseTypeLabel, contractTypeLabel } from "@/lib/contracts/types";
 import { CustomClauseCard, CustomClauseEditor, type CustomClauseView } from "./CustomClauses";
 import { MODEL_CLAUSES, MODEL_CLAUSE_SOURCE } from "@/lib/checks/model-clauses";
@@ -264,6 +264,9 @@ export function ClauseLibrary({
           {importing ? <ContractLoader size="sm" label="Importing clauses" /> : <Upload />}
           {importing ? `Importing ${importing.done + 1 > importing.total ? importing.total : importing.done + 1} of ${importing.total}…` : "Import clause PDFs"}
         </button>
+        <a className="btn btn--secondary" href="/api/library/export" download title="Every clause with its full wording, where it applies and its exceptions, as a spreadsheet">
+          <Download /> Download CSV
+        </a>
         </div>
         <input
           ref={input}
