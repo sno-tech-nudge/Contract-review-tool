@@ -80,6 +80,19 @@ The person opens the link and chooses a new password; their old password works u
 
 To add them to the live site, set the live database address (as in "Locked out") and the Blob store's `BLOB_READ_WRITE_TOKEN` from Vercel in the same terminal first, then close it. Keep the files and the list outside this folder: they are real contracts.
 
+### Slack reviewer
+
+`/review-contract` in Slack opens a form to attach a contract (PDF, Word or text, up to three). The tool runs its legal and business checks and sends the result as a direct message: risk, the issues under each lens with the contract's own words, and a link to the full review, which is saved in the tool like any other. Only people whose Slack email matches an active account here can use it. Scanned PDFs need the web tool, which reads them in the browser.
+
+To set it up (a Slack workspace admin):
+
+1. Open `docs/slack/manifest.json` and replace `https://YOUR-SITE` with the tool's address in both URLs.
+2. At api.slack.com/apps choose **Create New App**, **From an app manifest**, pick the workspace and paste the manifest. Install it to the workspace.
+3. In Vercel, add `SLACK_SIGNING_SECRET` (Slack: **Basic Information**, **Signing Secret**) and `SLACK_BOT_TOKEN` (Slack: **OAuth & Permissions**, the `xoxb-` token), then redeploy.
+4. Type `/review-contract` in any channel or direct message.
+
+Contracts sent this way pass through Slack, so they are subject to your Slack workspace's retention settings.
+
 ## How it works
 
 - `src/lib/extract.ts` pulls text per page from PDF (pdf.js), Word (mammoth) and text files.

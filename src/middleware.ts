@@ -1,7 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { authEnabled, SESSION_COOKIE, verifySessionToken } from "@/lib/auth";
 
-const PUBLIC_PATHS = ["/login", "/api/auth/login", "/setup", "/api/auth/setup"];
+const PUBLIC_PATHS = ["/login", "/api/auth/login", "/setup", "/api/auth/setup", "/api/slack/commands", "/api/slack/interactions"];
+// The Slack routes have no session: each checks Slack's request signature itself.
 
 const NOT_CONFIGURED = `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Sign-in not set up · Contract review</title>

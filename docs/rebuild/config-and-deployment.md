@@ -19,6 +19,8 @@ Annotated in `.env.example`. None of their values are in the repository or in ex
 | `GEMINI_MODEL` | no | `src/lib/ai/provider.ts` | Gemini model id. Default `gemini-3.8-flash`. |
 | `ANTHROPIC_API_KEY` | no | `src/lib/ai/provider.ts`, `src/lib/ai/claude.ts` | Fallback: Claude writes the AI review and Ask answers only when no Gemini key is set. |
 | `ANTHROPIC_MODEL` | no | `src/lib/ai/provider.ts` | Claude model id for the fallback. Default `claude-opus-5-5`. |
+| `SLACK_SIGNING_SECRET`, `SLACK_BOT_TOKEN` | no | `src/lib/slack/client.ts` | Switch on the Slack reviewer (`/review-contract`, api.md 4.10). The signing secret checks that requests come from the Slack app; the bot token (`xoxb-`) opens the form, reads attached files and sends direct messages. Without both, the Slack routes answer 404. |
+| `APP_URL` | no | `src/lib/slack/client.ts` | The site's public address for links in Slack messages. Empty: the address Slack called. |
 | `VERCEL`, `VERCEL_ENV`, `VERCEL_GIT_COMMIT_SHA` | set by Vercel | storage, export | Detect the read-only filesystem; label exports with the environment and commit. |
 
 ## Hosting today

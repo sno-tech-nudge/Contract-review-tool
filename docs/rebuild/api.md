@@ -45,7 +45,7 @@ Decided by `authEnabled()` in `src/lib/auth.ts` (true when `APP_PASSWORD` is set
 ### 2.2 Middleware (`src/middleware.ts`)
 
 - Matcher: every path except `_next/static`, `_next/image`, `brand/`, `fonts/` and `favicon.ico` (the `public/brand` and `public/fonts` folders are served without sign-in).
-- Public paths (exact match, no cookie needed): `/login`, `/api/auth/login`, `/setup`, `/api/auth/setup`.
+- Public paths (exact match, no cookie needed): `/login`, `/api/auth/login`, `/setup`, `/api/auth/setup`, `/api/slack/commands`, `/api/slack/interactions` (the Slack routes check Slack's request signature instead, section 4.10).
 - For every request it passes through, it adds a request header `x-pathname` with the path. The root layout reads it to decide whether the page is public.
 - It checks only the cookie's HMAC signature and expiry (`verifySessionToken`). It does not touch the database, so it cannot tell whether the account was switched off or whether a team-password session is still allowed. That second check happens in `currentUser()` (section 2.4), which pages always call (through the root layout) but most API routes do not.
 - Without a valid cookie: `/api/*` returns `401 { "error": "Sign in to continue." }`; pages redirect (307) to `/login`, with `?next=<path and query>` unless the path is `/`.
@@ -769,6 +769,25 @@ Response: `200`, `Content-Type: application/zip`, `Content-Disposition: attachme
 The export includes `User.passwordHash` and `User.setupHash` (one-way hashes); it never includes `AUTH_SECRET`, `APP_PASSWORD` or API keys. The matching import (`importExport`) is only available from the command line (`scripts/import.ts`), not over HTTP; `scripts/export.ts` produces the same zip from the command line.
 
 ---
+
+### 4.10 Slack reviewer
+
+Source: `src/app/api/slack/*`, `src/lib/slack/client.ts` (signature, Web API, file download, account matching), `src/lib/slack/messages.ts` (pure Block Kit: the form and the review message), `src/lib/slack/review.ts` (the review run). App manifest: `docs/slack/manifest.json`. Bot scopes: `commands`, `chat:write`, `im:write`, `files:read`, `users:read`, `users:read.email`.
+
+Both routes answer `404 { error: "The Slack reviewer is not set up." }` unless `SLACK_SIGNING_SECRET` and `SLACK_BOT_TOKEN` are set, and `401 { error: "Not from our Slack app." }` unless `x-slack-signature` equals `v0=` + HMAC-SHA256(signing secret, `v0:<x-slack-request-timestamp>:<raw body>`) (compared in constant time) and the timestamp is within 5 minutes.
+
+#### POST /api/slack/commands
+
+The `/review-contract` slash command (form-encoded: `user_id`, `trigger_id`, ...). Calls `views.open` with the upload form (`uploadForm`: a `file_input` for up to 3 PDF, .docx or .txt files; optional contract type and signing entity selects, empty = detect; `private_metadata` `{ origin }`, the site address from `APP_URL` or the request's host). Answers `200` with an empty body. After answering, it looks up the person's account (`users.info` email, lower-cased, matched to an active `User`); with none, `views.update` replaces the form with "No account" and "You need an account in the contract review tool to use this. Ask an admin to add you with the same email address as your Slack profile.". If `views.open` fails: `200 { response_type: "ephemeral", text: "Could not open the review form. Try the command again in a moment." }`.
+
+#### POST /api/slack/interactions
+
+`maxDuration = 300`. Form field `payload` (JSON). Anything other than a `view_submission` of callback `contract_review` → `200` empty. No file → `200 { response_action: "errors", errors: { file: "Attach a contract to review." } }`. Otherwise `200 { response_action: "update", view }` ("Reviewing <names> from a legal and business lens. I will send you a direct message when it is ready, usually in under a minute."), and after answering `reviewForSlackUser` runs:
+
+1. Checks the account again (as above); without one, sends the same note as a direct message and stops.
+2. For each file: direct message "Reviewing <name>. This usually takes under a minute."; `files.info` and download from `url_private_download` with the bot token (over 25 MB refused); `ingestFile(..., { kind: "REVIEW", contractType, entity })` (a chosen type is a training example, as on the web); a `Review` row (`PROCESSING`); `runReview` with stage updates. The review is saved like any other and listed on `/`.
+3. Sends `reviewMessage`: header "Review: <title>"; Type, Entity, "Legal and business risk" (`riskScore` over the legal and business findings only, muted ones left out, with `riskBand`), Expires when known; the register row when matched; then per lens (Legal, Business) a count line ("<n> issues · <n> to check · <n> passed") and up to 8 open findings (issues first, by severity): title, severity (", to check" for warnings), detail (240 characters), the quote (160) with page, the recommendation (200); "<n> more in the full review."; a button "Open the full review" to `<origin>/review/<id>`. Boilerplate and AI findings are not in the message (the AI review stays `pending` until the review is opened on the web).
+4. On failure, a direct message "Could not review <name>. <reason>": for a scanned PDF (no text layer, `IngestError` "No readable text found") "It looks like a scanned PDF, which only the web tool can read. Upload it there: <origin>"; an `IngestError` or Slack error's own message; otherwise "The checks could not finish on this contract. Try again, or upload it in the web tool.".
 
 ## 5. Learning events
 

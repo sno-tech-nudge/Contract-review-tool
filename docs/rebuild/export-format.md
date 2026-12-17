@@ -93,9 +93,10 @@ Everything the tool knows that is defined in code rather than in the database, g
 
 ## What is not in the export
 
-- Secrets: `AUTH_SECRET`, `APP_PASSWORD`, `GEMINI_API_KEY` or `GOOGLE_API_KEY`, `ANTHROPIC_API_KEY`, `BLOB_READ_WRITE_TOKEN`, database URLs. Set new ones in the new system.
+- Secrets: `AUTH_SECRET`, `APP_PASSWORD`, `GEMINI_API_KEY` or `GOOGLE_API_KEY`, `ANTHROPIC_API_KEY`, `BLOB_READ_WRITE_TOKEN`, `SLACK_SIGNING_SECRET`, `SLACK_BOT_TOKEN`, database URLs. Set new ones in the new system.
 - Plain passwords. `User.passwordHash` is `scrypt:<salt base64>:<key base64>` (16-byte salt, 64-byte key, Node's default scrypt cost N=16384, r=8, p=1), so a rebuild that verifies the same format keeps everyone's password working. `User.setupHash` is the SHA-256 of a one-time setup link token; links expire after 7 days, so they need not carry over.
 - The embedding model weights (downloaded on demand from Hugging Face, see `learning-and-ai.md`). Cached vectors are in the `Embedding` table, keyed by model and text, so they stay valid only while the same model is used.
+- The Slack app itself (created in Slack from `docs/slack/manifest.json`) and the direct messages it sent, which live in Slack. Reviews started from Slack are ordinary `Review` rows and are exported.
 - Browser-only state: the split pane width (`localStorage`) and Ask conversations (`sessionStorage`, gone when the tab closes). See `screens.md`.
 
 ## Importing

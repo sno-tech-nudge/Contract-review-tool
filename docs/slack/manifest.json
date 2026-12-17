@@ -1,0 +1,29 @@
+{
+  "_comment": "Slack app for the contract review tool. Replace https://YOUR-SITE with the tool's address (no trailing slash) in both URLs, then create the app at api.slack.com/apps > Create New App > From an app manifest.",
+  "display_information": {
+    "name": "Contract review",
+    "description": "Quick legal and business review of a contract, from the The/Nudge contract review tool.",
+    "background_color": "#693d30"
+  },
+  "features": {
+    "app_home": { "home_tab_enabled": false, "messages_tab_enabled": true, "messages_tab_read_only_enabled": true },
+    "bot_user": { "display_name": "Contract review", "always_online": false },
+    "slash_commands": [
+      {
+        "command": "/review-contract",
+        "url": "https://YOUR-SITE/api/slack/commands",
+        "description": "Attach a contract and get a legal and business review",
+        "should_escape": false
+      }
+    ]
+  },
+  "oauth_config": {
+    "scopes": { "bot": ["commands", "chat:write", "im:write", "files:read", "users:read", "users:read.email"] }
+  },
+  "settings": {
+    "interactivity": { "is_enabled": true, "request_url": "https://YOUR-SITE/api/slack/interactions" },
+    "org_deploy_enabled": false,
+    "socket_mode_enabled": false,
+    "token_rotation_enabled": false
+  }
+}

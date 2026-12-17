@@ -568,6 +568,10 @@ Rows are linked to documents on the server with `documentMatches` (review-engine
 
 **Edit dialog** (`.form-grid`): Counterparty, Other names (semicolons), Programme, Purpose, Nature, Status (Not given plus the four statuses), Expires (date input), Entity, Donor, Signed contract, Remarks, Register, As of. Save disabled without a counterparty; toasts "Saved" / "Added to the register".
 
+### 3.12b Slack reviewer (in Slack, not a page)
+
+`/review-contract` opens a modal "Review a contract": Contract (file input, hint "PDF, Word (.docx) or text. Up to 3 files."), Contract type and Our signing entity (optional selects, placeholder "Detect it", hint "Leave empty to detect it from the contract."), and the note "Checked from a legal and business lens. The review is also saved in the contract review tool, with a link to the full report." Buttons Review and Cancel. Submitting replaces it with "Reviewing …, I will send you a direct message …". The result arrives as a direct message from the app (its Messages tab is read-only); content and wording in api.md 4.10. People without an account see "No account" instead of the form.
+
 ### 3.13 Pages that do not exist
 
 There is no custom 404 page, no error boundary page and no loading page. Unknown reviews and repository contracts use the framework default 404. Page loads are server-rendered with no skeletons; client navigation shows nothing until the next page is ready.

@@ -11,6 +11,7 @@ import { REGISTER_CHECKS } from "../checks/register";
 import { NAME_GENERIC_WORDS, NAME_STOP_WORDS, NATURES, STATUSES } from "../register/match";
 import { CONTRACT_STATUSES } from "../contracts/status";
 import { EXPIRY_SOON_DAYS } from "../contracts/expiry";
+import { SLACK_COMMAND, SLACK_FINDINGS_PER_LENS, SLACK_LENSES, SLACK_MAX_FILES } from "../slack/messages";
 import { SURE_SCORE } from "../register/type";
 import { MODEL_CLAUSES, MODEL_CLAUSE_SOURCE } from "../checks/model-clauses";
 import { ALIGNED, DIFFERENT, LIBRARY_MATCH } from "../checks/boilerplate";
@@ -84,6 +85,16 @@ export function knowledgeCatalogue() {
       sources: { stated: "end date in the contract", term: "worked out from start date and term", person: "set by the team (wins)", none: "the contract gives none" },
       soonDays: EXPIRY_SOON_DAYS,
       register: "a register row's own expiry date wins; otherwise the linked repository contract's",
+    },
+    slackReviewer: {
+      command: SLACK_COMMAND,
+      lenses: SLACK_LENSES,
+      maxFiles: SLACK_MAX_FILES,
+      maxFileBytes: 25 * 1024 * 1024,
+      findingsShownPerLens: SLACK_FINDINGS_PER_LENS,
+      risk: "riskScore over the legal and business findings only, muted ones left out",
+      access: "the Slack profile email must match an active User",
+      reply: "direct message to the person; the review is saved like a web review",
     },
     entityAbbreviations: { nudge: "NLF (in capitals, as a word; only when no entity signal matched)" },
     contractRegister: {

@@ -2448,6 +2448,25 @@
     "soonDays": 60,
     "register": "a register row's own expiry date wins; otherwise the linked repository contract's"
   },
+  "slackReviewer": {
+    "command": "/review-contract",
+    "lenses": [
+      {
+        "check": "legal",
+        "label": "Legal"
+      },
+      {
+        "check": "business",
+        "label": "Business"
+      }
+    ],
+    "maxFiles": 3,
+    "maxFileBytes": 26214400,
+    "findingsShownPerLens": 8,
+    "risk": "riskScore over the legal and business findings only, muted ones left out",
+    "access": "the Slack profile email must match an active User",
+    "reply": "direct message to the person; the review is saved like a web review"
+  },
   "entityAbbreviations": {
     "nudge": "NLF (in capitals, as a word; only when no entity signal matched)"
   },
