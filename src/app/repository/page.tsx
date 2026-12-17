@@ -2,11 +2,13 @@ import { prisma } from "@/lib/db";
 import { RepositoryBrowser } from "@/components/repository/RepositoryBrowser";
 import { blobEnabled } from "@/lib/storage";
 import { detectEntity } from "@/lib/contracts/entities";
+import { fillMissingExpiry } from "@/lib/contracts/ingest";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Repository · Contract review" };
 
 export default async function RepositoryPage() {
+  await fillMissingExpiry();
   const docs = await prisma.document.findMany({
     where: { kind: "REPOSITORY" },
     orderBy: { createdAt: "desc" },
@@ -19,6 +21,9 @@ export default async function RepositoryPage() {
       counterparty: true,
       tags: true,
       isTemplate: true,
+      status: true,
+      expiresOn: true,
+      expirySource: true,
       textSource: true,
       pageCount: true,
       size: true,
@@ -49,6 +54,9 @@ export default async function RepositoryPage() {
         counterparty: d.counterparty,
         tags: d.tags.split(";").filter(Boolean),
         isTemplate: d.isTemplate,
+        status: d.status,
+        expiresOn: d.expiresOn,
+        expirySource: d.expirySource,
         scanned: d.textSource === "ocr",
         pageCount: d.pageCount,
         size: d.size,

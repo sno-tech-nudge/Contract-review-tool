@@ -83,6 +83,10 @@ One uploaded file. `REPOSITORY` documents form the knowledge base that reviews c
 | `tags` | text | `''` | Semicolon-joined free tags; the form accepts `,` or `;` | `PATCH /api/repository/[id]` | `/repository`, `/repository/[id]` |
 | `isTemplate` | boolean | `false` | Approved boilerplate; its clauses get a small bonus (+0.03) when picking the closest repository wording, and it sorts first in the clause library | ingest (`isTemplate` field from the templates folder, or `to-repository` body); `PATCH /api/repository/[id]` | boilerplate, `/repository`, `/library` |
 | `notes` | text | `''` | Free notes for colleagues, up to 5,000 characters | `PATCH /api/repository/[id]` | `/repository/[id]` |
+| `status` | text | `''` | `draft`, `review` (Under review), `signing`, `signed` (Signed & approved) or empty (`CONTRACT_STATUSES` in `src/lib/contracts/status.ts`). Repository uploads default to `signed`, templates to empty | ingest; `PATCH /api/repository/[id]`; migration 0013 (existing non-template repository contracts → `signed`) | `/repository` list, `/repository/[id]` |
+| `expiresOn` | text | `''` | The contract's last day as `YYYY-MM-DD`, or empty when not known (`findExpiry` in `src/lib/contracts/expiry.ts`) | ingest; `fillMissingExpiry` (first open of `/repository` or `/register`, 40 at a time); `PATCH /api/repository/[id]` | `/repository` list, `/repository/[id]`, `/register` (when the row has no date of its own) |
+| `expirySource` | text | `''` | How `expiresOn` was found: `stated` (an end date in the contract), `term` (start date plus the term), `person` (set by the team), `none` (the contract gives none); empty = not read yet | as above | tooltips and help text; `fillMissingExpiry` picks rows where it is empty |
+| `expiryQuote`, `expiryPage` | text, integer | `''`, `0` | The sentence the date was read from and its page | ingest, `fillMissingExpiry`; cleared when a person sets the date | `/repository/[id]` "Show where" |
 | `pageCount` | integer | `0` | Number of pages: the PDF's page count; 1 for Word and text | ingest | review page, report, `/repository` |
 | `textSource` | text | `'pdf'` | `ocr` when at least one page's text came from browser OCR, else `pdf` (also used for Word and text files) | ingest | review and repository pages ("Scanned · text by OCR" label; viewer opens the page instead of highlighting) |
 | `text` | text | `''` | The whole text: `pages.join("\n\n")` | ingest | run (repository documents: whole-document similarity), `/repository` search, `/learning` and `/rules` (rule suggestions), `PATCH /api/repository/[id]` (training sample), pages (plain-text viewer) |
@@ -350,7 +354,8 @@ The team's contract register: one row per contract a programme has or expects (a
 | `aliases` | text | `''` | Semicolon-joined other names | as above | matching |
 | `purpose` | text | `''` | What the contract is for | as above | register page, review card, Ask |
 | `nature` | text | `''` | `subgrant`, `grant`, `service`, `mou` or `other` (`NATURES` in `src/lib/register/match.ts`) | as above | `register:nature` check |
-| `status` | text | `''` | `active`, `pending` (yet to be signed), `ended`, or empty | as above | register page, review card |
+| `status` | text | `''` | `draft`, `review`, `signing`, `signed` or empty, the same statuses as `Document.status`. CSV values go through `parseContractStatus` (active, ended, closed → `signed`; yet to be signed, pending → `signing`) | as above | register page, review card |
+| `expiresOn` | text | `''` | The contract's last day as `YYYY-MM-DD`, or empty. CSV columns Expiry, Expiry date, End date, Valid till and similar, read by `parseContractDate` | as above | register page (wins over the stored contract's date), review card |
 | `entity` | text | `''` | `nudge`, `delta`, `spark` or empty. CSV values `NLF` and `The/Nudge` become `nudge`; `AIC`, `AIC NCore` become `delta` | as above | `register:entity` check, row choice |
 | `donor` | text | `''` | Who funds it | as above | `register:donor` check; fact `donor` |
 | `contractFile` | text | `''` | File name or link text of the signed copy | as above | linking to stored documents by file name; "on record" |
@@ -614,6 +619,7 @@ In `prisma/migrations/`, applied in order by `prisma migrate deploy` during ever
 | `0010_aic_is_delta` | data only: rewrites a stored entity `aic` to `delta` in `Document.entity`, `BusinessRule.entities`, `CustomClause.entities` and `Review.resultJson` |
 | `0011_legal_rule_settings` | `LegalRuleSetting.severity` (text, default `''`) and `LegalRuleSetting.exceptions` (text, default `'[]'`) |
 | `0012_contract_register` | `RegisterEntry` with an index on `source` |
+| `0013_status_and_expiry` | `Document.status`, `expiresOn`, `expirySource`, `expiryQuote` (text, default `''`), `expiryPage` (integer, default 0); `RegisterEntry.expiresOn` (text, default `''`). Data: non-template repository documents → `status = 'signed'`; register `active` and `ended` → `signed` (an `ended` row gets "Ended" added to its remarks unless they already say ended, closed, expired or terminated), `pending` → `signing` |
 
 ## Identifiers that must survive a migration
 

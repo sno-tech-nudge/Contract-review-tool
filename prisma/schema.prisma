@@ -32,6 +32,11 @@ model Document {
   text         String   @default("")
   pagesJson    String   @default("[]") // string[] of per-page text
   factsJson    String   @default("{}") // facts a reviewer supplied or corrected: value, months, counterparty, employees
+  status       String   @default("") // draft | review | signing | signed (CONTRACT_STATUSES in src/lib/contracts/status.ts); empty = not given
+  expiresOn    String   @default("") // the contract's last day, "YYYY-MM-DD"; empty = not known
+  expirySource String   @default("") // stated | term | person | none (src/lib/contracts/expiry.ts); empty = not read yet
+  expiryQuote  String   @default("") // the sentence the date was read from
+  expiryPage   Int      @default(0)
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
@@ -271,7 +276,8 @@ model RegisterEntry {
   aliases      String   @default("") // semicolon-joined other names
   purpose      String   @default("")
   nature       String   @default("") // subgrant | grant | service | mou | other (NATURES in src/lib/register/match.ts)
-  status       String   @default("") // active | pending | ended; empty = not given
+  status       String   @default("") // draft | review | signing | signed (CONTRACT_STATUSES); empty = not given
+  expiresOn    String   @default("") // the contract's last day, "YYYY-MM-DD"; empty = not given (the stored contract's date shows instead)
   entity       String   @default("") // nudge | delta | spark; empty = not given
   donor        String   @default("")
   contractFile String   @default("") // file name or link text of the signed contract

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { entityLabel } from "@/lib/contracts/entities";
 import { natureLabel, statusLabel } from "@/lib/register/match";
+import { formatDate } from "@/components/ui";
 import type { RegisterContext } from "@/lib/review/types";
 
 // What the team's contract register says about this contract: its programme,
@@ -44,6 +45,7 @@ export function RegisterCard({ register, onLocate }: { register: RegisterContext
         {row("Entity", record.entity ? entityLabel(record.entity) : "")}
         {row("Donor", record.donor)}
         {row("Status", statusLabel(record.status))}
+        {row("Expires", record.expiresOn ? formatDate(record.expiresOn) : "")}
         {row("Signed copy", record.contractFile && !/^missing$/i.test(record.contractFile) ? record.contractFile : /missing/i.test(record.remarks) ? "None on record" : "")}
       </div>
       {others.length > 0 && (

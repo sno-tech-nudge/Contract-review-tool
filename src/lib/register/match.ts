@@ -5,6 +5,7 @@
 
 import { ENTITY_KEYS, normaliseEntity, type Entity } from "../contracts/entities";
 import type { ContractType } from "../contracts/types";
+import { CONTRACT_STATUSES, contractStatusLabel, parseContractStatus, type ContractStatus } from "../contracts/status";
 
 export type RegisterRecord = {
   id: string;
@@ -15,7 +16,8 @@ export type RegisterRecord = {
   aliases: string; // semicolon-joined other names
   purpose: string;
   nature: string; // see NATURES
-  status: string; // see STATUSES
+  status: string; // see STATUSES (draft | review | signing | signed)
+  expiresOn: string; // the contract's last day, "YYYY-MM-DD"; empty when not given
   entity: string; // nudge | delta | spark, empty when not given
   donor: string;
   contractFile: string; // file name or link text of the signed contract
@@ -34,15 +36,12 @@ export const NATURES = {
 } as const satisfies Record<string, { label: string; types: readonly string[] }>;
 export type Nature = keyof typeof NATURES;
 
-export const STATUSES = {
-  active: "Active",
-  pending: "Yet to be signed",
-  ended: "Ended",
-} as const;
-export type Status = keyof typeof STATUSES;
+// the same statuses as contracts in the repository
+export const STATUSES = CONTRACT_STATUSES;
+export type Status = ContractStatus;
 
 export const natureLabel = (n: string) => (NATURES as Record<string, { label: string }>)[n]?.label ?? (n || "Not given");
-export const statusLabel = (s: string) => (STATUSES as Record<string, string>)[s] ?? (s || "Not given");
+export const statusLabel = contractStatusLabel;
 export const natureFits = (nature: string, type: ContractType | string) => {
   const n = (NATURES as Record<string, { types: readonly string[] }>)[nature];
   return !n || !n.types.length || n.types.includes(type);
@@ -59,13 +58,7 @@ export function parseNature(raw: string): Nature {
 }
 
 // "active", "yet to be signed", "closed" → a status key ("" when not given)
-export function parseStatus(raw: string): Status | "" {
-  const s = raw.toLowerCase().trim();
-  if (!s) return "";
-  if (/yet to|to be signed|pending|draft|not signed|in progress|under/.test(s)) return "pending";
-  if (/ended|closed|expired|complete|terminated|over/.test(s)) return "ended";
-  return "active";
-}
+export const parseStatus = parseContractStatus;
 
 // "NLF", "The/Nudge", "AIC NCore", "AIC", "delta" → an entity key
 export function parseEntity(raw: string): Entity | "" {
@@ -248,7 +241,7 @@ export function matchRegister(text: string, records: RegisterRecord[], opts: { c
   if (!best) return null;
   const rows = records.filter((r) => groupKey(r) === best!.key);
   const entity = normaliseEntity(opts.entity ?? "");
-  const record = rows.find((r) => entity && r.entity === entity) ?? rows.find((r) => r.status === "active") ?? rows[0];
+  const record = rows.find((r) => entity && r.entity === entity) ?? rows.find((r) => r.status === "signed") ?? rows[0];
   return { record, matchedName: best.name, how: best.how, hit: best.hit, rows };
 }
 

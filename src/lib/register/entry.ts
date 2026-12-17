@@ -1,5 +1,6 @@
 import { isEntity, normaliseEntity } from "../contracts/entities";
 import { NATURES, STATUSES, type RegisterRecord } from "./match";
+import { parseContractDate } from "../contracts/expiry";
 
 // A register row as saved: known keys only, trimmed, values checked.
 export function cleanEntry(raw: unknown): Omit<RegisterRecord, "id"> {
@@ -15,6 +16,7 @@ export function cleanEntry(raw: unknown): Omit<RegisterRecord, "id"> {
     purpose: s("purpose"),
     nature: s("nature") in NATURES ? s("nature") : "other",
     status: s("status") in STATUSES ? s("status") : "",
+    expiresOn: parseContractDate(s("expiresOn", 40)),
     entity: isEntity(entity) ? entity : "",
     donor: s("donor", 200),
     contractFile: s("contractFile"),

@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db";
 import { currentUser } from "@/lib/users";
 import { documentMatches, hasContractOnFile } from "@/lib/register";
 import { RegisterManager, type RegisterItem } from "@/components/register/RegisterManager";
+import { fillMissingExpiry } from "@/lib/contracts/ingest";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Contract register · Contract review" };
@@ -12,11 +13,12 @@ export const metadata = { title: "Contract register · Contract review" };
 export default async function RegisterPage() {
   const me = await currentUser();
   if (!me) redirect("/login");
+  await fillMissingExpiry();
   const [rows, docs] = await Promise.all([
     prisma.registerEntry.findMany({ orderBy: [{ programme: "asc" }, { counterparty: "asc" }, { entity: "asc" }] }),
     prisma.document.findMany({
       orderBy: { createdAt: "desc" },
-      select: { id: true, kind: true, title: true, fileName: true, counterparty: true, entity: true, text: true, reviews: { select: { id: true }, orderBy: { createdAt: "desc" }, take: 1 } },
+      select: { id: true, kind: true, title: true, fileName: true, counterparty: true, entity: true, text: true, expiresOn: true, expirySource: true, reviews: { select: { id: true }, orderBy: { createdAt: "desc" }, take: 1 } },
     }),
   ]);
   const heads = docs.map((d) => ({ ...d, text: d.text.slice(0, 8000) }));
@@ -30,6 +32,8 @@ export default async function RegisterPage() {
       ...r,
       onFile: hasContractOnFile(r),
       repository: repo ? { id: repo.id, title: repo.title } : null,
+      // the register's own date wins; otherwise the stored contract's
+      expiry: r.expiresOn ? { date: r.expiresOn, from: "register" } : repo?.expiresOn ? { date: repo.expiresOn, from: repo.expirySource } : null,
       review: reviewed ? { id: reviewed.reviews[0].id, title: reviewed.title } : null,
       updatedAt: updatedAt.toISOString(),
     };

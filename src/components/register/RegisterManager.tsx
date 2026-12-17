@@ -5,22 +5,25 @@ import { useRouter } from "next/navigation";
 import { useMemo, useRef, useState } from "react";
 import { FileUp, Pencil, Plus, Search, Trash2, X } from "lucide-react";
 import { ENTITIES, ENTITY_KEYS, entityLabel } from "@/lib/contracts/entities";
-import { NATURES, STATUSES, natureLabel, statusLabel, type RegisterRecord } from "@/lib/register/match";
+import { NATURES, STATUSES, natureLabel, type RegisterRecord } from "@/lib/register/match";
 import { readRegisterCsv, type ParsedRegister } from "@/lib/register/csv";
 import { useToast } from "@/components/Toast";
+import { ExpiryDate, StatusBadge, expiryTitle } from "@/components/ContractStatus";
+import { notYetSigned } from "@/lib/contracts/status";
+import { expiryState } from "@/lib/contracts/expiry";
 
 export type RegisterItem = RegisterRecord & {
   onFile: boolean; // the register points at a signed copy
   repository: { id: string; title: string } | null; // the contract stored in the repository
   review: { id: string; title: string } | null; // a review of it
+  expiry: { date: string; from: string } | null; // from: register, or how the stored contract's date was found
   updatedAt: string;
 };
 
-type Show = "all" | "missing" | "not-stored" | "pending";
+type Show = "all" | "missing" | "not-stored" | "not-signed" | "ending";
 
-const EMPTY: Omit<RegisterRecord, "id"> = { source: "", asOf: "", programme: "", counterparty: "", aliases: "", purpose: "", nature: "subgrant", status: "active", entity: "", donor: "", contractFile: "", remarks: "" };
+const EMPTY: Omit<RegisterRecord, "id"> = { source: "", asOf: "", programme: "", counterparty: "", aliases: "", purpose: "", nature: "subgrant", status: "signed", expiresOn: "", entity: "", donor: "", contractFile: "", remarks: "" };
 
-const statusBadge = (s: string) => (s === "active" ? "badge--moss" : s === "pending" ? "badge--gold" : "badge--neutral");
 
 export function RegisterManager({ items, canEdit }: { items: RegisterItem[]; canEdit: boolean }) {
   const router = useRouter();
@@ -36,18 +39,20 @@ export function RegisterManager({ items, canEdit }: { items: RegisterItem[]; can
   const sources = useMemo(() => [...new Set(items.map((i) => [i.source, i.asOf].filter(Boolean).join(", ")).filter(Boolean))], [items]);
   const stats = {
     total: items.length,
-    active: items.filter((i) => i.status === "active").length,
-    pending: items.filter((i) => i.status === "pending").length,
-    missing: items.filter((i) => !i.onFile && i.status !== "pending").length,
+    signed: items.filter((i) => i.status === "signed").length,
+    notSigned: items.filter((i) => notYetSigned(i.status)).length,
+    missing: items.filter((i) => !i.onFile && !notYetSigned(i.status)).length,
+    ending: items.filter((i) => i.expiry && expiryState(i.expiry.date)).length,
     stored: items.filter((i) => i.repository).length,
   };
 
   const shown = items.filter((i) => {
     if (entity !== "all" && (entity === "none" ? i.entity : i.entity !== entity)) return false;
     if (programme !== "all" && i.programme !== programme) return false;
-    if (show === "missing" && (i.onFile || i.status === "pending")) return false;
+    if (show === "missing" && (i.onFile || notYetSigned(i.status))) return false;
     if (show === "not-stored" && i.repository) return false;
-    if (show === "pending" && i.status !== "pending") return false;
+    if (show === "not-signed" && !notYetSigned(i.status)) return false;
+    if (show === "ending" && !(i.expiry && expiryState(i.expiry.date))) return false;
     const q = query.trim().toLowerCase();
     return !q || [i.counterparty, i.aliases, i.programme, i.purpose, i.donor, i.contractFile, i.remarks].join(" ").toLowerCase().includes(q);
   });
@@ -89,12 +94,12 @@ export function RegisterManager({ items, canEdit }: { items: RegisterItem[]; can
           <div className="repo-stat__label">Contracts in the register</div>
         </div>
         <div className="repo-stat">
-          <div className="repo-stat__value">{stats.active}</div>
-          <div className="repo-stat__label">Active · {stats.pending} yet to be signed</div>
+          <div className="repo-stat__value">{stats.signed}</div>
+          <div className="repo-stat__label">Signed & approved · {stats.notSigned} not signed yet</div>
         </div>
         <div className="repo-stat">
           <div className="repo-stat__value">{stats.missing}</div>
-          <div className="repo-stat__label">Active with no signed copy on record</div>
+          <div className="repo-stat__label">Signed with no signed copy on record</div>
         </div>
         <div className="repo-stat">
           <div className="repo-stat__value">{stats.stored}</div>
@@ -136,7 +141,8 @@ export function RegisterManager({ items, canEdit }: { items: RegisterItem[]; can
                 <option value="all">Every contract</option>
                 <option value="missing">No signed copy on record</option>
                 <option value="not-stored">Not in the repository</option>
-                <option value="pending">Yet to be signed</option>
+                <option value="not-signed">Not signed yet</option>
+                <option value="ending">Expired or ending within 60 days ({stats.ending})</option>
               </select>
             </div>
           </div>
@@ -157,6 +163,7 @@ export function RegisterManager({ items, canEdit }: { items: RegisterItem[]; can
                     <th>Entity</th>
                     <th>Donor</th>
                     <th>Status</th>
+                    <th>Expires</th>
                     <th>Contract</th>
                     {canEdit && <th aria-label="Actions" />}
                   </tr>
@@ -176,7 +183,11 @@ export function RegisterManager({ items, canEdit }: { items: RegisterItem[]; can
                       <td className="muted">{i.entity ? entityLabel(i.entity) : "–"}</td>
                       <td className="muted">{i.donor || "–"}</td>
                       <td>
-                        <span className={`badge ${statusBadge(i.status)}`}>{statusLabel(i.status)}</span>
+                        <StatusBadge status={i.status} />
+                      </td>
+                      <td>
+                        <ExpiryDate date={i.expiry?.date ?? ""} title={i.expiry?.from === "register" ? "From the register" : expiryTitle(i.expiry?.from ?? "")} />
+                        {i.expiry && i.expiry.from !== "register" && <div className="caption">From the contract</div>}
                       </td>
                       <td className="register-table__contract">
                         {i.repository ? (
@@ -187,7 +198,7 @@ export function RegisterManager({ items, canEdit }: { items: RegisterItem[]; can
                           <span className="muted" title={i.contractFile}>
                             On record, not stored here
                           </span>
-                        ) : i.status === "pending" ? (
+                        ) : notYetSigned(i.status) ? (
                           <span className="muted">Not signed yet</span>
                         ) : (
                           <span className="badge badge--clay">No signed copy</span>
@@ -290,6 +301,10 @@ function EntryEditor({ entry, onClose, onSaved }: { entry: Omit<RegisterRecord, 
             </select>
           </label>
           <label className="field">
+            <span className="field__label">Expires</span>
+            <input className="input" type="date" value={form.expiresOn} onChange={set("expiresOn")} />
+          </label>
+          <label className="field">
             <span className="field__label">Entity</span>
             <select className="select" value={form.entity} onChange={set("entity")}>
               <option value="">Not given</option>
@@ -359,7 +374,7 @@ function ImportDialog({ existing, onClose, onDone }: { existing: string[]; onClo
         </div>
         <div className="modal__body">
           <p className="caption" style={{ margin: 0 }}>
-            A CSV with one row per contract and a header row. Columns are matched by name: With or Counterparty, Programme, Purpose, Contract link, Nature, Status, Entity (NLF, AIC), Donor, Remarks. Importing again under the same register name replaces its rows.
+            A CSV with one row per contract and a header row. Columns are matched by name: With or Counterparty, Programme, Purpose, Contract link, Nature, Status (draft, under review, signing, signed), Expiry or End date, Entity (NLF, AIC), Donor, Remarks. Importing again under the same register name replaces its rows.
           </p>
           <div style={{ display: "flex", gap: "var(--space-3)", alignItems: "center" }}>
             <button className="btn btn--ghost btn--sm" onClick={() => input.current?.click()}>

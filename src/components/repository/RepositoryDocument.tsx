@@ -11,6 +11,7 @@ import { SplitPane } from "@/components/SplitPane";
 import type { Focus } from "@/components/viewer/match";
 import { useToast } from "@/components/Toast";
 import { formatDate, formatSize } from "@/components/ui";
+import { CONTRACT_STATUSES } from "@/lib/contracts/status";
 
 type Doc = {
   id: string;
@@ -23,6 +24,11 @@ type Doc = {
   tags: string;
   isTemplate: boolean;
   notes: string;
+  status: string;
+  expiresOn: string;
+  expirySource: string; // stated | term | person | none
+  expiryQuote: string;
+  expiryPage: number;
   pageCount: number;
   scanned: boolean;
   size: number;
@@ -33,7 +39,8 @@ type Doc = {
 export function RepositoryDocument({ doc, clauses }: { doc: Doc; clauses: { id: string; heading: string; text: string; clauseType: string; page: number }[] }) {
   const router = useRouter();
   const toast = useToast();
-  const [form, setForm] = useState({ title: doc.title, contractType: doc.contractType, entity: doc.entity, counterparty: doc.counterparty, tags: doc.tags, isTemplate: doc.isTemplate, notes: doc.notes });
+  const initial = { title: doc.title, contractType: doc.contractType, entity: doc.entity, counterparty: doc.counterparty, tags: doc.tags, isTemplate: doc.isTemplate, notes: doc.notes, status: doc.status, expiresOn: doc.expiresOn };
+  const [form, setForm] = useState(initial);
   const [saving, setSaving] = useState(false);
   const [focus, setFocus] = useState<Focus | null>(null);
   const [active, setActive] = useState<string | null>(null);
@@ -50,7 +57,7 @@ export function RepositoryDocument({ doc, clauses }: { doc: Doc; clauses: { id: 
       toast("Could not save the clause type", "error");
     }
   };
-  const dirty = JSON.stringify(form) !== JSON.stringify({ title: doc.title, contractType: doc.contractType, entity: doc.entity, counterparty: doc.counterparty, tags: doc.tags, isTemplate: doc.isTemplate, notes: doc.notes });
+  const dirty = JSON.stringify(form) !== JSON.stringify(initial);
 
   const save = async () => {
     setSaving(true);
@@ -59,7 +66,7 @@ export function RepositoryDocument({ doc, clauses }: { doc: Doc; clauses: { id: 
     if (res.ok) {
       toast("Changes saved");
       router.refresh();
-    } else toast("Could not save changes", "error");
+    } else toast((await res.json().catch(() => ({}))).error ?? "Could not save changes", "error");
   };
 
   const remove = async () => {
@@ -130,6 +137,40 @@ export function RepositoryDocument({ doc, clauses }: { doc: Doc; clauses: { id: 
               <label className="field">
                 <span className="field__label">Counterparty</span>
                 <input className="input" value={form.counterparty} placeholder="e.g. Horizon Foundation" onChange={(e) => set("counterparty", e.target.value)} />
+              </label>
+              <label className="field">
+                <span className="field__label">Status</span>
+                <select className="select" value={form.status} onChange={(e) => set("status", e.target.value)}>
+                  <option value="">Not given</option>
+                  {Object.entries(CONTRACT_STATUSES).map(([k, v]) => (
+                    <option key={k} value={k}>
+                      {v}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="field full">
+                <span className="field__label">Expires</span>
+                <input className="input" type="date" value={form.expiresOn} onChange={(e) => set("expiresOn", e.target.value)} style={{ maxWidth: 220 }} />
+                <span className="field__help">
+                  {form.expiresOn !== doc.expiresOn
+                    ? "Set by the team once you save."
+                    : doc.expirySource === "stated"
+                      ? "The end date stated in the contract."
+                      : doc.expirySource === "term"
+                        ? "Worked out from the start date and the term in the contract."
+                        : doc.expirySource === "person"
+                          ? "Set by the team."
+                          : "The contract does not state an end date. Add one if you know it."}
+                  {form.expiresOn === doc.expiresOn && doc.expiryQuote && (doc.expirySource === "stated" || doc.expirySource === "term") && (
+                    <>
+                      {" "}
+                      <button type="button" className="link-button" onClick={() => setFocus({ quote: doc.expiryQuote, page: doc.expiryPage || undefined, nonce: Date.now() })}>
+                        Show where
+                      </button>
+                    </>
+                  )}
+                </span>
               </label>
               <label className="field full">
                 <span className="field__label">Tags</span>

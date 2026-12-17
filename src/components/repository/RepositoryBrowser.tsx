@@ -10,6 +10,7 @@ import { extOf, formatDate, formatSize } from "@/components/ui";
 import { describeOcr, recogniseScannedPages } from "@/lib/ocr-client";
 import { submitContract } from "@/lib/upload-client";
 import { ContractLoader } from "@/components/ContractLoader";
+import { ExpiryDate, StatusBadge, expiryTitle } from "@/components/ContractStatus";
 
 export type RepoDoc = {
   id: string;
@@ -20,6 +21,9 @@ export type RepoDoc = {
   counterparty: string;
   tags: string[];
   isTemplate: boolean;
+  status: string; // draft | review | signing | signed
+  expiresOn: string; // "YYYY-MM-DD", empty when not known
+  expirySource: string;
   pageCount: number;
   scanned: boolean;
   size: number;
@@ -300,6 +304,8 @@ export function RepositoryBrowser({ docs, directUpload }: { docs: RepoDoc[]; dir
                   <th>Type</th>
                   <th>Entity</th>
                   <th>Counterparty</th>
+                  <th>Status</th>
+                  <th>Expires</th>
                   <th>Clauses</th>
                   <th>Size</th>
                   <th>Added</th>
@@ -317,6 +323,12 @@ export function RepositoryBrowser({ docs, directUpload }: { docs: RepoDoc[]; dir
                     <td className="muted">{contractTypeLabel(d.contractType)}</td>
                     <td className="muted">{d.entity ? entityLabel(d.entity) : "–"}</td>
                     <td className="muted">{d.counterparty || "–"}</td>
+                    <td>
+                      <StatusBadge status={d.status} />
+                    </td>
+                    <td>
+                      <ExpiryDate date={d.expiresOn} title={expiryTitle(d.expirySource)} />
+                    </td>
                     <td className="num">{d.clauses}</td>
                     <td className="muted num">{formatSize(d.size)}</td>
                     <td className="muted num">{formatDate(d.createdAt)}</td>

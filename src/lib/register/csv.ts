@@ -4,6 +4,7 @@
 // the Register page can preview an import in the browser.
 
 import { parseEntity, parseNature, parseStatus, type RegisterRecord } from "./match";
+import { parseContractDate } from "../contracts/expiry";
 
 export type RegisterRow = Omit<RegisterRecord, "id">;
 
@@ -15,6 +16,7 @@ const COLUMNS: Record<Exclude<keyof RegisterRow, "source" | "asOf">, RegExp> = {
   contractFile: /^(contract link.*|contract|contract file|file|link|signed contract)$/,
   nature: /^(nature|type|contract type|kind)$/,
   status: /^(status|stage)$/,
+  expiresOn: /^(expiry|expiry date|expires|expires on|end date|ends|ends on|valid (till|until|up ?to)|contract end( date)?|date of expiry|tenure end)$/,
   entity: /^(entity|signing entity|our entity|contracting entity)$/,
   donor: /^(donor|funder|funded by|source of funds)$/,
   remarks: /^(remarks?|notes?|comments?)$/,
@@ -97,6 +99,7 @@ export function readRegisterCsv(text: string, meta: { source: string; asOf: stri
       contractFile: cell(r, "contractFile"),
       nature: parseNature(cell(r, "nature")),
       status: parseStatus(cell(r, "status")),
+      expiresOn: parseContractDate(cell(r, "expiresOn")),
       entity: parseEntity(cell(r, "entity")),
       donor: cell(r, "donor"),
       remarks: cell(r, "remarks"),

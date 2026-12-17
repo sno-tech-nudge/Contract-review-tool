@@ -2413,6 +2413,41 @@
       "recommendation": "Name the company's signatory and their authority (Board resolution or delegation of powers), and keep a copy with the signed contract."
     }
   ],
+  "contractStatus": {
+    "statuses": {
+      "draft": "Draft",
+      "review": "Under review",
+      "signing": "Signing",
+      "signed": "Signed & approved"
+    },
+    "notYetSigned": [
+      "draft",
+      "review",
+      "signing"
+    ],
+    "repositoryDefault": "signed for contracts, none for approved templates (the repository holds signed contracts and templates)",
+    "parsing": "draft or drafting → draft; yet to / to be signed / not signed / unsigned / signing / signature / pending / awaiting / sent for → signing; review / negotiat / under / in progress / discussion → review; anything else given (active, signed, ended, closed) → signed; blank → not given",
+    "migrated": "register active and ended → signed (ended rows keep \"Ended\" in their remarks), yet to be signed → signing; existing repository contracts that are not templates → signed"
+  },
+  "expiry": {
+    "storedAs": "YYYY-MM-DD, a calendar day",
+    "order": [
+      "from <date> to|till|until|up to|through <date>, in a sentence about the agreement's term, the end later than the start → stated",
+      "valid until|in force until|until|till|up to|ending on|ends on|expires on|expiry date|end date|terminates on <date>, in a sentence about the agreement's term → stated",
+      "a start date (commences / effective / starting / with effect from / w.e.f., else dated / made on / entered into on / executed on / signed on) plus a term (period|term|duration|tenure|validity of N months|years|days) → term"
+    ],
+    "termSentenceWords": "agreement, mou, memorandum, contract, term, tenure, period, duration, valid, validity, in force, in effect, effect from, expire, expiry, commenc (checked in the sentence up to the date, so a report deadline does not count)",
+    "termArithmetic": "the day before the same date N months later (12 months from 1 April 2025 end on 31 March 2026); N days end on start + N - 1",
+    "dateFormats": "31st March, 2026; the 1st day of April 2025; March 31, 2026; 31-Mar-26; 31/03/2026 (day first; month first only when the first number cannot be a month); 2026-03-31; years 1990 to 2100",
+    "sources": {
+      "stated": "end date in the contract",
+      "term": "worked out from start date and term",
+      "person": "set by the team (wins)",
+      "none": "the contract gives none"
+    },
+    "soonDays": 60,
+    "register": "a register row's own expiry date wins; otherwise the linked repository contract's"
+  },
   "entityAbbreviations": {
     "nudge": "NLF (in capitals, as a word; only when no entity signal matched)"
   },
@@ -2460,9 +2495,10 @@
       }
     },
     "statuses": {
-      "active": "Active",
-      "pending": "Yet to be signed",
-      "ended": "Ended"
+      "draft": "Draft",
+      "review": "Under review",
+      "signing": "Signing",
+      "signed": "Signed & approved"
     },
     "checks": [
       {

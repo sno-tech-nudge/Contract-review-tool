@@ -8,6 +8,8 @@ import { applyLearnedTypes } from "../review/semantic";
 import { tryEmbedPassages } from "../embeddings";
 import type { ContractType } from "./types";
 import { detectEntity, isEntity } from "./entities";
+import { findExpiry } from "./expiry";
+import { isContractStatus } from "./status";
 
 export type IngestOptions = {
   kind: "REPOSITORY" | "REVIEW";
@@ -17,6 +19,7 @@ export type IngestOptions = {
   counterparty?: string;
   tags?: string;
   isTemplate?: boolean;
+  status?: string; // draft | review | signing | signed; repository contracts default to signed
   storageKey?: string; // set when the file is already in storage (direct browser upload)
   ocrPages?: unknown; // per-page text recognised in the browser for scanned pages
   learnType?: boolean; // false when contractType is a carried-over guess, not a person's choice
@@ -99,6 +102,7 @@ async function ingest(buffer: Buffer, fileName: string, opts: IngestOptions) {
   const vectors = await withinTime(tryEmbedPassages(segments.map((s) => `${s.heading} ${s.text}`)), EMBED_BUDGET_MS);
   if (vectors) segments = await applyLearnedTypes(segments, vectors, await clauseExamples());
   const storageKey = opts.storageKey ?? (await saveFile(buffer, fileName, mimeType));
+  const expiry = findExpiry(doc);
 
   const created = await prisma.document.create({
     data: {
@@ -113,6 +117,12 @@ async function ingest(buffer: Buffer, fileName: string, opts: IngestOptions) {
       counterparty: opts.counterparty ?? "",
       tags: opts.tags ?? "",
       isTemplate: opts.isTemplate ?? false,
+      // the repository holds signed contracts and approved templates
+      status: isContractStatus(opts.status) ? opts.status : opts.kind === "REPOSITORY" && !opts.isTemplate ? "signed" : "",
+      expiresOn: expiry?.date ?? "",
+      expirySource: expiry?.how ?? "none",
+      expiryQuote: expiry?.quote ?? "",
+      expiryPage: expiry?.page ?? 0,
       pageCount,
       textSource: usedOcr ? "ocr" : "pdf",
       text: doc.full,
@@ -132,4 +142,22 @@ async function ingest(buffer: Buffer, fileName: string, opts: IngestOptions) {
   // A type chosen by a person (a folder, a picker) is a confirmed example to learn from.
   if (opts.contractType && opts.learnType !== false) await learnContractType(created.id, created.title, doc.full, opts.contractType, detected.type);
   return created;
+}
+
+// Contracts stored before expiry dates were read: read theirs, a batch at a
+// time, the first time a list that shows them is opened.
+export async function fillMissingExpiry(limit = 40) {
+  const docs = await prisma.document.findMany({ where: { kind: "REPOSITORY", expirySource: "" }, select: { id: true, pagesJson: true }, take: limit });
+  for (const d of docs) {
+    let pages: string[] = [];
+    try {
+      pages = JSON.parse(d.pagesJson) as string[];
+    } catch {}
+    const expiry = Array.isArray(pages) && pages.length ? findExpiry(new DocText(pages)) : null;
+    await prisma.document.update({
+      where: { id: d.id },
+      data: { expiresOn: expiry?.date ?? "", expirySource: expiry?.how ?? "none", expiryQuote: expiry?.quote ?? "", expiryPage: expiry?.page ?? 0 },
+    });
+  }
+  return docs.length;
 }
