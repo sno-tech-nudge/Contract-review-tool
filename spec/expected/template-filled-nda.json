@@ -1,0 +1,455 @@
+{
+  "riskScore": 33,
+  "result": {
+    "contractType": "nda",
+    "entity": "nudge",
+    "facts": {
+      "values": {
+        "counterparty": "Wren Valley Collective"
+      },
+      "source": {
+        "counterparty": "contract"
+      }
+    },
+    "detectedType": "nda",
+    "detectedConfidence": 0.84,
+    "detectedLearned": false,
+    "summary": "NDA. 3 issues found, 1 of them serious. Start with: no dispute resolution clause.",
+    "summarySource": "rules",
+    "keyTerms": [
+      {
+        "label": "Governing law",
+        "value": "India",
+        "quote": "Governing law and jurisdiction This Agreement is governed by the laws of India, and the courts at Bengaluru shall have exclusive jurisdiction.",
+        "page": 1
+      },
+      {
+        "label": "Disputes",
+        "value": "Bengaluru",
+        "quote": "Governing law and jurisdiction This Agreement is governed by the laws of India, and the courts at Bengaluru shall have exclusive jurisdiction.",
+        "page": 1
+      }
+    ],
+    "findings": [
+      {
+        "id": "bp-missing-dispute_resolution",
+        "ruleKey": "bp:missing:dispute_resolution",
+        "check": "boilerplate",
+        "category": "Missing clause",
+        "title": "No dispute resolution clause",
+        "detail": "A standard NDA usually includes a dispute resolution clause.",
+        "severity": "high",
+        "status": "issue",
+        "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
+        "suggestion": {
+          "text": "The Parties shall first attempt to resolve any dispute arising out of or in connection with this Agreement amicably through good-faith discussions between their senior representatives within thirty (30) days. Failing such resolution, the dispute shall be referred to arbitration by a sole arbitrator appointed by mutual consent under the Arbitration and Conciliation Act, 1996. The seat and venue of arbitration shall be [city], India, and the proceedings shall be conducted in English.",
+          "source": "Starter clause library (review with legal before use)"
+        }
+      },
+      {
+        "id": "bp-missing-signatures",
+        "ruleKey": "bp:missing:signatures",
+        "check": "boilerplate",
+        "category": "Missing clause",
+        "title": "No execution & signatures clause",
+        "detail": "A standard NDA usually includes an execution & signatures clause.",
+        "severity": "medium",
+        "status": "issue",
+        "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
+        "suggestion": {
+          "text": "IN WITNESS WHEREOF, the Parties have caused this Agreement to be executed by their duly authorised representatives on the date first written above.",
+          "source": "Starter clause library (review with legal before use)"
+        }
+      },
+      {
+        "id": "bp-missing-definitions",
+        "ruleKey": "bp:missing:definitions",
+        "check": "boilerplate",
+        "category": "Missing clause",
+        "title": "No definitions clause",
+        "detail": "A standard NDA usually includes a definitions clause.",
+        "severity": "low",
+        "status": "issue",
+        "recommendation": "Add the clause, or confirm with the counterparty why it has been left out."
+      },
+      {
+        "id": "bp-wording-3",
+        "ruleKey": "bp:wording:term",
+        "check": "boilerplate",
+        "category": "Term & duration",
+        "status": "warning",
+        "severity": "medium",
+        "title": "Term & duration is drafted unlike anything in the repository",
+        "detail": "Closest standard wording is \"Invented NDA template\" at 24% similarity. Compared with \"Invented NDA template\", with names, dates, amounts and other filled-in details left out, it adds \"until either party ends it by notice\" and \"nothing in it\" and 1 more; and leaves out \"for period of years from the execution date\" and \"the obligations of confidentiality\" and 1 more.",
+        "quote": "3. Term This Agreement shall remain in force until either party ends it by notice, and nothing in it shall restrict the Recipient once it has ended.",
+        "page": 1,
+        "recommendation": "Read this clause against the standard version and keep any departures deliberate.",
+        "suggestion": {
+          "text": "3. Term This Agreement shall remain in force for a period of [TERM] years from the Execution Date, and the obligations of confidentiality shall survive its expiry for a further [SURVIVAL PERIOD] years.",
+          "source": "Invented NDA template (approved template)",
+          "documentId": "fixture-repo-1"
+        }
+      },
+      {
+        "id": "bp-wording-4",
+        "ruleKey": "bp:wording:confidentiality",
+        "check": "boilerplate",
+        "category": "Confidentiality",
+        "status": "warning",
+        "severity": "medium",
+        "title": "Confidentiality differs from standard wording",
+        "detail": "Closest standard wording is \"Invented NDA template\" at 39% similarity. Compared with \"Invented NDA template\", with names, dates, amounts and other filled-in details left out, it adds \"need not\" and \"any\" and 4 more; and leaves out \"within days of\" and \"companys written request the\" and 3 more.",
+        "quote": "4. Return of information The Recipient need not return or destroy any Confidential Information, and may keep copies of it, in any form, for its own records, its future programmes and its work with…",
+        "page": 1,
+        "recommendation": "Read this clause against the standard version and keep any departures deliberate.",
+        "suggestion": {
+          "text": "4. Return of information Within [NUMBER] days of the Company's written request, the Recipient shall return or destroy all Confidential Information in its possession and certify the destruction in writing.",
+          "source": "Invented NDA template (approved template)",
+          "documentId": "fixture-repo-1"
+        }
+      },
+      {
+        "id": "legal-execution-authority",
+        "ruleKey": "legal:execution-authority",
+        "check": "legal",
+        "category": "Stamp duty & execution",
+        "title": "Signing authority",
+        "detail": "There is no execution block or statement of signing authority.",
+        "severity": "medium",
+        "status": "warning",
+        "reference": "Indian Contract Act, 1872 and the entities' constitutions: signatories need authority (e.g. board resolution) to bind the organisation",
+        "recommendation": "Add an execution block with each signatory's name and designation, and a representation that they are duly authorised."
+      },
+      {
+        "id": "legal-nudge-signatory",
+        "ruleKey": "legal:nudge-signatory",
+        "check": "legal",
+        "category": "Entity constitution",
+        "title": "Authority of The Nudge Institute's signatory",
+        "detail": "The contract does not say who signs for the company or under what authority. Its Board acts or delegates (AoA art. 30 and 35), so cite the resolution or delegation.",
+        "severity": "medium",
+        "status": "warning",
+        "reference": "Companies Act, 2013 s.179 (powers of the Board); AoA art. 30 (delegation to committees) and art. 35 (CEO, manager and other officers appointed by the Board)",
+        "recommendation": "Name the company's signatory and their authority (Board resolution or delegation of powers), and keep a copy with the signed contract."
+      },
+      {
+        "id": "bp-wording-5",
+        "ruleKey": "bp:wording:assignment",
+        "check": "boilerplate",
+        "category": "Assignment & subcontracting",
+        "status": "warning",
+        "severity": "low",
+        "title": "Assignment & subcontracting differs from standard wording",
+        "detail": "Closest standard wording is \"Invented NDA template\" at 28% similarity. Compared with \"Invented NDA template\", with names, dates, amounts and other filled-in details left out, it adds \"either party may transfer\" and \"to an affiliate\" and 1 more; and leaves out \"the recipient shall not assign\" and \"any of its rights under it without the prior written consent of\".",
+        "quote": "5. Assignment Either party may transfer this Agreement to an affiliate or successor by informing the other.",
+        "page": 1,
+        "recommendation": "Read this clause against the standard version and keep any departures deliberate.",
+        "suggestion": {
+          "text": "5. Assignment The Recipient shall not assign this Agreement or any of its rights under it without the prior written consent of the Company.",
+          "source": "Invented NDA template (approved template)",
+          "documentId": "fixture-repo-1"
+        }
+      },
+      {
+        "id": "legal-it-registration",
+        "ruleKey": "legal:it-registration",
+        "check": "legal",
+        "category": "Income tax",
+        "title": "Tax-exempt status and donor receipts",
+        "detail": "The recipient's tax-exempt registration and receipt process are not mentioned.",
+        "severity": "low",
+        "status": "warning",
+        "reference": "Income-tax Act (1961 Act s.12A/12AB and s.80G, Form 10BE; carried into the Income-tax Act, 2025 from 1 April 2026)",
+        "recommendation": "State the recipient's 12A/12AB and 80G registration numbers and when the donation receipt (Form 10BE or its successor) will be issued."
+      },
+      {
+        "id": "legal-stamp-duty",
+        "ruleKey": "legal:stamp-duty",
+        "check": "legal",
+        "category": "Stamp duty & execution",
+        "title": "Stamp duty",
+        "detail": "Stamp duty is not mentioned.",
+        "severity": "low",
+        "status": "warning",
+        "reference": "Indian Stamp Act, 1899, s.35 and state stamp acts: an unstamped agreement is not admissible in evidence until duty and penalty are paid",
+        "recommendation": "Execute the agreement on stamp paper or e-stamp of the right value for the state of execution, and say which party bears the duty."
+      },
+      {
+        "id": "bp-wording-1",
+        "ruleKey": "bp:wording:confidentiality",
+        "check": "boilerplate",
+        "category": "Confidentiality",
+        "status": "pass",
+        "severity": "info",
+        "title": "Confidentiality follows standard wording",
+        "detail": "100% similar to \"Invented NDA template\", with filled-in details left out.",
+        "quote": "1. Confidential information Confidential Information means all information disclosed by the Company to the Recipient in connection with the Proposed Engagement, in any form, whether or not marked…",
+        "page": 1
+      },
+      {
+        "id": "bp-wording-2",
+        "ruleKey": "bp:wording:scope",
+        "check": "boilerplate",
+        "category": "Scope & deliverables",
+        "status": "pass",
+        "severity": "info",
+        "title": "Scope & deliverables follows standard wording",
+        "detail": "100% similar to \"Invented NDA template\", with filled-in details left out.",
+        "quote": "2. Obligations of the Recipient The Recipient shall keep the Confidential Information strictly confidential, use it only for the Proposed Engagement, and disclose it only to its employees who need to…",
+        "page": 1
+      },
+      {
+        "id": "bp-wording-6",
+        "ruleKey": "bp:wording:notices",
+        "check": "boilerplate",
+        "category": "Notices",
+        "status": "pass",
+        "severity": "info",
+        "title": "Notices follows standard wording",
+        "detail": "100% similar to \"Invented NDA template\", with filled-in details left out.",
+        "quote": "6. Notices Notices shall be in writing and sent to the Company at First Floor, 9 Pinecrest Road, Bengaluru 560037, legal@nudge.example.org and to the Recipient at 18 Orchard Lane, Mysuru 570001,…",
+        "page": 1
+      },
+      {
+        "id": "bp-wording-7",
+        "ruleKey": "bp:wording:governing_law",
+        "check": "boilerplate",
+        "category": "Governing law & jurisdiction",
+        "status": "pass",
+        "severity": "info",
+        "title": "Governing law & jurisdiction follows standard wording",
+        "detail": "100% similar to \"Invented NDA template\", with filled-in details left out.",
+        "quote": "7. Governing law and jurisdiction This Agreement is governed by the laws of India, and the courts at Bengaluru shall have exclusive jurisdiction. For The Nudge Institute: Name: Asha Moss Designation:…",
+        "page": 1
+      },
+      {
+        "id": "legal-law-governing",
+        "ruleKey": "legal:law-governing",
+        "check": "legal",
+        "category": "Governing law & disputes",
+        "title": "Governing law",
+        "detail": "The contract is governed by Indian law.",
+        "severity": "info",
+        "status": "pass",
+        "quote": "Governing law and jurisdiction This Agreement is governed by the laws of India, and the courts at Bengaluru shall have exclusive jurisdiction.",
+        "page": 1,
+        "reference": "Choice of law: an Indian non-profit should contract under Indian law where possible, since FCRA, CSR and tax obligations are Indian"
+      },
+      {
+        "id": "legal-law-dispute-forum",
+        "ruleKey": "legal:law-dispute-forum",
+        "check": "legal",
+        "category": "Governing law & disputes",
+        "title": "Dispute forum",
+        "detail": "A dispute forum is set out.",
+        "severity": "info",
+        "status": "pass",
+        "quote": "Governing law and jurisdiction This Agreement is governed by the laws of India, and the courts at Bengaluru shall have exclusive jurisdiction.",
+        "page": 1,
+        "reference": "Arbitration and Conciliation Act, 1996: the seat decides which courts supervise the arbitration"
+      },
+      {
+        "id": "legal-nudge-legal-name",
+        "ruleKey": "legal:nudge-legal-name",
+        "check": "legal",
+        "category": "Entity constitution",
+        "title": "The Nudge Institute's registered name",
+        "detail": "The company is named by its registered name, The Nudge Institute.",
+        "severity": "info",
+        "status": "pass",
+        "quote": "This Agreement is made at Bengaluru on 12th August, 2026 between The Nudge Institute, a company registered under Section 8 of the Companies Act, 2013, (the \"Company\") and Wren Valley Collective, a society registered under the Karnataka Societies Registration Act, 1960 with its re",
+        "page": 1,
+        "reference": "MoA cl. 1 (as Nudge LifeSkills Foundation, amended 11 April 2019); renamed The Nudge Institute"
+      },
+      {
+        "id": "legal-nudge-description",
+        "ruleKey": "legal:nudge-description",
+        "check": "legal",
+        "category": "Entity constitution",
+        "title": "The Nudge Institute described as a Section 8 company",
+        "detail": "The company is described as a Section 8 company under the Companies Act, 2013.",
+        "severity": "info",
+        "status": "pass",
+        "quote": "This Agreement is made at Bengaluru on 12th August, 2026 between The Nudge Institute, a company registered under Section 8 of the Companies Act, 2013, (the \"Company\") and Wren Valley Collective, a society registered under the Karnataka Societies Registration Act, 1960 with its re",
+        "page": 1,
+        "reference": "MoA heading: incorporated under s.8 of the Companies Act, 2013, limited by guarantee and not having share capital; AoA art. 4"
+      },
+      {
+        "id": "legal-nudge-objects",
+        "ruleKey": "legal:nudge-objects",
+        "check": "legal",
+        "category": "Entity constitution",
+        "title": "Purpose within The Nudge Institute's objects",
+        "detail": "An operating contract (staff, premises, services or confidentiality). MoA cl. 3B lets the company hire staff, keep offices and engage service providers to further its objects.",
+        "severity": "info",
+        "status": "pass",
+        "reference": "MoA cl. 3A(a) to (c) (poverty alleviation, livelihoods and skills, development-sector capacity building) and 3B; Companies Act, 2013 s.8(1)"
+      },
+      {
+        "id": "legal-nudge-not-commercial",
+        "ruleKey": "legal:nudge-not-commercial",
+        "check": "legal",
+        "category": "Entity constitution",
+        "title": "Not carried out on a commercial basis",
+        "detail": "No profit or revenue sharing, commission or mark-up was found.",
+        "severity": "info",
+        "status": "pass",
+        "reference": "MoA cl. 3A: none of the objects will be carried out on a commercial basis; cl. 3B(13): activities purely charitable, not motivated by profit"
+      },
+      {
+        "id": "legal-nudge-no-profit-to-members",
+        "ruleKey": "legal:nudge-no-profit-to-members",
+        "check": "legal",
+        "category": "Entity constitution",
+        "title": "No profit or benefit to The Nudge Institute's members",
+        "detail": "No dividend, profit share or payment to the company's members or directors was found.",
+        "severity": "info",
+        "status": "pass",
+        "reference": "MoA cl. 5: income applied only to the objects; no dividend, bonus or profit to members; members paid only expenses, reasonable interest or rent, or prudent pay for services actually rendered. Companies Act, 2013 s.8(1)(c)"
+      },
+      {
+        "id": "biz-starter-1",
+        "ruleKey": "biz:starter-1",
+        "check": "business",
+        "category": "Business rule",
+        "title": "Payment within 45 days",
+        "severity": "info",
+        "status": "pass",
+        "detail": "No timelines above 45 days."
+      },
+      {
+        "id": "biz-starter-2",
+        "ruleKey": "biz:starter-2",
+        "check": "business",
+        "category": "Business rule",
+        "title": "No automatic renewal",
+        "severity": "info",
+        "status": "pass",
+        "detail": "None of the restricted wording appears."
+      },
+      {
+        "id": "biz-starter-3",
+        "ruleKey": "biz:starter-3",
+        "check": "business",
+        "category": "Business rule",
+        "title": "Large contracts need leadership sign-off",
+        "severity": "info",
+        "status": "pass",
+        "detail": "No amounts above ₹50 lakh."
+      }
+    ],
+    "clauses": [
+      {
+        "heading": "Preamble",
+        "clauseType": "parties",
+        "page": 1,
+        "quote": "NON-DISCLOSURE AGREEMENT This Agreement is made at Bengaluru on 12th August, 2026 between The Nudge Institute, a company registered under Section 8 of the Companies Act, 2013, (the \"Company\") and…",
+        "similarity": 0.92,
+        "matchedDocument": {
+          "id": "fixture-repo-1",
+          "title": "Invented NDA template"
+        }
+      },
+      {
+        "heading": "Confidential information",
+        "clauseType": "confidentiality",
+        "page": 1,
+        "quote": "1. Confidential information Confidential Information means all information disclosed by the Company to the Recipient in connection with the Proposed Engagement, in any form, whether or not marked…",
+        "similarity": 1,
+        "matchedDocument": {
+          "id": "fixture-repo-1",
+          "title": "Invented NDA template"
+        }
+      },
+      {
+        "heading": "Obligations of the Recipient",
+        "clauseType": "scope",
+        "page": 1,
+        "quote": "2. Obligations of the Recipient The Recipient shall keep the Confidential Information strictly confidential, use it only for the Proposed Engagement, and disclose it only to its employees who need to…",
+        "similarity": 1,
+        "matchedDocument": {
+          "id": "fixture-repo-1",
+          "title": "Invented NDA template"
+        }
+      },
+      {
+        "heading": "Term",
+        "clauseType": "term",
+        "page": 1,
+        "quote": "3. Term This Agreement shall remain in force until either party ends it by notice, and nothing in it shall restrict the Recipient once it has ended.",
+        "similarity": 0.24,
+        "matchedDocument": {
+          "id": "fixture-repo-1",
+          "title": "Invented NDA template"
+        }
+      },
+      {
+        "heading": "Return of information",
+        "clauseType": "confidentiality",
+        "page": 1,
+        "quote": "4. Return of information The Recipient need not return or destroy any Confidential Information, and may keep copies of it, in any form, for its own records, its future programmes and its work with…",
+        "similarity": 0.39,
+        "matchedDocument": {
+          "id": "fixture-repo-1",
+          "title": "Invented NDA template"
+        }
+      },
+      {
+        "heading": "Assignment",
+        "clauseType": "assignment",
+        "page": 1,
+        "quote": "5. Assignment Either party may transfer this Agreement to an affiliate or successor by informing the other.",
+        "similarity": 0.28,
+        "matchedDocument": {
+          "id": "fixture-repo-1",
+          "title": "Invented NDA template"
+        }
+      },
+      {
+        "heading": "Notices",
+        "clauseType": "notices",
+        "page": 1,
+        "quote": "6. Notices Notices shall be in writing and sent to the Company at First Floor, 9 Pinecrest Road, Bengaluru 560037, legal@nudge.example.org and to the Recipient at 18 Orchard Lane, Mysuru 570001,…",
+        "similarity": 1,
+        "matchedDocument": {
+          "id": "fixture-repo-1",
+          "title": "Invented NDA template"
+        }
+      },
+      {
+        "heading": "Governing law and jurisdiction",
+        "clauseType": "governing_law",
+        "page": 1,
+        "quote": "7. Governing law and jurisdiction This Agreement is governed by the laws of India, and the courts at Bengaluru shall have exclusive jurisdiction. For The Nudge Institute: Name: Asha Moss Designation:…",
+        "similarity": 1,
+        "matchedDocument": {
+          "id": "fixture-repo-1",
+          "title": "Invented NDA template"
+        }
+      }
+    ],
+    "comparedWith": [
+      {
+        "id": "fixture-repo-1",
+        "title": "Invented NDA template",
+        "isTemplate": true,
+        "similarity": 0.62
+      }
+    ],
+    "coverage": {
+      "expected": 7,
+      "present": 4,
+      "basis": "baseline",
+      "basisCount": 1
+    },
+    "checksRun": {
+      "legalRules": 11,
+      "businessRules": 3,
+      "repositoryDocs": 1,
+      "libraryClauses": 0
+    },
+    "ai": {
+      "status": "off"
+    }
+  }
+}

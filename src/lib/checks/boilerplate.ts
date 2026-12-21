@@ -1,7 +1,8 @@
 import { classifyClause } from "../contracts/classify";
 import type { Segment } from "../contracts/segment";
 import { BASELINE_EXPECTED, CLAUSE_TYPES, clauseTypeLabel, contractTypeLabel, type ClauseType, type ContractType, type Severity, lowerLabel } from "../contracts/types";
-import { cosine, TfIdf, tokenize, type Vector } from "../text/similarity";
+import { cosine, TfIdf, type Vector } from "../text/similarity";
+import { dataTokens, hasSlot, readingWords, templateChanges, withoutSlotFill, withoutSlots, type TemplateChange } from "../text/variable";
 import { DocText, excerpt, unwrapLines } from "../text/locate";
 import type { ClauseMatch, Finding, ReviewResult } from "../review/types";
 import { MODEL_CLAUSES, MODEL_CLAUSE_SOURCE } from "./model-clauses";
@@ -30,6 +31,7 @@ type RepoClause = {
   heading: string;
   text: string;
   types: ClauseType[];
+  tokens: string[]; // data left out, template blanks kept as slots (text/variable.ts)
   vector: Vector;
 };
 
@@ -40,7 +42,7 @@ export const DIFFERENT = 0.25;
 // unrelated drafting at most 0.39.
 export const LIBRARY_MATCH = 0.45;
 
-type LibraryClause = LibraryEntry & { types: ClauseType[]; validTypes: ContractType[]; us: boolean; vector: Vector };
+type LibraryClause = LibraryEntry & { types: ClauseType[]; validTypes: ContractType[]; us: boolean; tokens: string[]; vector: Vector };
 
 const librarySource = (l: LibraryEntry) => `Clause library: ${l.topic} (${l.label}${l.variant === "standard" ? ", standard" : ""})`;
 // written for this kind of contract (or for any), whatever its legal system
@@ -158,6 +160,25 @@ function pickSuggestion(type: ClauseType, repoClauses: RepoClause[], library: Li
   return lib ? fromLibrary(lib) : undefined;
 }
 
+const cutRun = (run: string) => (run.length > 140 ? `${run.slice(0, 139).trimEnd()}…` : run);
+
+// The contract's own sentence that holds the first added wording, so the
+// viewer can highlight it.
+function changeQuote(text: string, change: TemplateChange): string | undefined {
+  const run = change.added[0];
+  if (!run) return undefined;
+  const probe = run.split(" ").slice(0, 4).join(" ");
+  const sentences = text.split(/(?<=[.;:])\s+|\n\s*\n/).map((x) => x.trim()).filter(Boolean);
+  const hit = sentences.find((x) => readingWords(x).join(" ").includes(probe));
+  return hit ? excerpt(hit, 300) : undefined;
+}
+
+function describeChanges(templateTitle: string, change: TemplateChange): string {
+  const show = (runs: string[]) => runs.slice(0, 2).map((r) => `"${cutRun(r)}"`).join(" and ") + (runs.length > 2 ? ` and ${runs.length - 2} more` : "");
+  const parts = [change.added.length && `adds ${show(change.added)}`, change.removed.length && `leaves out ${show(change.removed)}`].filter(Boolean);
+  return `Compared with "${templateTitle}", with names, dates, amounts and other filled-in details left out, it ${parts.join("; and ")}.`;
+}
+
 export function runBoilerplateCheck(input: {
   doc: DocText;
   segments: Segment[];
@@ -175,20 +196,27 @@ export function runBoilerplateCheck(input: {
   // feedback stays attached to the right finding across re-runs and reviews.
   const slug = (t: string) => t.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
-  // Build a shared vocabulary over the repository and this contract.
+  // Build a shared vocabulary over the repository and this contract. Dates,
+  // amounts, names and other contract-specific data are left out of every
+  // comparison, and the words typed into a template's blanks are not counted
+  // against it (src/lib/text/variable.ts): only the drafting is compared.
   const repoClauses: RepoClause[] = [];
   const tokenised = repository.flatMap((d) =>
-    d.clauses.map((c) => ({ d, c, tokens: tokenize(c.text) }))
+    d.clauses.map((c) => ({ d, c, tokens: dataTokens(c.text) }))
   );
-  const segTokens = segments.map((s) => tokenize(s.text));
-  const libTokens = libraryEntries.map((l) => tokenize(`${l.title} ${l.text}`));
-  const idf = new TfIdf([...tokenised.map((t) => t.tokens), ...libTokens, ...segTokens]);
+  const segTokens = segments.map((s) => withoutSlots(dataTokens(s.text)));
+  const libTokens = libraryEntries.map((l) => dataTokens(`${l.title} ${l.text}`));
+  const idf = new TfIdf([...tokenised.map((t) => withoutSlots(t.tokens)), ...libTokens.map(withoutSlots), ...segTokens]);
+  // word similarity of contract clause i to standard wording
+  const wordScore = (i: number, vector: Vector, standard: { tokens: string[]; vector: Vector }) =>
+    hasSlot(standard.tokens) ? cosine(idf.vector(withoutSlotFill(segTokens[i], standard.tokens)), standard.vector) : cosine(vector, standard.vector);
   const library: LibraryClause[] = libraryEntries.map((l, i) => ({
     ...l,
     types: [l.clauseType as ClauseType],
     validTypes: splitTypes(l.validFor),
     us: l.jurisdiction === "us",
-    vector: idf.vector(libTokens[i]),
+    tokens: libTokens[i],
+    vector: idf.vector(withoutSlots(libTokens[i])),
   }));
   for (const { d, c, tokens } of tokenised) {
     const classified = classifyClause(c.heading, c.text);
@@ -202,15 +230,18 @@ export function runBoilerplateCheck(input: {
       text: c.text,
       // the stored type comes first: people may have corrected it
       types: [c.clauseType as ClauseType, ...classified.types.filter((t) => t !== c.clauseType)],
-      vector: idf.vector(tokens),
+      tokens,
+      vector: idf.vector(withoutSlots(tokens)),
     });
   }
 
   // Whole-document similarity: which repository contracts is this closest to?
-  const docIdf = new TfIdf([...repository.map((d) => tokenize(d.text)), tokenize(doc.full)]);
-  const self = docIdf.vector(tokenize(doc.full));
+  const docTokens = repository.map((d) => withoutSlots(dataTokens(d.text)));
+  const selfTokens = withoutSlots(dataTokens(doc.full));
+  const docIdf = new TfIdf([...docTokens, selfTokens]);
+  const self = docIdf.vector(selfTokens);
   const comparedWith = repository
-    .map((d) => ({ id: d.id, title: d.title, isTemplate: d.isTemplate, similarity: cosine(self, docIdf.vector(tokenize(d.text))) }))
+    .map((d, i) => ({ id: d.id, title: d.title, isTemplate: d.isTemplate, similarity: cosine(self, docIdf.vector(docTokens[i])) }))
     .sort((a, b) => b.similarity - a.similarity)
     .slice(0, 5)
     .map((c) => ({ ...c, similarity: Math.round(c.similarity * 100) / 100 }));
@@ -266,7 +297,7 @@ export function runBoilerplateCheck(input: {
     let best: RepoClause | null = null;
     let bestScore = -1;
     for (const c of candidates) {
-      const score = cosine(vector, c.vector) + (c.isTemplate ? 0.03 : 0);
+      const score = wordScore(i, vector, c) + (c.isTemplate ? 0.03 : 0);
       if (score > bestScore) {
         bestScore = score;
         best = c;
@@ -277,7 +308,7 @@ export function runBoilerplateCheck(input: {
     let libScore = 0;
     for (const l of library) {
       if (s.type !== "other" ? !s.types.includes(l.types[0]) : l.types[0] !== "other") continue;
-      const score = cosine(vector, l.vector);
+      const score = wordScore(i, vector, l);
       if (score > libScore) {
         libScore = score;
         lib = l;
@@ -316,9 +347,24 @@ export function runBoilerplateCheck(input: {
       if (top && top.score >= SAME_MEANING) sameMeaning = top;
     }
 
+    // Matched to an approved template: list exactly what was changed from
+    // its drafting, since a clause can stay broadly similar while one
+    // sentence turns it around. Filled-in blanks and data are not changes.
+    const change = best?.isTemplate && !libraryIsReference ? templateChanges(s.text, best.text) : null;
+
     if (reference && similarity !== null && s.type !== "parties" && s.type !== "signatures") {
       const pct = Math.round(similarity * 100);
-      if (sameMeaning) {
+      if (change && best && (sameMeaning || similarity >= ALIGNED)) {
+        findings.push({
+          id: `bp-wording-${s.position}`, ruleKey: `bp:wording:${s.type}`, check: "boilerplate", category: label, status: "warning",
+          severity: downgrade[importance],
+          title: `${label} changed from the template`,
+          detail: describeChanges(best.docTitle, change),
+          quote: changeQuote(s.text, change) ?? quote, page: s.page,
+          recommendation: "Check each change against the template and keep only the ones that were agreed on purpose.",
+          suggestion: referenceSuggestion,
+        });
+      } else if (sameMeaning) {
         findings.push({
           id: `bp-wording-${s.position}`, ruleKey: `bp:wording:${s.type}`, check: "boilerplate", category: label, status: "pass", severity: "info",
           title: `${label} means the same as standard wording`,
@@ -329,7 +375,7 @@ export function runBoilerplateCheck(input: {
         findings.push({
           id: `bp-wording-${s.position}`, ruleKey: `bp:wording:${s.type}`, check: "boilerplate", category: label, status: "pass", severity: "info",
           title: `${label} follows standard wording`,
-          detail: `${pct}% similar to "${reference}".`,
+          detail: `${pct}% similar to "${reference}"${best?.isTemplate && !libraryIsReference ? ", with filled-in details left out" : ""}.`,
           quote, page: s.page,
         });
       } else {
@@ -337,7 +383,7 @@ export function runBoilerplateCheck(input: {
           id: `bp-wording-${s.position}`, ruleKey: `bp:wording:${s.type}`, check: "boilerplate", category: label, status: "warning",
           severity: similarity >= DIFFERENT ? downgrade[importance] : importance === "info" ? "low" : downgrade[importance],
           title: similarity >= DIFFERENT ? `${label} differs from standard wording` : `${label} is drafted unlike anything in the repository`,
-          detail: `Closest standard wording is "${reference}" at ${pct}% similarity. Compare the two before accepting this wording.`,
+          detail: `Closest standard wording is "${reference}" at ${pct}% similarity. ${change && best ? describeChanges(best.docTitle, change) : "Compare the two before accepting this wording."}`,
           quote, page: s.page,
           recommendation: "Read this clause against the standard version and keep any departures deliberate.",
           suggestion: referenceSuggestion,

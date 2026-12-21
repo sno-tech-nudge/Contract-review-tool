@@ -6,7 +6,8 @@
 //   npm run spec               compare, exit 1 on any difference
 //   npm run spec -- --update   rewrite spec/expected from the current engine
 //
-// The inputs are fixed so the output is deterministic: no repository, clause
+// The inputs are fixed so the output is deterministic: no repository (unless
+// the fixture brings its own invented one, e.g. a template), no clause
 // library, custom clauses, feedback or learned models; the three starter
 // business rules; the fixture's own invented contract register, if any; word
 // matching only (no embedding model).
@@ -23,8 +24,27 @@ import { riskScore } from "../src/lib/review/types";
 import type { RegisterRecord } from "../src/lib/register/match";
 import { typeFromRegister } from "../src/lib/register/type";
 import { DocText } from "../src/lib/text/locate";
+import { segment } from "../src/lib/contracts/segment";
+import type { RepoDocument } from "../src/lib/checks/boilerplate";
 
-type Fixture = { title: string; description?: string; pages: string[]; contractType?: string; entity?: string; factsJson?: string; counterparty?: string; register?: RegisterRecord[] };
+type FixtureRepoDoc = { title: string; contractType: string; entity?: string; isTemplate: boolean; pages: string[] };
+type Fixture = { title: string; description?: string; pages: string[]; contractType?: string; entity?: string; factsJson?: string; counterparty?: string; register?: RegisterRecord[]; repository?: FixtureRepoDoc[] };
+
+// a fixture's invented repository, segmented as ingest would store it
+function fixtureRepository(docs: FixtureRepoDoc[] = []): RepoDocument[] {
+  return docs.map((d, i) => {
+    const doc = new DocText(d.pages);
+    return {
+      id: `fixture-repo-${i + 1}`,
+      title: d.title,
+      contractType: d.contractType,
+      entity: d.entity ?? "",
+      isTemplate: d.isTemplate,
+      text: doc.full,
+      clauses: segment(doc).map((c) => ({ heading: c.heading, text: c.text, clauseType: c.type })),
+    };
+  });
+}
 
 const ROOT = path.join(process.cwd(), "spec");
 const FIXED_DATE = new Date("2026-01-01T00:00:00.000Z");
@@ -72,7 +92,7 @@ export async function runFixture(f: Fixture) {
     entity,
     factsJson: f.factsJson ?? "{}",
     counterparty: f.counterparty ?? "",
-    repository: [],
+    repository: fixtureRepository(f.repository),
     library: [],
     customClauses: [],
     businessRules: starterRules,

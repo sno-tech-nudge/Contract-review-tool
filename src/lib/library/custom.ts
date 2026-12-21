@@ -3,7 +3,8 @@ import type { Segment } from "../contracts/segment";
 import { categoryLabel, type Severity } from "../contracts/types";
 import { validForPhrase } from "./interpret";
 import { entityLabel } from "../contracts/entities";
-import { cosine, TfIdf, tokenize } from "../text/similarity";
+import { cosine, TfIdf } from "../text/similarity";
+import { dataTokens, hasSlot, withoutSlotFill, withoutSlots } from "../text/variable";
 import type { DocText } from "../text/locate";
 import { excerpt } from "../text/locate";
 import type { Finding } from "../review/types";
@@ -72,20 +73,24 @@ export function runCustomClauseCheck(input: {
   let present = 0;
   if (!clauses.length) return { findings, expected: 0, present };
 
-  const segTokens = segments.map((s) => tokenize(s.text));
-  const idf = new TfIdf([...segTokens, ...clauses.map((c) => tokenize(c.standardText))]);
+  // contract-specific data and template blanks are left out (text/variable.ts)
+  const segTokens = segments.map((s) => withoutSlots(dataTokens(s.text)));
+  const standardTokens = new Map(clauses.map((c) => [c.id, dataTokens(c.standardText)]));
+  const idf = new TfIdf([...segTokens, ...[...standardTokens.values()].map(withoutSlots)]);
   const segVectors = segTokens.map((t) => idf.vector(t));
 
   for (const c of clauses) {
     const source = `Your clause library: ${c.name}`;
     const base = { id: `custom-${c.id}`, ruleKey: `custom:${c.id}`, check: "boilerplate" as const, category: "Your clauses" };
-    const standard = c.standardText ? idf.vector(tokenize(c.standardText)) : null;
+    const standardWords = standardTokens.get(c.id) ?? [];
+    const standard = c.standardText ? idf.vector(withoutSlots(standardWords)) : null;
     const meaning = input.semantic?.standards.get(c.id);
     const meaningOf = (s: Segment) => (meaning && input.semantic ? similarity(input.semantic.segments[segments.indexOf(s)], meaning) : 0);
     // the better of word overlap and, when it clearly says the same thing, meaning
     const similarityOf = (s: Segment) => {
       if (!standard) return null;
-      const words = cosine(segVectors[segments.indexOf(s)], standard);
+      const i = segments.indexOf(s);
+      const words = hasSlot(standardWords) ? cosine(idf.vector(withoutSlotFill(segTokens[i], standardWords)), standard) : cosine(segVectors[i], standard);
       return meaningOf(s) >= SAME_MEANING ? Math.max(words, meaningOf(s)) : words;
     };
 
