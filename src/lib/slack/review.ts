@@ -3,6 +3,8 @@ import { ingestFile, IngestError } from "../contracts/ingest";
 import { CONTRACT_TYPE_KEYS, type ContractType } from "../contracts/types";
 import { isEntity } from "../contracts/entities";
 import { runReview } from "../review/run";
+import { addAiReview } from "../ai/add";
+import { aiEnabled } from "../ai/provider";
 import type { ReviewResult } from "../review/types";
 import { accountForSlackUser, downloadSlackFile, slack, SlackError } from "./client";
 import { reviewMessage } from "./messages";
@@ -20,7 +22,7 @@ export async function reviewForSlackUser(input: { slackUserId: string; files: { 
   const entity = isEntity(input.entity) ? input.entity : undefined;
 
   for (const f of input.files) {
-    await dm({ text: `Reviewing ${f.name}. This usually takes under a minute.` }).catch(() => undefined);
+    await dm({ text: `Reviewing ${f.name}. This usually takes a minute or two.` }).catch(() => undefined);
     try {
       const file = await downloadSlackFile(f.id);
       const doc = await ingestFile(file.buffer, file.name, { kind: "REVIEW", contractType, entity });
@@ -28,7 +30,8 @@ export async function reviewForSlackUser(input: { slackUserId: string; files: { 
         data: { documentId: doc.id, contractType: doc.contractType || "other", status: "PROCESSING", stage: "Reading the contract" },
       });
       const saved = await runReview(doc.id, { reviewId: review.id, onStage: (stage) => prisma.review.update({ where: { id: review.id }, data: { stage } }) });
-      const result = JSON.parse(saved.resultJson) as ReviewResult;
+      // the AI review runs here too, so the message and the saved review are complete
+      const result = aiEnabled() ? await addAiReview(review.id) : (JSON.parse(saved.resultJson) as ReviewResult);
       await dm(reviewMessage({ title: doc.title, reviewId: review.id, result, origin: input.origin, expiresOn: doc.expiresOn }));
     } catch (err) {
       console.error("Slack review failed:", err);

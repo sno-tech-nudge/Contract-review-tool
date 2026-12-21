@@ -31,6 +31,6 @@ export async function POST(request: Request) {
   const names = form.files.map((f) => f.name).join(", ");
   return NextResponse.json({
     response_action: "update",
-    view: noticeView("Reviewing", `Reviewing *${names}* from a legal and business lens. I will send you a direct message when it is ready, usually in under a minute.`),
+    view: noticeView("Reviewing", `Reviewing *${names}* from a legal and business lens. I will send you a direct message when it is ready, usually in a minute or two.`),
   });
 }

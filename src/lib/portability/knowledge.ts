@@ -15,6 +15,7 @@ import { SLACK_COMMAND, SLACK_FINDINGS_PER_LENS, SLACK_LENSES, SLACK_MAX_FILES }
 import { SURE_SCORE } from "../register/type";
 import { MODEL_CLAUSES, MODEL_CLAUSE_SOURCE } from "../checks/model-clauses";
 import { ALIGNED, DIFFERENT, LIBRARY_MATCH } from "../checks/boilerplate";
+import { FILL_SLACK, MAX_CELLS, MIN_CHANGED_WORDS, TURNING_WORDS } from "../text/variable";
 import { DIFFERENT as CUSTOM_DIFFERENT, PRESENT as CUSTOM_PRESENT, SEVERITIES } from "../library/custom";
 import { THRESHOLDS as CALIBRATION } from "../learning/calibration";
 import { CONTRACT_MATCH, CLAUSE_MATCH } from "../learning";
@@ -86,13 +87,22 @@ export function knowledgeCatalogue() {
       soonDays: EXPIRY_SOON_DAYS,
       register: "a register row's own expiry date wins; otherwise the linked repository contract's",
     },
+    contractSpecificData: {
+      rule: "Wording is compared without contract-specific data (src/lib/text/variable.ts): dates, amounts, numbers in figures or words, e-mail and web addresses, phone and account numbers, ids mixing letters and digits (PAN, GSTIN, CIN, IFSC, UTR), currency words, and the 'only' after an amount. Template blanks ([...], <<...>>, {{...}}, runs of _ or ., ●) become slots.",
+      slotFill: `Clause and template are lined up word by word (longest common subsequence). Between two matched words, the clause's extra words are a filled-in blank when the template has a slot there and at most ${FILL_SLACK} other words; otherwise they are added wording and the template's unmatched words are removed wording.`,
+      maxAlignmentCells: MAX_CELLS,
+      templateChanges: `When a clause's closest standard wording is an approved template clause, every word counts (stopwords too, numbering and single letters not). A change is reported when at least ${MIN_CHANGED_WORDS} words were added or removed, or any turning word was; runs shorter than that without a turning word are not listed.`,
+      turningWords: TURNING_WORDS,
+      finding: "bp:wording:<clause type>, warning, severity one step below the clause type's importance, title '<label> changed from the template' when the clause is otherwise similar (>= aligned) or means the same; the change list is added to the 'differs' detail otherwise.",
+    },
     slackReviewer: {
       command: SLACK_COMMAND,
       lenses: SLACK_LENSES,
       maxFiles: SLACK_MAX_FILES,
       maxFileBytes: 25 * 1024 * 1024,
       findingsShownPerLens: SLACK_FINDINGS_PER_LENS,
-      risk: "riskScore over the legal and business findings only, muted ones left out",
+      risk: "riskScore over the legal, business and AI findings, muted ones left out",
+      learning: "same inputs as a web review (rules, register, calibration, learned types); the AI review runs too when a key is set, with calibration applied to its points",
       access: "the Slack profile email must match an active User",
       reply: "direct message to the person; the review is saved like a web review",
     },

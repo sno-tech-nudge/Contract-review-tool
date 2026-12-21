@@ -45,7 +45,7 @@ Past feedback, overrides and training examples point at checks and findings by k
 
 ### Review engine parity
 
-`spec/fixtures/*.json` are invented contracts (no real contract text). `spec/expected/*.json` are what this build's engine produces for each, with fixed inputs: no repository, clause library, custom clauses, feedback or learned models; the three starter business rules (ids `starter-1` to `starter-3`); word matching only, no embedding model. See `scripts/spec.ts` for the exact inputs.
+`spec/fixtures/*.json` are invented contracts (no real contract text). `spec/expected/*.json` are what this build's engine produces for each, with fixed inputs: no repository (unless a fixture brings its own invented one, such as a blank template), clause library, custom clauses, feedback or learned models; the three starter business rules (ids `starter-1` to `starter-3`); word matching only, no embedding model. See `scripts/spec.ts` for the exact inputs.
 
 A rebuilt engine passes when, given the same fixture and the same fixed inputs, it produces the same `riskScore` and the same `result` (contract type, entity, every finding's id, rule key, status, severity, title, quote and page, key terms, coverage, summary). Here: `npm run spec`. After an intended change to the engine, `npm run spec -- --update` and review the diff.
 

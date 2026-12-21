@@ -2448,22 +2448,71 @@
     "soonDays": 60,
     "register": "a register row's own expiry date wins; otherwise the linked repository contract's"
   },
+  "contractSpecificData": {
+    "rule": "Wording is compared without contract-specific data (src/lib/text/variable.ts): dates, amounts, numbers in figures or words, e-mail and web addresses, phone and account numbers, ids mixing letters and digits (PAN, GSTIN, CIN, IFSC, UTR), currency words, and the 'only' after an amount. Template blanks ([...], <<...>>, {{...}}, runs of _ or ., ●) become slots.",
+    "slotFill": "Clause and template are lined up word by word (longest common subsequence). Between two matched words, the clause's extra words are a filled-in blank when the template has a slot there and at most 2 other words; otherwise they are added wording and the template's unmatched words are removed wording.",
+    "maxAlignmentCells": 400000,
+    "templateChanges": "When a clause's closest standard wording is an approved template clause, every word counts (stopwords too, numbering and single letters not). A change is reported when at least 3 words were added or removed, or any turning word was; runs shorter than that without a turning word are not listed.",
+    "turningWords": [
+      "not",
+      "no",
+      "never",
+      "nor",
+      "shall",
+      "may",
+      "must",
+      "will",
+      "without",
+      "unless",
+      "except",
+      "only",
+      "solely",
+      "sole",
+      "exclusive",
+      "exclusively",
+      "any",
+      "all",
+      "either",
+      "neither",
+      "both",
+      "each",
+      "mutual",
+      "mutually",
+      "irrevocable",
+      "unconditional",
+      "unlimited",
+      "waive",
+      "waives",
+      "indemnify",
+      "liable",
+      "liability"
+    ],
+    "finding": "bp:wording:<clause type>, warning, severity one step below the clause type's importance, title '<label> changed from the template' when the clause is otherwise similar (>= aligned) or means the same; the change list is added to the 'differs' detail otherwise."
+  },
   "slackReviewer": {
     "command": "/review-contract",
     "lenses": [
       {
         "check": "legal",
-        "label": "Legal"
+        "label": "Legal",
+        "none": "No legal problems found."
       },
       {
         "check": "business",
-        "label": "Business"
+        "label": "Business",
+        "none": "No business problems found."
+      },
+      {
+        "check": "ai",
+        "label": "Also found by the AI review",
+        "none": "Nothing beyond the checks above."
       }
     ],
     "maxFiles": 3,
     "maxFileBytes": 26214400,
     "findingsShownPerLens": 8,
-    "risk": "riskScore over the legal and business findings only, muted ones left out",
+    "risk": "riskScore over the legal, business and AI findings, muted ones left out",
+    "learning": "same inputs as a web review (rules, register, calibration, learned types); the AI review runs too when a key is set, with calibration applied to its points",
     "access": "the Slack profile email must match an active User",
     "reply": "direct message to the person; the review is saved like a web review"
   },

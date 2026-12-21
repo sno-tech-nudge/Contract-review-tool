@@ -82,11 +82,11 @@ To add them to the live site, set the live database address (as in "Locked out")
 
 ### Slack reviewer
 
-`/review-contract` in Slack opens a form to attach a contract (PDF, Word or text, up to three). The tool runs its legal and business checks and sends the result as a direct message: risk, the issues under each lens with the contract's own words, and a link to the full review, which is saved in the tool like any other. Only people whose Slack email matches an active account here can use it. Scanned PDFs need the web tool, which reads them in the browser.
+`/review-contract` in Slack opens a form to attach a contract (PDF, Word or text, up to three). The tool runs the same review as the web, with the team's current rules, register and feedback, and the AI review when an AI key is set. It sends the result as a direct message: the AI summary, risk, the issues under the legal and business lenses (and any extra risks the AI found) with the contract's own words, what team feedback changed, and a link to the full review, which is saved in the tool like any other. Only people whose Slack email matches an active account here can use it. Scanned PDFs need the web tool, which reads them in the browser.
 
 To set it up (a Slack workspace admin):
 
-1. Open `docs/slack/manifest.json` and replace `https://YOUR-SITE` with the tool's address in both URLs.
+1. `docs/slack/manifest.json` points at https://contractreviewtool-one.vercel.app. If the tool moves, change both URLs in it.
 2. At api.slack.com/apps choose **Create New App**, **From an app manifest**, pick the workspace and paste the manifest. Install it to the workspace.
 3. In Vercel, add `SLACK_SIGNING_SECRET` (Slack: **Basic Information**, **Signing Secret**) and `SLACK_BOT_TOKEN` (Slack: **OAuth & Permissions**, the `xoxb-` token), then redeploy.
 4. Type `/review-contract` in any channel or direct message.
