@@ -94,7 +94,7 @@ Source: `src/components/help/SiteFooter.tsx`, `src/components/help/SopContent.ts
 
 - **Footer** (`.foot`, 40 px high, `--foot-h`; hairline top rule, small faint text): "The/Nudge · Contract review", an italic note "Prepares contracts for legal review; a person signs off." (hidden under 720 px), and on the right an underlined text button with a `BookOpen` icon, **How to use this tool** (`aria-haspopup="dialog"`). Full-height pages subtract the footer: `.workspace` and `.docdetail` are `100vh - --nav-h - --foot-h` high, `.page` and `.progress-page` have that as their minimum height, so the footer sits at the bottom of the window on short pages and under the review workspace without scrolling.
 - **The note** (opened by the button, or on load and on `hashchange` when the URL hash is `#how-to-use`): the standard modal backdrop and a wide modal (`.modal--sop`, 880 px, full height less 48 px, `role="dialog"`, `aria-modal`, labelled by its title). Head: kicker "Standard operating procedure", title "How to use the contract review tool", close button (X, aria-label "Close", focused on open). Under it a contents strip (`.sop__toc`) of buttons that scroll the body to each section: Purpose, How a review works, Roles, How to use it, Guardrails, Keeping it accurate, Troubleshooting, Glossary. The body scrolls on its own; the page behind does not scroll while the note is open. Escape, the X or a click on the backdrop closes it, clears a `#how-to-use` hash and returns focus to the button that opened it.
-- **Content** (static text in `SopContent.tsx`, numbered `/01` to `/08`): purpose and scope; how a review works (seven `/01` steps in the `.steps` style: upload, read and split, type and entity, facts and register, four checks, findings and risk score, sign-off); roles and access (table of admin, legal reviewer, member); how to use it (procedures A to H: review a contract, correct the facts, give feedback, flag a miss, Ask, file a signed contract, keep the register up to date, rules and the clause library); guardrails (human sign-off, confidentiality, AI and outside services, known limits, feedback discipline); keeping it accurate (table of task, how often, owner); troubleshooting (problem and what to do); glossary. It names no contract, counterparty or register row.
+- **Content** (static text in `SopContent.tsx`, numbered `/01` to `/08`): purpose and scope; how a review works (seven `/01` steps in the `.steps` style: upload, read and split, type and entity, facts and register, four checks, findings and risk score, sign-off); roles and access (table of admin, legal reviewer, member); how to use it (procedures A to H: review a contract, correct the facts, give feedback, flag a miss, Ask, file a signed contract, keep the register up to date, rules and the clause library); guardrails (human sign-off, confidentiality, AI and outside services, known limits, feedback discipline); keeping it accurate (table of task, how often, owner); troubleshooting (problem and what to do); glossary (including Severity, with the meaning of each level, and Escalate, with the kinds of point that go to the CS, senior management or external counsel). Procedure A tells the reader to read the Overview in its order (risk score, summary, Start here, anything to escalate, the deal, key terms, register card, contract facts) and to check our role first. It names no contract, counterparty or register row.
 
 ### 1.3 Notice bar
 
@@ -296,7 +296,7 @@ The page fills the viewport under the nav (`.workspace`, height `100vh - 60px`, 
 - **Meta row** (small, wraps), items separated by "·":
   - **Contract type picker** (`.typepick`: borderless select with a dashed underline). Changing it re-runs the checks with that type: POST `/api/reviews/<id>/rerun` `{contractType}`; toast "Re-checked as <type in lower case>"; page refreshes. Tooltip "Change the contract type to re-run the checks".
   - Provenance note in faint text: "from the contract register" (when `result.typeFromRegister` is set and its type is the review's type; tooltip "The contract's title does not say what kind of contract it is, so the contract register decided: it lists this contract with <counterparty> as “<nature label>”. Detection alone would have said <detected type>. Pick a type to override."), else "set manually" (type differs from what was detected), "learned from your corrections" (detected by the learned model; tooltip "Detected by the model trained on your team's corrections") or "detected".
-  - **Entity picker** (same style): "Entity not set" plus the three entities. Changing it re-runs: POST rerun `{entity}`; toast "Re-checked as <entity>" or "Re-checked as no entity". Tooltip "Which of our organisations this contract is for. Changing it re-runs the checks".
+  - **Entity picker** (same style): "Entity not set" plus the five entities (The/Nudge, AIC delta, the*spark, NTPL, The Nudge Foundation USA). Changing it re-runs: POST rerun `{entity}`; toast "Re-checked as <entity>" or "Re-checked as no entity". Tooltip "Which of our organisations this contract is for. Changing it re-runs the checks".
   - "<n> page(s)", "<n> clauses".
   - **"Scanned · OCR"** gold badge when the text was recognised from images; tooltip "Text was recognised from a scanned image, so quotes may contain small errors. Clicking a finding opens its page rather than highlighting the words."
   - Both pickers are disabled while any panel action is busy.
@@ -312,13 +312,14 @@ Blocks top to bottom (each `.block`, with a small uppercase kicker heading):
 1. **Risk summary** (`.risk`): big score "/100"; band badge; a gradient meter (moss to 20 %, gold to 50 %, clay to 100 %) with a dark marker at the score; counts row with coloured dots: "<n> issues" (clay, a button that switches to the Legal tab with the Issues filter), "<n> to check" (dark gold `--tone-warning`), "<n> passed" (moss).
 2. **AI banner** (only while AI is running or after it failed; see 3.6.9).
 3. **Summary**: kicker "Summary", right-hand tag "Written by <name>" with a sparkles icon (AI summary) or "From the automated checks". `<name>` comes from the model id stored with the review (`result.ai.model`, through `aiNameFor`): "Gemini", "Claude" or "AI". Reviews keep the model id they were written with, so older ones still say "Written by Claude". The summary paragraph.
+3a. **Start here** (only when there are open points; `topPoints(active)`, review-engine.md 17.7): caption "The points that matter most, most severe first"; up to six findings (unmuted issues, plus warnings that are critical or confirm) as `FindingCard`s with the check name badge shown.
+3b. **Escalate before signing** and **The deal** (when the result has a `deal`; reviews from before December 2026 have none until re-run): see `DealCard` in 5.13.
 4. **Key terms** (if any): kicker "Key terms", caption "Click a value to find it". A two-column grid of label/value pairs (`.terms`, one column under 720 px). Values that carry a quote are underlined buttons that highlight the passage in the viewer.
-5. **Signing entity** (only when the entity has a constitution profile; currently only AIC NCore): see `EntityProfileCard` in 5.9.
+5. **Signing entity** (only when the entity has a constitution profile; AIC delta and The/Nudge): see `EntityProfileCard` in 5.9.
 6. **Contract register** (only when `result.register` is set): see `RegisterCard` in 5.12.
 6a. **Contract facts** (when the result carries facts): see `ContractFacts` in 5.10.
 7. **Checks**: three tiles (`.checktile`, three columns, one under 720 px): "/01 Boilerplate", "/02 Legal", "/03 Business", each showing "<n> issues" (clay) and "<n> to check". Clicking a tile opens that tab.
-8. **Start here** (only if there are critical or high issues): caption "Most serious issues first"; up to six such findings as `FindingCard`s with the check name badge shown.
-9. **Flagged by your team** (only if misses were flagged on this review): right-hand link "Turn into rules" → `/learning`. Each miss (`.missed-item`, brown left rule) shows a severity badge and the note; if it has a quote, a gold quote button that locates the passage.
+9. **Flagged by your team** (only if misses were flagged on this review): right-hand link "Turn into rules" → `/learning`. Each miss (`.missed-item`, brown left rule) shows a severity badge (`SeverityBadge`, the stored value read with `normSeverity`) and the note; if it has a quote, a gold quote button that locates the passage.
 10. **Closest repository contracts** (if any): list of links to `/repository/<id>` with the title, a brown "Template" badge for approved templates, and a "<n>% similar" label with a small bar.
 11. Disclaimer (italic caption): "Automated checks look for wording, so a pass means the contract addresses a point, not that it is legally sufficient. Use this to prepare for legal review, not to replace it."
 
@@ -383,7 +384,7 @@ Backdrop (`.modal-back`, dark brown at 45 %, fades in). Clicking the backdrop or
 - Caption: "The tool learns from this: recurring misses show up on the Learning page as suggested business rules."
 - **What's the problem?** text input, autofocus, placeholder "e.g. Funder can use our beneficiary data for its own marketing".
 - **Passage from the contract** textarea, prefilled with the selection, placeholder "Select text in the contract before clicking Flag a miss, or paste it here".
-- **How serious?** select (max 220 px): Critical, High, Medium (default), Low.
+- **How serious?** select (max 220 px): Critical, Important (default), Drafting, Confirm (`PICKABLE_SEVERITIES`).
 - Foot: **Cancel** (ghost) and **Save** (primary, disabled until the problem text is not blank).
 - Save POSTs `/api/reviews/<id>/missed` `{quote, note, severity}`. Success: the miss appears at once in "Flagged by your team" on Overview, the modal closes, toast "Thanks. It's on the Learning page, ready to become a rule." ("Learning page" is a link). Error toast with the server message (for example "Describe what was missed.").
 
@@ -395,7 +396,11 @@ A white, single-column page (`.report`, max 860 px), with the normal nav on scre
 - Top right (screen only, `.no-print`): **Print or save as PDF** button (printer icon) → `window.print()`.
 - Wordmark image (18 px), kicker "Contract review report", contract title, muted line "<contract type> · <n> pages · reviewed <date>".
 - Risk box: score "/100", band badge, counts "<n> issues", "<n> to check", "<n> passed".
-- "Summary" heading and the summary paragraph; key terms grid (label and value, no click).
+- "Summary" heading and the summary paragraph.
+- When the deal has escalation points: a boxed block (`.escalate`) with the kicker "Escalate before signing" and the reasons as a list.
+- When there are open points: "Start here" heading and a numbered list of `topPoints(result.findings)`: title, severity badge, "p.<n>". (Unlike the Overview, this list does not leave out muted findings.)
+- When the result has a deal: a terms grid of Our role (the role label, or "Not clear: confirm"), Whose paper ("Not one of our templates", or the template's title when based on our template) and Source of funds (each fund's label up to its colon, joined by "; ", or "Not stated").
+- Key terms grid (label and value, no click).
 - One section per check that has open findings, titled "Boilerplate", "Legal", "Business rules", "Additional risks (AI)" with "(<n>)". Each finding: status icon, title, severity badge, "p.<n>"; detail; the quote in curly quotes with a gold left rule (Georgia); "**Recommendation:** …"; the legal reference in small caps. Findings never split across printed pages.
 - Disclaimer: "Generated by The/Nudge contract review tool. Automated checks flag points to confirm and are not legal advice. Passed checks are omitted from this report."
 - Print styles: nav and button hidden, white background, no padding, 18 mm page margins.
@@ -494,7 +499,7 @@ The page shows three kinds of clause: **approved clauses** imported from clause 
 - Standard wording (textarea, five rows).
 - Check it in: chips "Every contract type" plus each type except Other (multi-select).
 - For: chips "Every entity" plus each entity.
-- Checkbox "Required: flag contracts that leave it out" (default on). When on, "When missing" severity select (Critical, High, Medium default, Low).
+- Checkbox "Required: flag contracts that leave it out" (default on). When on, "When missing" severity select (Critical, Important default, Drafting, Confirm).
 - Buttons: primary "Add to the clause library" or "Save changes" ("Saving…"), ghost "Cancel".
 - Save POSTs `/api/custom-clauses` or PATCHes `/api/custom-clauses/<id>`; toast "Clause added. Reviews of matching contracts now check for it" or "Clause updated. Reviews use it from now on"; the sidebar then selects the saved clause. Errors appear as error toasts, for example "Only admins and legal reviewers can change the clause library." or "Give the clause a name."
 
@@ -512,7 +517,7 @@ The server creates three starter business rules the first time the page loads if
 
 **Legal tab**: caption "Switch off a check if it does not apply to your work, or edit it to change its severity or add exceptions. Changes apply to new reviews and re-runs. Checks from each entity's own MoA and AoA are under Business." ("Business" is an underlined text button, `.link-button`, that switches tab.) Then one section per law (`.law-head`: law name and its description; see 13.6), without the Entity constitution law, whose rules are on the Business tab. Each rule row (`BuiltinRow`, `.rule-row`): title with the effective severity badge and, when the team changed it, an outline badge "changed from <built-in severity>"; the plain-words "what it checks" text (`.rule-row__checks`) when the rule has one; reference line; italic "Applies to: <when>"; italic "Except when <conditions>" when the team set exceptions; on the right an edit (pencil) button and a toggle switch. Toggling updates immediately (optimistic) and PATCHes `/api/rules/legal/<id>` `{enabled}`; failure shows "Could not update the rule" but does not revert the switch. Switched-off rows are dimmed.
 
-**Built-in rule editor** (pencil on a legal or entity rule; same modal style): title = the rule's title; caption "What the rule looks for is built in. You can change how serious a failure is, and when the rule should not apply."; **Severity when it fails** select (Critical, High, Medium, Low, Note; the rule's own marked "(built in)"); the exceptions editor (`ExceptionsEditor`, shared with the business rule editor, below); server error inline; Cancel and "Save rule" ("Saving…"). Saving PATCHes `{severity, exceptions}`, updates the row and toasts "Rule updated. It applies to the next review, or re-run an existing one."
+**Built-in rule editor** (pencil on a legal or entity rule; same modal style): title = the rule's title; caption "What the rule looks for is built in. You can change how serious a failure is, and when the rule should not apply."; **Severity when it fails** select (Critical, Important, Drafting, Confirm; the rule's own marked "(built in)"); the exceptions editor (`ExceptionsEditor`, shared with the business rule editor, below); server error inline; Cancel and "Save rule" ("Saving…"). Saving PATCHes `{severity, exceptions}`, updates the row and toasts "Rule updated. It applies to the next review, or re-run an existing one."
 
 **Business tab**:
 - Toolbar: caption "The three starter rules are examples. Edit them to match your policies, or delete them." and **New rule** (primary small, plus icon) which opens the editor empty.
@@ -524,7 +529,7 @@ The server creates three starter business rules the first time the page loads if
 **Rule editor modal** (same modal style as 3.6.12; backdrop click or X closes, no Escape):
 - Title "New business rule" or "Edit rule".
 - Name (autofocus, placeholder "e.g. Indemnity must be mutual").
-- Two-column row: **Check** select (Must mention, Must not mention, Must include clause, Maximum days, Amount above) and **Severity when it fails** (Critical, High, Medium, Low, Note). Under it, the kind's help text (see 13.7). Changing the kind resets the pattern (to Termination for "Must include clause", blank for "Amount above" or when leaving "Must include clause").
+- Two-column row: **Check** select (Must mention, Must not mention, Must include clause, Maximum days, Amount above) and **Severity when it fails** (Critical, Important, Drafting, Confirm; new rules default to Important). Under it, the kind's help text (see 13.7). Changing the kind resets the pattern (to Termination for "Must include clause", blank for "Amount above" or when leaving "Must include clause").
 - Pattern field, depending on kind: "Clause type" select (all clause types except Other); "Phrases" input (placeholder "mutually indemnify; each party shall indemnify"); for Maximum days, "Only count sentences that mention" (placeholder "payment; invoice; disburse"); none for Amount above.
 - For Maximum days and Amount above: number input "Maximum days" or "Amount limit (₹)", with the formatted amount shown as help for amounts.
 - **Applies to** chips: "All types" plus every contract type.
@@ -632,7 +637,7 @@ Word and text behaviour: previous marks are removed, matching text nodes are wra
 
 ### 5.2 Badges, status and risk helpers (`src/components/ui.tsx`)
 
-- `SeverityBadge`: uppercase wide-tracked badge. Critical = solid clay, High = clay tint, Medium = gold tint, Low = outline, Note (info) = neutral.
+- `SeverityBadge`: uppercase wide-tracked badge. Critical = solid clay, Important = clay tint, Drafting = outline, Confirm = gold tint, Note (info) = neutral.
 - `StatusIcon`: issue = alert circle (clay), warning ("Check") = alert triangle (dark gold), pass ("Passed") = check circle (moss). Labels: Issue, Check, Passed.
 - `RiskPill` (home table): a 48 px bar filled to the score in the band colour, the number, and the band badge.
 - Formatters: dates as "3 Dec 2026" (en-GB); sizes as "<n> KB" (minimum 1) or "<n.n> MB"; file extension in capitals.
@@ -700,6 +705,16 @@ Kicker "Contract facts" and a ghost **Edit** button (pencil; tooltip "Correct a 
 ### 5.12 RegisterCard (`src/components/review/RegisterCard.tsx`)
 
 Kicker "Contract register" with the source and date in italic on the right. Caption "The contract names <name>, who is in the register." (or "The counterparty, <name>, is in the register."), the name a button that highlights it in the viewer. Rows (`.register-card__row`, label left, value right): Counterparty, Programme ("programme · purpose"), Nature, Entity, Donor, Status, Expires (the row's own date, when it has one), Signed copy (file name, or "None on record"). Then "The register also has this contract with them:" listing the counterparty's other rows ("AIC delta, sub-grant, Incubator: signed & approved, no signed copy on record"), "Stored in the repository:" with links, and "<n> contracts in <programme>" linking to `/register`.
+
+### 5.13 DealCard (`src/components/review/DealCard.tsx`)
+
+Step 1 of the review approach, shown on the Overview before key terms and any clause. Built from `result.deal` (review-engine.md 17.6).
+- **Escalate before signing** (only when `deal.escalate` has entries; `.block.escalate`, a clay left rule): kicker in clay with a warning triangle icon, caption "To the CS, senior management or external counsel", then a list (`.escalate__list`) of the reasons. A reason with a quote is an underlined button that highlights the passage (tooltip shows the quote).
+- **The deal**: kicker "The deal", caption "Read before the clauses", and label/value rows in the register card style:
+  - Signing entity: the entity's label, or "Not set".
+  - Our role: the role label (a button locating the quote when there is one), then ` as "<defined name>"` in a caption when the defined name is known and "(read by AI)" when the AI review supplied it; otherwise "Not clear from the wording: confirm whose side we are on".
+  - Whose paper: `deal.paper.label` (for example `Our template "<title>" (<n>% similar). Review for consistency and gaps.` or "Not one of our templates: likely the counterparty's draft. Review for risk and push back.").
+  - Source of funds: each kind of funds on its own line (`.deal-funds`), each locating its quote; or "Not stated".
 
 ### 5.11 AskPanel (`src/components/review/AskPanel.tsx`)
 
@@ -1010,10 +1025,10 @@ Border-box everywhere; body Montserrat Light 16 px, line height 1.55, brown on p
 | `.badge--label` | uppercase, 0.14em tracking, 10.4 px | severity and pass labels |
 | `.badge--brown` | taupe fill, brown text | Template, Standard, Your clause |
 | `.badge--neutral` | light taupe fill, hairline border, muted text | counts, Switched off, In progress, Note |
-| `.badge--outline` | border only | Low severity, Alternative, check name, learned effect |
+| `.badge--outline` | border only | Drafting severity, Alternative, check name, learned effect |
 | `.badge--moss` | moss tint | Active, Passed, AI on, Low risk |
-| `.badge--gold` | gold tint, dark gold text | Medium, Invited, Needs attention, Scanned |
-| `.badge--clay` | clay tint | High, Failed, High risk, US law, Required |
+| `.badge--gold` | gold tint, dark gold text | Confirm severity, Invited, Needs attention, Scanned |
+| `.badge--clay` | clay tint | Important severity, Failed, High risk, US law, Required |
 | `.badge--clay-solid` | solid clay, white | Critical |
 | `.badge--dark` | solid brown, white | file extension on repository cards |
 | `.dot` | 8 px circle in the current colour | AI badge, risk counts |
@@ -1126,7 +1141,7 @@ Grant agreement · CSR agreement · MoU · Partnership / collaboration · Servic
 
 ### 13.2 Entities (`src/lib/contracts/entities.ts`)
 
-The/Nudge (`nudge`), AIC delta (`delta`), the*spark (`spark`). the*delta is run by AIC NCore Developmental Impact Foundation. AIC delta and The/Nudge (The Nudge Institute, formerly Nudge LifeSkills Foundation) have constitution profiles and rules; the*spark has neither.
+The/Nudge (`nudge`), AIC delta (`delta`), the*spark (`spark`), NTPL (`ntpl`, Nudge Technologies), The Nudge Foundation USA (`usa`), in that order in every picker and filter. the*delta is run by AIC NCore Developmental Impact Foundation. AIC delta and The/Nudge (The Nudge Institute, formerly Nudge LifeSkills Foundation) have constitution profiles and rules; the*spark, NTPL and The Nudge Foundation USA have neither and get the general rules only.
 
 ### 13.3 Clause types and groups
 
@@ -1134,7 +1149,7 @@ See the sidebar list in 3.10. "Other" exists as a type but has no group.
 
 ### 13.4 Severities
 
-Critical, High, Medium, Low, Note (`info`). Flag-a-miss and custom clauses offer the first four; business rules offer all five.
+Critical, Important, Drafting, Confirm, Note (`info`), with the meanings in review-engine.md 17.4 (`SEVERITY_MEANING`). Flag-a-miss, custom clauses, business rules and the built-in rule editor offer the first four (`PICKABLE_SEVERITIES`); Note is only for passes and notes. Before December 2026 the scale was Critical, High, Medium, Low, Note; old values are read as Important (High, Medium) and Drafting (Low).
 
 ### 13.5 Risk bands
 

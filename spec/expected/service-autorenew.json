@@ -1,5 +1,5 @@
 {
-  "riskScore": 64,
+  "riskScore": 84,
   "result": {
     "contractType": "service",
     "entity": "nudge",
@@ -14,7 +14,7 @@
     "detectedType": "service",
     "detectedConfidence": 0.98,
     "detectedLearned": false,
-    "summary": "Service / vendor agreement, worth ₹12 lakh. 14 issues found, 1 of them serious. Start with: no dispute resolution clause.",
+    "summary": "Service / vendor agreement, worth ₹12 lakh. 16 issues found, 1 of them critical (to fix before signing). Start with: unlimited liability; no dispute resolution clause; no execution & signatures clause.",
     "summarySource": "rules",
     "keyTerms": [
       {
@@ -38,13 +38,26 @@
     ],
     "findings": [
       {
+        "id": "bp-onesided-unlimited-liability",
+        "ruleKey": "bp:one-sided:unlimited-liability",
+        "check": "boilerplate",
+        "category": "One-sided term",
+        "status": "issue",
+        "severity": "critical",
+        "title": "Unlimited liability",
+        "detail": "The contract exposes a party to liability with no cap.",
+        "quote": "Liability The Client shall be liable for all losses suffered by the Vendor howsoever arising.",
+        "page": 1,
+        "recommendation": "Cap aggregate liability, typically at the contract value, with carve-outs only for fraud and wilful misconduct."
+      },
+      {
         "id": "bp-missing-dispute_resolution",
         "ruleKey": "bp:missing:dispute_resolution",
         "check": "boilerplate",
         "category": "Missing clause",
         "title": "No dispute resolution clause",
         "detail": "A standard service / vendor agreement usually includes a dispute resolution clause.",
-        "severity": "high",
+        "severity": "important",
         "status": "issue",
         "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
         "suggestion": {
@@ -59,7 +72,7 @@
         "category": "Missing clause",
         "title": "No execution & signatures clause",
         "detail": "A standard service / vendor agreement usually includes an execution & signatures clause.",
-        "severity": "medium",
+        "severity": "important",
         "status": "issue",
         "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
         "suggestion": {
@@ -74,7 +87,7 @@
         "category": "Missing clause",
         "title": "No taxes clause",
         "detail": "A standard service / vendor agreement usually includes a taxes clause.",
-        "severity": "medium",
+        "severity": "important",
         "status": "issue",
         "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
         "suggestion": {
@@ -89,7 +102,7 @@
         "category": "Missing clause",
         "title": "No intellectual property clause",
         "detail": "A standard service / vendor agreement usually includes an intellectual property clause.",
-        "severity": "medium",
+        "severity": "important",
         "status": "issue",
         "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
         "suggestion": {
@@ -104,7 +117,7 @@
         "category": "Missing clause",
         "title": "No representations & warranties clause",
         "detail": "A standard service / vendor agreement usually includes a representations & warranties clause.",
-        "severity": "medium",
+        "severity": "important",
         "status": "issue",
         "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
         "suggestion": {
@@ -119,7 +132,7 @@
         "category": "Missing clause",
         "title": "No force majeure clause",
         "detail": "A standard service / vendor agreement usually includes a force majeure clause.",
-        "severity": "medium",
+        "severity": "important",
         "status": "issue",
         "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
         "suggestion": {
@@ -134,7 +147,7 @@
         "category": "Missing clause",
         "title": "No assignment & subcontracting clause",
         "detail": "A standard service / vendor agreement usually includes an assignment & subcontracting clause.",
-        "severity": "medium",
+        "severity": "important",
         "status": "issue",
         "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
         "suggestion": {
@@ -149,7 +162,7 @@
         "category": "Missing clause",
         "title": "No data protection clause",
         "detail": "A standard service / vendor agreement usually includes a data protection clause.",
-        "severity": "medium",
+        "severity": "important",
         "status": "issue",
         "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
         "suggestion": {
@@ -163,7 +176,7 @@
         "check": "boilerplate",
         "category": "One-sided term",
         "status": "issue",
-        "severity": "medium",
+        "severity": "important",
         "title": "Termination at will or without notice",
         "detail": "One party can end the contract at any time or without notice. Check whether this right is mutual and whether spent or committed funds are protected.",
         "quote": "Termination The Vendor may terminate this Agreement at any time without notice.",
@@ -171,12 +184,23 @@
         "recommendation": "Make termination for convenience mutual, require at least 30 days' written notice, and protect costs already incurred or committed."
       },
       {
+        "id": "doc-survival",
+        "ruleKey": "doc:survival",
+        "check": "boilerplate",
+        "category": "Document as a whole",
+        "title": "Nothing is said to survive termination",
+        "detail": "The contract has confidentiality, indemnity terms, but does not say any of them continue after it ends.",
+        "severity": "important",
+        "status": "issue",
+        "recommendation": "Add a survival clause covering confidentiality, indemnity."
+      },
+      {
         "id": "biz-starter-1",
         "ruleKey": "biz:starter-1",
         "check": "business",
         "category": "Business rule",
         "title": "Payment within 45 days",
-        "severity": "medium",
+        "severity": "important",
         "recommendation": "Negotiate payment or disbursement within 45 days of invoice or milestone.",
         "status": "issue",
         "detail": "60 days, above the 45-day limit. Example rule: payments and disbursements should not take longer than 45 days.",
@@ -189,7 +213,7 @@
         "check": "business",
         "category": "Business rule",
         "title": "No automatic renewal",
-        "severity": "medium",
+        "severity": "important",
         "recommendation": "Replace automatic renewal with renewal by mutual written agreement.",
         "status": "issue",
         "detail": "Example rule: contracts should not renew without a fresh decision.",
@@ -203,7 +227,7 @@
         "category": "Missing clause",
         "title": "No notices clause",
         "detail": "A standard service / vendor agreement usually includes a notices clause.",
-        "severity": "low",
+        "severity": "drafting",
         "status": "issue",
         "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
         "suggestion": {
@@ -218,7 +242,7 @@
         "category": "Missing clause",
         "title": "No entire agreement clause",
         "detail": "A standard service / vendor agreement usually includes an entire agreement clause.",
-        "severity": "low",
+        "severity": "drafting",
         "status": "issue",
         "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
         "suggestion": {
@@ -233,7 +257,7 @@
         "category": "Missing clause",
         "title": "No amendment clause",
         "detail": "A standard service / vendor agreement usually includes an amendment clause.",
-        "severity": "low",
+        "severity": "drafting",
         "status": "issue",
         "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
         "suggestion": {
@@ -242,13 +266,25 @@
         }
       },
       {
+        "id": "legal-it-pan",
+        "ruleKey": "legal:it-pan",
+        "check": "legal",
+        "category": "Income tax",
+        "title": "PAN details",
+        "detail": "Neither party's PAN appears in the contract.",
+        "severity": "important",
+        "status": "warning",
+        "reference": "Income-tax Act: PAN is needed for receipts, TDS credit and donor reporting",
+        "recommendation": "Include each party's PAN in the parties clause or a schedule."
+      },
+      {
         "id": "legal-it-tds",
         "ruleKey": "legal:it-tds",
         "check": "legal",
         "category": "Income tax",
         "title": "TDS on fees",
         "detail": "Fees are payable but TDS is not mentioned.",
-        "severity": "medium",
+        "severity": "important",
         "status": "warning",
         "reference": "Income-tax Act: tax deduction at source on professional and contract fees (1961 Act s.194J/194C; renumbered under the Income-tax Act, 2025)",
         "recommendation": "State that fees are subject to TDS at the applicable rate and that TDS certificates will be issued."
@@ -260,46 +296,10 @@
         "category": "GST",
         "title": "GST on fees",
         "detail": "The contract does not say how GST applies to the fees.",
-        "severity": "medium",
+        "severity": "important",
         "status": "warning",
         "reference": "CGST Act, 2017: whether fees include or exclude GST, and who issues the tax invoice",
         "recommendation": "Say whether fees are inclusive or exclusive of GST and require a valid tax invoice with the supplier's GSTIN."
-      },
-      {
-        "id": "legal-execution-authority",
-        "ruleKey": "legal:execution-authority",
-        "check": "legal",
-        "category": "Stamp duty & execution",
-        "title": "Signing authority",
-        "detail": "There is no execution block or statement of signing authority.",
-        "severity": "medium",
-        "status": "warning",
-        "reference": "Indian Contract Act, 1872 and the entities' constitutions: signatories need authority (e.g. board resolution) to bind the organisation",
-        "recommendation": "Add an execution block with each signatory's name and designation, and a representation that they are duly authorised."
-      },
-      {
-        "id": "legal-nudge-signatory",
-        "ruleKey": "legal:nudge-signatory",
-        "check": "legal",
-        "category": "Entity constitution",
-        "title": "Authority of The Nudge Institute's signatory",
-        "detail": "The contract does not say who signs for the company or under what authority. Its Board acts or delegates (AoA art. 30 and 35), so cite the resolution or delegation.",
-        "severity": "medium",
-        "status": "warning",
-        "reference": "Companies Act, 2013 s.179 (powers of the Board); AoA art. 30 (delegation to committees) and art. 35 (CEO, manager and other officers appointed by the Board)",
-        "recommendation": "Name the company's signatory and their authority (Board resolution or delegation of powers), and keep a copy with the signed contract."
-      },
-      {
-        "id": "legal-it-pan",
-        "ruleKey": "legal:it-pan",
-        "check": "legal",
-        "category": "Income tax",
-        "title": "PAN details",
-        "detail": "Neither party's PAN appears in the contract.",
-        "severity": "low",
-        "status": "warning",
-        "reference": "Income-tax Act: PAN is needed for receipts, TDS credit and donor reporting",
-        "recommendation": "Include each party's PAN in the parties clause or a schedule."
       },
       {
         "id": "legal-stamp-duty",
@@ -308,10 +308,22 @@
         "category": "Stamp duty & execution",
         "title": "Stamp duty",
         "detail": "Stamp duty is not mentioned.",
-        "severity": "low",
+        "severity": "important",
         "status": "warning",
         "reference": "Indian Stamp Act, 1899, s.35 and state stamp acts: an unstamped agreement is not admissible in evidence until duty and penalty are paid",
         "recommendation": "Execute the agreement on stamp paper or e-stamp of the right value for the state of execution, and say which party bears the duty."
+      },
+      {
+        "id": "legal-execution-authority",
+        "ruleKey": "legal:execution-authority",
+        "check": "legal",
+        "category": "Stamp duty & execution",
+        "title": "Signing authority",
+        "detail": "There is no execution block or statement of signing authority.",
+        "severity": "important",
+        "status": "warning",
+        "reference": "Indian Contract Act, 1872 and the entities' constitutions: signatories need authority (e.g. board resolution) to bind the organisation",
+        "recommendation": "Add an execution block with each signatory's name and designation, and a representation that they are duly authorised."
       },
       {
         "id": "legal-ethics-anti-bribery",
@@ -320,10 +332,22 @@
         "category": "Anti-corruption & sanctions",
         "title": "Anti-bribery commitment",
         "detail": "There is no anti-bribery commitment.",
-        "severity": "low",
+        "severity": "important",
         "status": "warning",
         "reference": "Prevention of Corruption Act, 1988; foreign funders often also require compliance with the US FCPA or UK Bribery Act",
         "recommendation": "Add a mutual anti-bribery and anti-corruption clause."
+      },
+      {
+        "id": "legal-nudge-signatory",
+        "ruleKey": "legal:nudge-signatory",
+        "check": "legal",
+        "category": "Entity constitution",
+        "title": "Authority of The Nudge Institute's signatory",
+        "detail": "The contract does not say who signs for the company or under what authority. Its Board acts or delegates (AoA art. 30 and 35), so cite the resolution or delegation.",
+        "severity": "confirm",
+        "status": "warning",
+        "reference": "Companies Act, 2013 s.179 (powers of the Board); AoA art. 30 (delegation to committees) and art. 35 (CEO, manager and other officers appointed by the Board)",
+        "recommendation": "Name the company's signatory and their authority (Board resolution or delegation of powers), and keep a copy with the signed contract."
       },
       {
         "id": "legal-law-governing",
@@ -481,6 +505,30 @@
     },
     "ai": {
       "status": "off"
+    },
+    "deal": {
+      "entity": "The/Nudge",
+      "role": {
+        "key": "service-recipient",
+        "label": "Service recipient (we pay for the work)",
+        "term": "Client",
+        "quote": "The Nudge Institute (\"Client\")",
+        "page": 1,
+        "source": "contract"
+      },
+      "paper": {
+        "kind": "theirs",
+        "label": "Not one of our templates: likely the counterparty's draft. Review for risk and push back."
+      },
+      "funds": [],
+      "escalate": [
+        {
+          "key": "liability",
+          "reason": "Liability may be unlimited.",
+          "quote": "Liability The Client shall be liable for all losses suffered by the Vendor howsoever arising.",
+          "page": 1
+        }
+      ]
     }
   }
 }

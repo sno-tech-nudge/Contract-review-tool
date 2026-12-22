@@ -1,0 +1,521 @@
+{
+  "riskScore": 76,
+  "result": {
+    "contractType": "lease",
+    "entity": "nudge",
+    "facts": {
+      "values": {
+        "value": 450000,
+        "months": 24,
+        "counterparty": "Moss Lane Properties LLP"
+      },
+      "source": {
+        "value": "contract",
+        "months": "contract",
+        "counterparty": "contract"
+      }
+    },
+    "detectedType": "lease",
+    "detectedConfidence": 0.98,
+    "detectedLearned": false,
+    "summary": "Lease / licence, worth ₹4.50 lakh, for 24 months. 13 issues found, 1 of them critical (to fix before signing). Start with: electronic signing of a property or scheduled document; no termination clause; no assignment & subcontracting clause.",
+    "summarySource": "rules",
+    "keyTerms": [
+      {
+        "label": "Licensor",
+        "value": "Moss Lane Properties LLP",
+        "quote": "e Agreement is executed at Bengaluru on 2 March 2026 between Moss Lane Properties LLP, a limited liability partnership having its office at 14 Orchard Road, Bengaluru (hereinafter referred to as the \"Licensor\") and The Nudge Institute, a company registered under section 8 of the C",
+        "page": 1
+      },
+      {
+        "label": "Term",
+        "value": "24 months",
+        "quote": "Term This licence is for a period of 24 months from 1 April 2026.",
+        "page": 1
+      },
+      {
+        "label": "Value",
+        "value": "₹4.50 lakh",
+        "quote": "Deposit The Licensee shall pay an interest-free refundable security deposit of Rs. 4,50,000, refundable on the expiry or earlier termination of this licence.",
+        "page": 1
+      },
+      {
+        "label": "Governing law",
+        "value": "India",
+        "quote": "Governing law This Agreement is governed by the laws of India.",
+        "page": 2
+      }
+    ],
+    "findings": [
+      {
+        "id": "legal-exec-esign-property",
+        "ruleKey": "legal:exec-esign-property",
+        "check": "legal",
+        "category": "Property & e-signing",
+        "title": "Electronic signing of a property or scheduled document",
+        "detail": "The document provides for electronic signing, but electronic signatures are not valid for leases and other contracts creating an interest in immovable property, powers of attorney, trusts, wills or negotiable instruments other than cheques.",
+        "severity": "critical",
+        "status": "issue",
+        "quote": "Electronic signature The parties agree that this Agreement may be signed by electronic signature and that an electronically signed copy shall be binding.",
+        "page": 2,
+        "reference": "Information Technology Act, 2000, s.1(4) and First Schedule: the Act does not apply to negotiable instruments (other than cheques), powers of attorney, trusts, wills, or contracts for the sale or conveyance of immovable property or any interest in it",
+        "recommendation": "Provide for execution with wet-ink signatures on stamp paper (and registration where required), and remove the electronic signing clause."
+      },
+      {
+        "id": "bp-missing-termination",
+        "ruleKey": "bp:missing:termination",
+        "check": "boilerplate",
+        "category": "Missing clause",
+        "title": "No termination clause",
+        "detail": "A standard lease / licence usually includes a termination clause.",
+        "severity": "important",
+        "status": "issue",
+        "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
+        "suggestion": {
+          "text": "Either Party may terminate this Agreement by giving the other Party not less than thirty (30) days' written notice. Either Party may terminate this Agreement with immediate effect by written notice if the other Party commits a material breach that is not remedied within thirty (30) days of receiving written notice of the breach. On termination, the Grantee shall be entitled to retain funds already spent or irrevocably committed in accordance with the approved budget up to the date of termination.",
+          "source": "Starter clause library (review with legal before use)"
+        }
+      },
+      {
+        "id": "bp-missing-assignment",
+        "ruleKey": "bp:missing:assignment",
+        "check": "boilerplate",
+        "category": "Missing clause",
+        "title": "No assignment & subcontracting clause",
+        "detail": "A standard lease / licence usually includes an assignment & subcontracting clause.",
+        "severity": "important",
+        "status": "issue",
+        "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
+        "suggestion": {
+          "text": "Neither Party may assign or transfer its rights or obligations under this Agreement without the prior written consent of the other Party.",
+          "source": "Starter clause library (review with legal before use)"
+        }
+      },
+      {
+        "id": "bp-missing-indemnity",
+        "ruleKey": "bp:missing:indemnity",
+        "check": "boilerplate",
+        "category": "Missing clause",
+        "title": "No indemnity clause",
+        "detail": "A standard lease / licence usually includes an indemnity clause.",
+        "severity": "important",
+        "status": "issue",
+        "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
+        "suggestion": {
+          "text": "Each Party shall indemnify the other Party against direct losses arising from its own breach of this Agreement, wilful misconduct or gross negligence. Neither Party shall be liable for indirect, consequential or special losses.",
+          "source": "Starter clause library (review with legal before use)"
+        }
+      },
+      {
+        "id": "doc-survival",
+        "ruleKey": "doc:survival",
+        "check": "boilerplate",
+        "category": "Document as a whole",
+        "title": "Nothing is said to survive termination",
+        "detail": "The contract has intellectual property terms, but does not say any of them continue after it ends.",
+        "severity": "important",
+        "status": "issue",
+        "recommendation": "Add a survival clause covering intellectual property."
+      },
+      {
+        "id": "legal-property-registration",
+        "ruleKey": "legal:property-registration",
+        "check": "legal",
+        "category": "Property & e-signing",
+        "title": "Registration of the lease",
+        "detail": "The term is 24 months, so the lease must be registered, but registration is not mentioned. An unregistered lease that must be registered cannot be relied on as evidence of the lease.",
+        "severity": "important",
+        "status": "issue",
+        "reference": "Registration Act, 1908, s.17(1)(d) and Transfer of Property Act, 1882, s.107: a lease from year to year, for a term exceeding one year or reserving a yearly rent must be made by a registered instrument; leases are usually kept to 11 months to stay outside this, and some states require registration of shorter leave and licence agreements too",
+        "recommendation": "For a term over 11 months, register the lease with the Sub-Registrar and say who bears the stamp duty and registration charges; otherwise keep the term to 11 months."
+      },
+      {
+        "id": "legal-exec-place-stamp",
+        "ruleKey": "legal:exec-place-stamp",
+        "check": "legal",
+        "category": "Stamp duty & execution",
+        "title": "Place of execution and stamp duty",
+        "detail": "The contract is executed at Bengaluru but is stamped for Maharashtra. Stamp duty is payable under the law of the state where the contract is executed.",
+        "severity": "important",
+        "status": "issue",
+        "quote": "Stamp duty This Agreement is executed on stamp paper purchased in Maharashtra.",
+        "page": 2,
+        "reference": "Stamp duty is payable under the stamp law of the state where the agreement is executed (Karnataka Stamp Act, 1957 for Bengaluru)",
+        "recommendation": "Make the place of execution, the stamp paper and the stamp law named in the contract match."
+      },
+      {
+        "id": "legal-law-service-tax",
+        "ruleKey": "legal:law-service-tax",
+        "check": "legal",
+        "category": "GST",
+        "title": "Outdated reference to service tax",
+        "detail": "The contract refers to service tax, which GST replaced in 2017.",
+        "severity": "important",
+        "status": "issue",
+        "quote": "Licence fee The Licensee shall pay a monthly licence fee of Rs. 1,50,000 plus service tax as applicable.",
+        "page": 1,
+        "reference": "Central Goods and Services Tax Act, 2017: GST replaced service tax from 1 July 2017",
+        "recommendation": "Replace references to service tax with GST, and say whether amounts are inclusive or exclusive of GST."
+      },
+      {
+        "id": "legal-law-income-tax-1961",
+        "ruleKey": "legal:law-income-tax-1961",
+        "check": "legal",
+        "category": "Income tax",
+        "title": "Reference to the Income-tax Act, 1961",
+        "detail": "The contract cites the Income-tax Act, 1961, which the Income-tax Act, 2025 replaced from 1 April 2026.",
+        "severity": "important",
+        "status": "issue",
+        "quote": "Tax shall be deducted at source under section 194-I of the Income-tax Act, 1961.",
+        "page": 1,
+        "reference": "Income-tax Act, 2025: replaced the Income-tax Act, 1961 from 1 April 2026",
+        "recommendation": "Refer to the Income-tax Act, 2025 (or \"the Income-tax Act, 2025 or any law that replaces it\"), and confirm the new section numbers for TDS and registrations before citing them."
+      },
+      {
+        "id": "bp-missing-notices",
+        "ruleKey": "bp:missing:notices",
+        "check": "boilerplate",
+        "category": "Missing clause",
+        "title": "No notices clause",
+        "detail": "A standard lease / licence usually includes a notices clause.",
+        "severity": "drafting",
+        "status": "issue",
+        "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
+        "suggestion": {
+          "text": "All notices under this Agreement shall be in writing and delivered by hand, registered post or email to the addresses set out above, and shall be deemed received on delivery, or for email, on the next working day after sending.",
+          "source": "Starter clause library (review with legal before use)"
+        }
+      },
+      {
+        "id": "bp-missing-entire_agreement",
+        "ruleKey": "bp:missing:entire_agreement",
+        "check": "boilerplate",
+        "category": "Missing clause",
+        "title": "No entire agreement clause",
+        "detail": "A standard lease / licence usually includes an entire agreement clause.",
+        "severity": "drafting",
+        "status": "issue",
+        "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
+        "suggestion": {
+          "text": "This Agreement, together with its schedules, constitutes the entire agreement between the Parties regarding its subject matter and supersedes all prior discussions and understandings.",
+          "source": "Starter clause library (review with legal before use)"
+        }
+      },
+      {
+        "id": "bp-missing-amendment",
+        "ruleKey": "bp:missing:amendment",
+        "check": "boilerplate",
+        "category": "Missing clause",
+        "title": "No amendment clause",
+        "detail": "A standard lease / licence usually includes an amendment clause.",
+        "severity": "drafting",
+        "status": "issue",
+        "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
+        "suggestion": {
+          "text": "No amendment to this Agreement shall be effective unless made in writing and signed by the authorised representatives of both Parties.",
+          "source": "Starter clause library (review with legal before use)"
+        }
+      },
+      {
+        "id": "bp-missing-insurance",
+        "ruleKey": "bp:missing:insurance",
+        "check": "boilerplate",
+        "category": "Missing clause",
+        "title": "No insurance clause",
+        "detail": "A standard lease / licence usually includes an insurance clause.",
+        "severity": "drafting",
+        "status": "issue",
+        "recommendation": "Add the clause, or confirm with the counterparty why it has been left out."
+      },
+      {
+        "id": "legal-it-pan",
+        "ruleKey": "legal:it-pan",
+        "check": "legal",
+        "category": "Income tax",
+        "title": "PAN details",
+        "detail": "Neither party's PAN appears in the contract.",
+        "severity": "important",
+        "status": "warning",
+        "reference": "Income-tax Act: PAN is needed for receipts, TDS credit and donor reporting",
+        "recommendation": "Include each party's PAN in the parties clause or a schedule."
+      },
+      {
+        "id": "legal-stamp-duty",
+        "ruleKey": "legal:stamp-duty",
+        "check": "legal",
+        "category": "Stamp duty & execution",
+        "title": "Stamp duty",
+        "detail": "Stamping is mentioned, but the contract does not say which party bears the stamp duty.",
+        "severity": "important",
+        "status": "warning",
+        "quote": "Stamp duty This Agreement is executed on stamp paper purchased in Maharashtra.",
+        "page": 2,
+        "reference": "Indian Stamp Act, 1899, s.35 and state stamp acts: an unstamped agreement is not admissible in evidence until duty and penalty are paid",
+        "recommendation": "Execute the agreement on stamp paper or e-stamp of the right value for the state of execution, and say which party bears the duty."
+      },
+      {
+        "id": "legal-execution-authority",
+        "ruleKey": "legal:execution-authority",
+        "check": "legal",
+        "category": "Stamp duty & execution",
+        "title": "Signing authority",
+        "detail": "There is no execution block or statement of signing authority.",
+        "severity": "important",
+        "status": "warning",
+        "reference": "Indian Contract Act, 1872 and the entities' constitutions: signatories need authority (e.g. board resolution) to bind the organisation",
+        "recommendation": "Add an execution block with each signatory's name and designation, and a representation that they are duly authorised."
+      },
+      {
+        "id": "legal-ethics-anti-bribery",
+        "ruleKey": "legal:ethics-anti-bribery",
+        "check": "legal",
+        "category": "Anti-corruption & sanctions",
+        "title": "Anti-bribery commitment",
+        "detail": "There is no anti-bribery commitment.",
+        "severity": "important",
+        "status": "warning",
+        "reference": "Prevention of Corruption Act, 1988; foreign funders often also require compliance with the US FCPA or UK Bribery Act",
+        "recommendation": "Add a mutual anti-bribery and anti-corruption clause."
+      },
+      {
+        "id": "legal-arbitration-details",
+        "ruleKey": "legal:arbitration-details",
+        "check": "legal",
+        "category": "Governing law & disputes",
+        "title": "Arbitration clause details",
+        "detail": "The arbitration clause does not set out how the arbitrator is appointed if the parties do not agree, the seat, the language, a carve-out for urgent interim relief.",
+        "severity": "important",
+        "status": "warning",
+        "quote": "Disputes All disputes, including any dispute about eviction or the fair rent of the Premises, shall be referred to arbitration by a sole arbitrator.",
+        "page": 2,
+        "reference": "Arbitration and Conciliation Act, 1996: s.10 (number of arbitrators), s.11 (appointment by the court when parties do not agree), s.20 (seat), s.22 (language) and s.9 (interim measures by the court)",
+        "recommendation": "Provide for a sole arbitrator appointed by agreement (failing which under section 11), the seat, the language, and a carve-out for urgent interim relief from the courts."
+      },
+      {
+        "id": "legal-nudge-signatory",
+        "ruleKey": "legal:nudge-signatory",
+        "check": "legal",
+        "category": "Entity constitution",
+        "title": "Authority of The Nudge Institute's signatory",
+        "detail": "The contract does not say who signs for the company or under what authority. Its Board acts or delegates (AoA art. 30 and 35), so cite the resolution or delegation.",
+        "severity": "confirm",
+        "status": "warning",
+        "reference": "Companies Act, 2013 s.179 (powers of the Board); AoA art. 30 (delegation to committees) and art. 35 (CEO, manager and other officers appointed by the Board)",
+        "recommendation": "Name the company's signatory and their authority (Board resolution or delegation of powers), and keep a copy with the signed contract."
+      },
+      {
+        "id": "legal-arbitration-rent-control",
+        "ruleKey": "legal:arbitration-rent-control",
+        "check": "legal",
+        "category": "Governing law & disputes",
+        "title": "Arbitration of a tenancy covered by rent control",
+        "detail": "Disputes go to arbitration. If a rent control law covers the premises, those disputes cannot be arbitrated.",
+        "severity": "confirm",
+        "status": "warning",
+        "quote": "Disputes All disputes, including any dispute about eviction or the fair rent of the Premises, shall be referred to arbitration by a sole arbitrator.",
+        "page": 2,
+        "reference": "Vidya Drolia v. Durga Trading Corporation (Supreme Court, 2020): landlord-tenant disputes under the Transfer of Property Act can go to arbitration, but those covered by a state rent control law cannot",
+        "recommendation": "Confirm whether a state rent control law covers the premises; if it does, provide for the forum that law sets for those disputes."
+      },
+      {
+        "id": "legal-law-governing",
+        "ruleKey": "legal:law-governing",
+        "check": "legal",
+        "category": "Governing law & disputes",
+        "title": "Governing law",
+        "detail": "The contract is governed by Indian law.",
+        "severity": "info",
+        "status": "pass",
+        "quote": "Governing law This Agreement is governed by the laws of India.",
+        "page": 2,
+        "reference": "Choice of law: an Indian non-profit should contract under Indian law where possible, since FCRA, CSR and tax obligations are Indian"
+      },
+      {
+        "id": "legal-law-dispute-forum",
+        "ruleKey": "legal:law-dispute-forum",
+        "check": "legal",
+        "category": "Governing law & disputes",
+        "title": "Dispute forum",
+        "detail": "A dispute forum is set out.",
+        "severity": "info",
+        "status": "pass",
+        "quote": "Disputes All disputes, including any dispute about eviction or the fair rent of the Premises, shall be referred to arbitration by a sole arbitrator.",
+        "page": 2,
+        "reference": "Arbitration and Conciliation Act, 1996: the seat decides which courts supervise the arbitration"
+      },
+      {
+        "id": "legal-nudge-legal-name",
+        "ruleKey": "legal:nudge-legal-name",
+        "check": "legal",
+        "category": "Entity constitution",
+        "title": "The Nudge Institute's registered name",
+        "detail": "The company is named by its registered name, The Nudge Institute.",
+        "severity": "info",
+        "status": "pass",
+        "quote": "2026 between Moss Lane Properties LLP, a limited liability partnership having its office at 14 Orchard Road, Bengaluru (hereinafter referred to as the \"Licensor\") and The Nudge Institute, a company registered under section 8 of the Companies Act, 2013 (hereinafter referred to as",
+        "page": 1,
+        "reference": "MoA cl. 1 (as Nudge LifeSkills Foundation, amended 11 April 2019); renamed The Nudge Institute"
+      },
+      {
+        "id": "legal-nudge-description",
+        "ruleKey": "legal:nudge-description",
+        "check": "legal",
+        "category": "Entity constitution",
+        "title": "The Nudge Institute described as a Section 8 company",
+        "detail": "The company is described as a Section 8 company under the Companies Act, 2013.",
+        "severity": "info",
+        "status": "pass",
+        "quote": "2026 between Moss Lane Properties LLP, a limited liability partnership having its office at 14 Orchard Road, Bengaluru (hereinafter referred to as the \"Licensor\") and The Nudge Institute, a company registered under section 8 of the Companies Act, 2013 (hereinafter referred to as",
+        "page": 1,
+        "reference": "MoA heading: incorporated under s.8 of the Companies Act, 2013, limited by guarantee and not having share capital; AoA art. 4"
+      },
+      {
+        "id": "legal-nudge-objects",
+        "ruleKey": "legal:nudge-objects",
+        "check": "legal",
+        "category": "Entity constitution",
+        "title": "Purpose within The Nudge Institute's objects",
+        "detail": "An operating contract (staff, premises, services or confidentiality). MoA cl. 3B lets the company hire staff, keep offices and engage service providers to further its objects.",
+        "severity": "info",
+        "status": "pass",
+        "reference": "MoA cl. 3A(a) to (c) (poverty alleviation, livelihoods and skills, development-sector capacity building) and 3B; Companies Act, 2013 s.8(1)"
+      },
+      {
+        "id": "legal-nudge-not-commercial",
+        "ruleKey": "legal:nudge-not-commercial",
+        "check": "legal",
+        "category": "Entity constitution",
+        "title": "Not carried out on a commercial basis",
+        "detail": "No profit or revenue sharing, commission or mark-up was found.",
+        "severity": "info",
+        "status": "pass",
+        "reference": "MoA cl. 3A: none of the objects will be carried out on a commercial basis; cl. 3B(13): activities purely charitable, not motivated by profit"
+      },
+      {
+        "id": "legal-nudge-no-profit-to-members",
+        "ruleKey": "legal:nudge-no-profit-to-members",
+        "check": "legal",
+        "category": "Entity constitution",
+        "title": "No profit or benefit to The Nudge Institute's members",
+        "detail": "No dividend, profit share or payment to the company's members or directors was found.",
+        "severity": "info",
+        "status": "pass",
+        "reference": "MoA cl. 5: income applied only to the objects; no dividend, bonus or profit to members; members paid only expenses, reasonable interest or rent, or prudent pay for services actually rendered. Companies Act, 2013 s.8(1)(c)"
+      },
+      {
+        "id": "biz-starter-1",
+        "ruleKey": "biz:starter-1",
+        "check": "business",
+        "category": "Business rule",
+        "title": "Payment within 45 days",
+        "severity": "info",
+        "status": "pass",
+        "detail": "No timelines above 45 days."
+      },
+      {
+        "id": "biz-starter-2",
+        "ruleKey": "biz:starter-2",
+        "check": "business",
+        "category": "Business rule",
+        "title": "No automatic renewal",
+        "severity": "info",
+        "status": "pass",
+        "detail": "None of the restricted wording appears."
+      },
+      {
+        "id": "biz-starter-3",
+        "ruleKey": "biz:starter-3",
+        "check": "business",
+        "category": "Business rule",
+        "title": "Large contracts need leadership sign-off",
+        "severity": "info",
+        "status": "pass",
+        "detail": "No amounts above ₹50 lakh."
+      }
+    ],
+    "clauses": [
+      {
+        "heading": "Preamble",
+        "clauseType": "parties",
+        "page": 1,
+        "quote": "LEAVE AND LICENCE AGREEMENT This Leave and Licence Agreement is executed at Bengaluru on 2 March 2026 between Moss Lane Properties LLP, a limited liability partnership having its office at 14 Orchard…",
+        "similarity": null
+      },
+      {
+        "heading": "Premises",
+        "clauseType": "other",
+        "page": 1,
+        "quote": "1. Premises The Licensor grants the Licensee a licence to use the office premises on the third floor of Moss Lane House, Bengaluru (the \"Premises\") for office use.",
+        "similarity": null
+      },
+      {
+        "heading": "Term",
+        "clauseType": "term",
+        "page": 1,
+        "quote": "2. Term This licence is for a period of 24 months from 1 April 2026.",
+        "similarity": null
+      },
+      {
+        "heading": "Licence fee",
+        "clauseType": "ip",
+        "page": 1,
+        "quote": "3. Licence fee The Licensee shall pay a monthly licence fee of Rs. 1,50,000 plus service tax as applicable. Tax shall be deducted at source under section 194-I of the Income-tax Act, 1961.",
+        "similarity": null
+      },
+      {
+        "heading": "Deposit",
+        "clauseType": "payment",
+        "page": 1,
+        "quote": "4. Deposit The Licensee shall pay an interest-free refundable security deposit of Rs. 4,50,000, refundable on the expiry or earlier termination of this licence. 5. Stamp duty This Agreement is…",
+        "similarity": null
+      },
+      {
+        "heading": "Disputes",
+        "clauseType": "dispute_resolution",
+        "page": 2,
+        "quote": "6. Disputes All disputes, including any dispute about eviction or the fair rent of the Premises, shall be referred to arbitration by a sole arbitrator. 7. Electronic signature The parties agree that…",
+        "similarity": null
+      }
+    ],
+    "comparedWith": [],
+    "coverage": {
+      "expected": 13,
+      "present": 6,
+      "basis": "baseline",
+      "basisCount": 0
+    },
+    "checksRun": {
+      "legalRules": 19,
+      "businessRules": 3,
+      "repositoryDocs": 0,
+      "libraryClauses": 0
+    },
+    "ai": {
+      "status": "off"
+    },
+    "deal": {
+      "entity": "The/Nudge",
+      "role": {
+        "key": "lessee",
+        "label": "Lessee or licensee (we occupy the premises)",
+        "term": "Licensee",
+        "quote": "The Nudge Institute, a company registered under section 8 of the Companies Act, 2013 (hereinafter referred to as the \"Licensee\"",
+        "page": 1,
+        "source": "contract"
+      },
+      "paper": {
+        "kind": "theirs",
+        "label": "Not one of our templates: likely the counterparty's draft. Review for risk and push back."
+      },
+      "funds": [],
+      "escalate": [
+        {
+          "key": "property",
+          "reason": "A property transaction.",
+          "quote": "LEAVE AND LICENCE AGREEMENT This Leave and Licence Agreement is executed at Bengaluru on 2 March 2026 between Moss Lane Properties LLP, a limited liability partnership having its office at 14 Orchard Road, Bengaluru (hereinafter referred to as the \"Licensor\") and The Nudge Instit",
+          "page": 1
+        }
+      ]
+    }
+  }
+}

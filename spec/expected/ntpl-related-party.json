@@ -1,0 +1,454 @@
+{
+  "riskScore": 65,
+  "result": {
+    "contractType": "service",
+    "entity": "ntpl",
+    "facts": {
+      "values": {
+        "value": 600000
+      },
+      "source": {
+        "value": "contract"
+      }
+    },
+    "detectedType": "service",
+    "detectedConfidence": 0.93,
+    "detectedLearned": false,
+    "summary": "Service / vendor agreement, worth ₹6 lakh. 10 issues found, none of them critical. Start with: no intellectual property clause; no indemnity clause; no limitation of liability clause.",
+    "summarySource": "rules",
+    "keyTerms": [
+      {
+        "label": "Client",
+        "value": "Nudge Technologies Private Limited",
+        "quote": "r the Companies Act, 2013 (hereinafter referred to as the \"Service Provider\") and The Nudge Institute, a company registered under section 8 of the Companies Act, 2013 (hereinafter referred to as the \"Client\").",
+        "page": 1
+      },
+      {
+        "label": "Date",
+        "value": "5 May 2026",
+        "quote": "This Services Agreement is made on 5 May 2026 between Nudge Technologies Private Limited, a company incorporated under the Companies Act, 2013 (hereinafter referred to as the \"Service Provider\") and The Nudge Institute, a company registered under section 8 of the Companies Act, 2",
+        "page": 1
+      },
+      {
+        "label": "Value",
+        "value": "₹6 lakh",
+        "quote": "Fees The Client shall pay Rs. 6,00,000 (Rupees Six Lakh only) a year, inclusive of GST, within 30 days of a valid tax invoice.",
+        "page": 1
+      },
+      {
+        "label": "Notice period",
+        "value": "60 days",
+        "quote": "Termination Either party may terminate this Agreement on 60 days' written notice.",
+        "page": 2
+      },
+      {
+        "label": "Governing law",
+        "value": "India",
+        "quote": "Governing law and disputes This Agreement is governed by the laws of India.",
+        "page": 2
+      }
+    ],
+    "findings": [
+      {
+        "id": "bp-missing-ip",
+        "ruleKey": "bp:missing:ip",
+        "check": "boilerplate",
+        "category": "Missing clause",
+        "title": "No intellectual property clause",
+        "detail": "A standard service / vendor agreement usually includes an intellectual property clause.",
+        "severity": "important",
+        "status": "issue",
+        "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
+        "suggestion": {
+          "text": "Each Party retains ownership of its pre-existing intellectual property. Intellectual property created under this Agreement shall be owned by [Party], which grants the other Party a non-exclusive, royalty-free licence to use it for non-commercial, charitable purposes.",
+          "source": "Starter clause library (review with legal before use)"
+        }
+      },
+      {
+        "id": "bp-missing-indemnity",
+        "ruleKey": "bp:missing:indemnity",
+        "check": "boilerplate",
+        "category": "Missing clause",
+        "title": "No indemnity clause",
+        "detail": "A standard service / vendor agreement usually includes an indemnity clause.",
+        "severity": "important",
+        "status": "issue",
+        "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
+        "suggestion": {
+          "text": "Each Party shall indemnify the other Party against direct losses arising from its own breach of this Agreement, wilful misconduct or gross negligence. Neither Party shall be liable for indirect, consequential or special losses.",
+          "source": "Starter clause library (review with legal before use)"
+        }
+      },
+      {
+        "id": "bp-missing-liability",
+        "ruleKey": "bp:missing:liability",
+        "check": "boilerplate",
+        "category": "Missing clause",
+        "title": "No limitation of liability clause",
+        "detail": "A standard service / vendor agreement usually includes a limitation of liability clause.",
+        "severity": "important",
+        "status": "issue",
+        "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
+        "suggestion": {
+          "text": "Except in the case of fraud, wilful misconduct or breach of confidentiality, the aggregate liability of either Party under this Agreement shall not exceed the total amount paid or payable under this Agreement.",
+          "source": "Starter clause library (review with legal before use)"
+        }
+      },
+      {
+        "id": "bp-missing-warranties",
+        "ruleKey": "bp:missing:warranties",
+        "check": "boilerplate",
+        "category": "Missing clause",
+        "title": "No representations & warranties clause",
+        "detail": "A standard service / vendor agreement usually includes a representations & warranties clause.",
+        "severity": "important",
+        "status": "issue",
+        "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
+        "suggestion": {
+          "text": "Each Party represents that it is duly registered and validly existing under the laws of India, has full power and authority to enter into this Agreement, and that the person signing on its behalf is duly authorised to do so.",
+          "source": "Starter clause library (review with legal before use)"
+        }
+      },
+      {
+        "id": "bp-missing-force_majeure",
+        "ruleKey": "bp:missing:force_majeure",
+        "check": "boilerplate",
+        "category": "Missing clause",
+        "title": "No force majeure clause",
+        "detail": "A standard service / vendor agreement usually includes a force majeure clause.",
+        "severity": "important",
+        "status": "issue",
+        "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
+        "suggestion": {
+          "text": "Neither Party shall be liable for any delay or failure to perform its obligations caused by events beyond its reasonable control, including natural disasters, epidemics, war, civil unrest or acts of government. The affected Party shall notify the other Party promptly, and the Parties shall agree in good faith on revised timelines. If the event continues for more than ninety (90) days, either Party may terminate this Agreement by written notice.",
+          "source": "Starter clause library (review with legal before use)"
+        }
+      },
+      {
+        "id": "bp-missing-assignment",
+        "ruleKey": "bp:missing:assignment",
+        "check": "boilerplate",
+        "category": "Missing clause",
+        "title": "No assignment & subcontracting clause",
+        "detail": "A standard service / vendor agreement usually includes an assignment & subcontracting clause.",
+        "severity": "important",
+        "status": "issue",
+        "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
+        "suggestion": {
+          "text": "Neither Party may assign or transfer its rights or obligations under this Agreement without the prior written consent of the other Party.",
+          "source": "Starter clause library (review with legal before use)"
+        }
+      },
+      {
+        "id": "bp-missing-data_protection",
+        "ruleKey": "bp:missing:data_protection",
+        "check": "boilerplate",
+        "category": "Missing clause",
+        "title": "No data protection clause",
+        "detail": "A standard service / vendor agreement usually includes a data protection clause.",
+        "severity": "important",
+        "status": "issue",
+        "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
+        "suggestion": {
+          "text": "Each Party shall process personal data received under this Agreement only for the purposes of this Agreement and in compliance with the Digital Personal Data Protection Act, 2023 and the rules made under it, including obtaining valid consent where required, implementing reasonable security safeguards, and notifying the other Party without undue delay of any personal data breach.",
+          "source": "Starter clause library (review with legal before use)"
+        }
+      },
+      {
+        "id": "bp-missing-notices",
+        "ruleKey": "bp:missing:notices",
+        "check": "boilerplate",
+        "category": "Missing clause",
+        "title": "No notices clause",
+        "detail": "A standard service / vendor agreement usually includes a notices clause.",
+        "severity": "drafting",
+        "status": "issue",
+        "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
+        "suggestion": {
+          "text": "All notices under this Agreement shall be in writing and delivered by hand, registered post or email to the addresses set out above, and shall be deemed received on delivery, or for email, on the next working day after sending.",
+          "source": "Starter clause library (review with legal before use)"
+        }
+      },
+      {
+        "id": "bp-missing-entire_agreement",
+        "ruleKey": "bp:missing:entire_agreement",
+        "check": "boilerplate",
+        "category": "Missing clause",
+        "title": "No entire agreement clause",
+        "detail": "A standard service / vendor agreement usually includes an entire agreement clause.",
+        "severity": "drafting",
+        "status": "issue",
+        "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
+        "suggestion": {
+          "text": "This Agreement, together with its schedules, constitutes the entire agreement between the Parties regarding its subject matter and supersedes all prior discussions and understandings.",
+          "source": "Starter clause library (review with legal before use)"
+        }
+      },
+      {
+        "id": "bp-missing-amendment",
+        "ruleKey": "bp:missing:amendment",
+        "check": "boilerplate",
+        "category": "Missing clause",
+        "title": "No amendment clause",
+        "detail": "A standard service / vendor agreement usually includes an amendment clause.",
+        "severity": "drafting",
+        "status": "issue",
+        "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
+        "suggestion": {
+          "text": "No amendment to this Agreement shall be effective unless made in writing and signed by the authorised representatives of both Parties.",
+          "source": "Starter clause library (review with legal before use)"
+        }
+      },
+      {
+        "id": "legal-it-pan",
+        "ruleKey": "legal:it-pan",
+        "check": "legal",
+        "category": "Income tax",
+        "title": "PAN details",
+        "detail": "Neither party's PAN appears in the contract.",
+        "severity": "important",
+        "status": "warning",
+        "reference": "Income-tax Act: PAN is needed for receipts, TDS credit and donor reporting",
+        "recommendation": "Include each party's PAN in the parties clause or a schedule."
+      },
+      {
+        "id": "legal-it-tds",
+        "ruleKey": "legal:it-tds",
+        "check": "legal",
+        "category": "Income tax",
+        "title": "TDS on fees",
+        "detail": "Fees are payable but TDS is not mentioned.",
+        "severity": "important",
+        "status": "warning",
+        "reference": "Income-tax Act: tax deduction at source on professional and contract fees (1961 Act s.194J/194C; renumbered under the Income-tax Act, 2025)",
+        "recommendation": "State that fees are subject to TDS at the applicable rate and that TDS certificates will be issued."
+      },
+      {
+        "id": "legal-stamp-duty",
+        "ruleKey": "legal:stamp-duty",
+        "check": "legal",
+        "category": "Stamp duty & execution",
+        "title": "Stamp duty",
+        "detail": "Stamp duty is not mentioned.",
+        "severity": "important",
+        "status": "warning",
+        "reference": "Indian Stamp Act, 1899, s.35 and state stamp acts: an unstamped agreement is not admissible in evidence until duty and penalty are paid",
+        "recommendation": "Execute the agreement on stamp paper or e-stamp of the right value for the state of execution, and say which party bears the duty."
+      },
+      {
+        "id": "legal-execution-authority",
+        "ruleKey": "legal:execution-authority",
+        "check": "legal",
+        "category": "Stamp duty & execution",
+        "title": "Signing authority",
+        "detail": "There is no execution block or statement of signing authority.",
+        "severity": "important",
+        "status": "warning",
+        "reference": "Indian Contract Act, 1872 and the entities' constitutions: signatories need authority (e.g. board resolution) to bind the organisation",
+        "recommendation": "Add an execution block with each signatory's name and designation, and a representation that they are duly authorised."
+      },
+      {
+        "id": "legal-ethics-anti-bribery",
+        "ruleKey": "legal:ethics-anti-bribery",
+        "check": "legal",
+        "category": "Anti-corruption & sanctions",
+        "title": "Anti-bribery commitment",
+        "detail": "There is no anti-bribery commitment.",
+        "severity": "important",
+        "status": "warning",
+        "reference": "Prevention of Corruption Act, 1988; foreign funders often also require compliance with the US FCPA or UK Bribery Act",
+        "recommendation": "Add a mutual anti-bribery and anti-corruption clause."
+      },
+      {
+        "id": "legal-related-party",
+        "ruleKey": "legal:related-party",
+        "check": "legal",
+        "category": "Related parties",
+        "title": "Contract between group entities",
+        "detail": "The contract names The/Nudge and NTPL. A contract between group entities may be a related-party transaction.",
+        "severity": "important",
+        "status": "warning",
+        "reference": "Companies Act, 2013, s.188: a contract with a related party needs the Board's approval (and the members' above the prescribed limits) unless it is in the ordinary course of business and at arm's length",
+        "recommendation": "Treat it as a possible related-party transaction: record the Board approval or why it is exempt, and show the pricing is at arm's length."
+      },
+      {
+        "id": "legal-gst-services",
+        "ruleKey": "legal:gst-services",
+        "check": "legal",
+        "category": "GST",
+        "title": "GST on fees",
+        "detail": "GST treatment is stated, with a valid tax invoice.",
+        "severity": "info",
+        "status": "pass",
+        "quote": "Fees The Client shall pay Rs. 6,00,000 (Rupees Six Lakh only) a year, inclusive of GST, within 30 days of a valid tax invoice.",
+        "page": 1,
+        "reference": "CGST Act, 2017: whether fees include or exclude GST, and who issues the tax invoice"
+      },
+      {
+        "id": "legal-law-governing",
+        "ruleKey": "legal:law-governing",
+        "check": "legal",
+        "category": "Governing law & disputes",
+        "title": "Governing law",
+        "detail": "The contract is governed by Indian law.",
+        "severity": "info",
+        "status": "pass",
+        "quote": "Governing law and disputes This Agreement is governed by the laws of India.",
+        "page": 2,
+        "reference": "Choice of law: an Indian non-profit should contract under Indian law where possible, since FCRA, CSR and tax obligations are Indian"
+      },
+      {
+        "id": "legal-law-dispute-forum",
+        "ruleKey": "legal:law-dispute-forum",
+        "check": "legal",
+        "category": "Governing law & disputes",
+        "title": "Dispute forum",
+        "detail": "A dispute forum is set out.",
+        "severity": "info",
+        "status": "pass",
+        "quote": "Disputes shall be referred to a sole arbitrator appointed under the Arbitration and Conciliation Act, 1996, with the seat at Bengaluru and proceedings in English.",
+        "page": 2,
+        "reference": "Arbitration and Conciliation Act, 1996: the seat decides which courts supervise the arbitration"
+      },
+      {
+        "id": "legal-arbitration-details",
+        "ruleKey": "legal:arbitration-details",
+        "check": "legal",
+        "category": "Governing law & disputes",
+        "title": "Arbitration clause details",
+        "detail": "The arbitration clause gives the arbitrators, appointment, seat, language and interim relief.",
+        "severity": "info",
+        "status": "pass",
+        "quote": "Disputes shall be referred to a sole arbitrator appointed under the Arbitration and Conciliation Act, 1996, with the seat at Bengaluru and proceedings in English.",
+        "page": 2,
+        "reference": "Arbitration and Conciliation Act, 1996: s.10 (number of arbitrators), s.11 (appointment by the court when parties do not agree), s.20 (seat), s.22 (language) and s.9 (interim measures by the court)"
+      },
+      {
+        "id": "biz-starter-1",
+        "ruleKey": "biz:starter-1",
+        "check": "business",
+        "category": "Business rule",
+        "title": "Payment within 45 days",
+        "severity": "info",
+        "status": "pass",
+        "detail": "No timelines above 45 days."
+      },
+      {
+        "id": "biz-starter-2",
+        "ruleKey": "biz:starter-2",
+        "check": "business",
+        "category": "Business rule",
+        "title": "No automatic renewal",
+        "severity": "info",
+        "status": "pass",
+        "detail": "None of the restricted wording appears."
+      },
+      {
+        "id": "biz-starter-3",
+        "ruleKey": "biz:starter-3",
+        "check": "business",
+        "category": "Business rule",
+        "title": "Large contracts need leadership sign-off",
+        "severity": "info",
+        "status": "pass",
+        "detail": "No amounts above ₹50 lakh."
+      }
+    ],
+    "clauses": [
+      {
+        "heading": "Preamble",
+        "clauseType": "parties",
+        "page": 1,
+        "quote": "SERVICES AGREEMENT This Services Agreement is made on 5 May 2026 between Nudge Technologies Private Limited, a company incorporated under the Companies Act, 2013 (hereinafter referred to as the…",
+        "similarity": null
+      },
+      {
+        "heading": "Services",
+        "clauseType": "scope",
+        "page": 1,
+        "quote": "1. Services The Service Provider shall host and maintain the learning platform described in Schedule 1 for the Client.",
+        "similarity": null
+      },
+      {
+        "heading": "Fees",
+        "clauseType": "payment",
+        "page": 1,
+        "quote": "2. Fees The Client shall pay Rs. 6,00,000 (Rupees Six Lakh only) a year, inclusive of GST, within 30 days of a valid tax invoice.",
+        "similarity": null
+      },
+      {
+        "heading": "Term",
+        "clauseType": "term",
+        "page": 1,
+        "quote": "3. Term This Agreement runs for one year from 1 June 2026.",
+        "similarity": null
+      },
+      {
+        "heading": "Confidentiality",
+        "clauseType": "confidentiality",
+        "page": 1,
+        "quote": "4. Confidentiality Each party shall keep the other's confidential information confidential. This clause survives termination for three years.",
+        "similarity": null
+      },
+      {
+        "heading": "Termination",
+        "clauseType": "termination",
+        "page": 2,
+        "quote": "5. Termination Either party may terminate this Agreement on 60 days' written notice.",
+        "similarity": null
+      },
+      {
+        "heading": "Governing law and disputes",
+        "clauseType": "dispute_resolution",
+        "page": 2,
+        "quote": "6. Governing law and disputes This Agreement is governed by the laws of India. Disputes shall be referred to a sole arbitrator appointed under the Arbitration and Conciliation Act, 1996, with the…",
+        "similarity": null
+      },
+      {
+        "heading": "Schedule 1",
+        "clauseType": "other",
+        "page": 2,
+        "quote": "Schedule 1 Hosting, maintenance and support of the learning platform. Signed for Nudge Technologies Private Limited Signed for The Nudge Institute",
+        "similarity": null
+      }
+    ],
+    "comparedWith": [],
+    "coverage": {
+      "expected": 20,
+      "present": 10,
+      "basis": "baseline",
+      "basisCount": 0
+    },
+    "checksRun": {
+      "legalRules": 10,
+      "businessRules": 3,
+      "repositoryDocs": 0,
+      "libraryClauses": 0
+    },
+    "ai": {
+      "status": "off"
+    },
+    "deal": {
+      "entity": "NTPL",
+      "role": {
+        "key": "service-provider",
+        "label": "Service provider (we do the work)",
+        "term": "Service Provider",
+        "quote": "Nudge Technologies Private Limited, a company incorporated under the Companies Act, 2013 (hereinafter referred to as the \"Service Provider\"",
+        "page": 1,
+        "source": "contract"
+      },
+      "paper": {
+        "kind": "theirs",
+        "label": "Not one of our templates: likely the counterparty's draft. Review for risk and push back."
+      },
+      "funds": [],
+      "escalate": [
+        {
+          "key": "related-party",
+          "reason": "A possible related-party contract."
+        }
+      ]
+    }
+  }
+}

@@ -71,7 +71,7 @@ export const HOW_REVIEWS_WORK = [
   "Business rules: the team's own rules on the Rules page, for some contract types or entities, with exceptions based on the contract's facts (value, duration, counterparty, counterparty employees, donor, programme, wording).",
   "Contract register: when the counterparty is in the team's contract register (a programme's contract database, on the Register page), the review shows the register's record (programme, purpose, nature, entity, donor, status) and the same counterparty's other contracts, and checks that the signing entity and contract type agree with the register and that a grant from a donor's funds names the donor.",
   "Learning: the team's votes on findings (useful or not relevant) can mute, lower or raise a check for a contract type. Muted findings stay visible but do not count.",
-  "Risk score: issues count fully and warnings half, weighted by severity (critical 25, high 12, medium 5, low 2), eased onto 0 to 100. 50 or more is high risk, 20 to 49 needs attention, below 20 is low risk.",
+  "Risk score: issues count fully and warnings half, weighted by severity (critical 25, important 8, confirm 2, drafting 1), eased onto 0 to 100. 50 or more is high risk, 20 to 49 needs attention, below 20 is low risk.",
 ];
 
 // The built-in legal and entity rules behind this contract's review: every rule

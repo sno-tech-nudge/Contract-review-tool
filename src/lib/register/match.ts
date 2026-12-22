@@ -18,7 +18,7 @@ export type RegisterRecord = {
   nature: string; // see NATURES
   status: string; // see STATUSES (draft | review | signing | signed)
   expiresOn: string; // the contract's last day, "YYYY-MM-DD"; empty when not given
-  entity: string; // nudge | delta | spark, empty when not given
+  entity: string; // nudge | delta | spark | ntpl | usa, empty when not given
   donor: string;
   contractFile: string; // file name or link text of the signed contract
   remarks: string;
@@ -66,6 +66,8 @@ export function parseEntity(raw: string): Entity | "" {
   if (!s) return "";
   const k = normaliseEntity(s);
   if ((ENTITY_KEYS as string[]).includes(k)) return k as Entity;
+  if (/\bntpl\b|nudge technologies/.test(s)) return "ntpl";
+  if (/nudge foundation,? \(?(?:usa|inc)/.test(s)) return "usa";
   if (/\bnlf\b|nudge/.test(s)) return "nudge";
   if (/\baic\b|ncore|delta/.test(s)) return "delta";
   if (/spark/.test(s)) return "spark";

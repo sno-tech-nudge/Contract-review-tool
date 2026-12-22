@@ -1,6 +1,6 @@
 import { prisma } from "../db";
 import { contractTypeLabel, type Severity, lowerLabel } from "../contracts/types";
-import { ruleKeyOf, SEVERITY_ORDER, type Finding } from "../review/types";
+import { ruleKeyOf, SEVERITY_LADDER, type Finding } from "../review/types";
 
 // Rule calibration: every check builds a track record per contract type from
 // reviewers' "useful" / "not relevant" votes, and future reviews adjust to it.
@@ -84,9 +84,11 @@ export function explain(d: Decision, contractType: string): string {
   return `${d.votes.notRelevant} of ${total} reviews marked this not relevant ${where}.`;
 }
 
+// Moves a severity along critical > important > drafting; confirm and info stay.
 const shift = (s: Severity, by: number): Severity => {
-  const i = SEVERITY_ORDER.indexOf(s);
-  return SEVERITY_ORDER[Math.min(SEVERITY_ORDER.length - 1, Math.max(0, i + by))];
+  const i = SEVERITY_LADDER.indexOf(s);
+  if (i < 0) return s;
+  return SEVERITY_LADDER[Math.min(SEVERITY_LADDER.length - 1, Math.max(0, i + by))];
 };
 
 // Returns adjusted copies of the findings. Passed checks are left alone.
@@ -101,8 +103,8 @@ export function applyCalibration(findings: Finding[], contractType: string, cal:
       const severity = shift(f.severity, 1);
       return severity === f.severity ? f : { ...f, severity, learning: { effect: "downgraded", reason, originalSeverity: f.severity } };
     }
-    // promotions stop at "high": only the rule itself can call something critical
-    if (f.severity === "critical" || f.severity === "high") return f;
+    // promotions stop at "important": only the rule itself can call something critical
+    if (f.severity !== "drafting") return f;
     const severity = shift(f.severity, -1);
     return { ...f, severity, learning: { effect: "promoted", reason, originalSeverity: f.severity } };
   });

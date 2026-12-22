@@ -1,6 +1,6 @@
-import type { Severity } from "../contracts/types";
+import type { Importance, Severity } from "../contracts/types";
 
-export type { Severity };
+export type { Importance, Severity };
 
 export type CheckKind = "boilerplate" | "legal" | "business" | "ai";
 export type FindingStatus = "issue" | "warning" | "pass";
@@ -50,7 +50,7 @@ export type ClauseMatch = {
 
 export type ReviewResult = {
   contractType: string;
-  entity?: string; // nudge | delta | spark, empty when not set
+  entity?: string; // nudge | delta | spark | ntpl | usa, empty when not set
   facts?: { values: import("../checks/facts").ContractFacts; source: import("../checks/facts").FactSource };
   detectedType: string;
   detectedConfidence: number;
@@ -66,6 +66,7 @@ export type ReviewResult = {
   checksRun: { legalRules: number; businessRules: number; repositoryDocs: number; libraryClauses?: number };
   ai: { status: "off" | "pending" | "done" | "failed"; model?: string; error?: string; discarded?: number }; // discarded: AI points left out because their quote was not found in the contract
   register?: RegisterContext; // the contract register's record of this contract, when its counterparty is in the register
+  deal?: import("./deal").DealSummary; // what the deal is before any clause: our role, whose paper, funds, escalation (reviews from before December 2026 have none)
 };
 
 // What the team's contract register says about the contract under review.
@@ -80,19 +81,57 @@ export type RegisterContext = {
   inRepository: { id: string; title: string; entity: string }[]; // stored contracts with this counterparty
 };
 
-export const SEVERITY_ORDER: Severity[] = ["critical", "high", "medium", "low", "info"];
+export const SEVERITY_ORDER: Severity[] = ["critical", "important", "drafting", "confirm", "info"];
 
 export const SEVERITY_LABEL: Record<Severity, string> = {
   critical: "Critical",
-  high: "High",
-  medium: "Medium",
-  low: "Low",
+  important: "Important",
+  drafting: "Drafting",
+  confirm: "Confirm",
   info: "Note",
 };
 
+// What each severity means (the team's legal review approach, section 8).
+export const SEVERITY_MEANING: Record<Severity, string> = {
+  critical: "Could make the contract invalid, unenforceable or non-compliant, or expose us to significant loss. Must be fixed before signing.",
+  important: "Weakens our position or creates ambiguity likely to cause a dispute. Should be fixed.",
+  drafting: "Grammar, consistency or formatting. Fix if time permits.",
+  confirm: "A fact the tool cannot verify. The reviewer must confirm it.",
+  info: "A passed check or a note.",
+};
+
+// Severities a person can pick for a rule or a flagged point.
+export const PICKABLE_SEVERITIES: Severity[] = ["critical", "important", "drafting", "confirm"];
+
+// Feedback moves findings along this ladder; confirm and info stay as they are.
+export const SEVERITY_LADDER: Severity[] = ["critical", "important", "drafting"];
+
 // Issues count fully, warnings half. The total is eased onto 0-100 so a few
 // serious problems already read as high risk without everything saturating.
-export const RISK_WEIGHT: Record<Severity, number> = { critical: 25, high: 12, medium: 5, low: 2, info: 0 };
+export const RISK_WEIGHT: Record<Severity, number> = { critical: 25, important: 8, drafting: 1, confirm: 2, info: 0 };
+
+// The five-level scale used before December 2026, for data saved under it
+// (stored reviews, rule settings, export bundles).
+export const LEGACY_SEVERITY: Record<string, Severity> = { high: "important", medium: "important", low: "drafting" };
+
+export function normSeverity(s: unknown, fallback: Severity = "important"): Severity {
+  const v = String(s ?? "");
+  if ((SEVERITY_ORDER as string[]).includes(v)) return v as Severity;
+  return LEGACY_SEVERITY[v] ?? fallback;
+}
+
+// A missing clause's severity from the clause type's importance.
+export const IMPORTANCE_SEVERITY: Record<Importance, Severity> = { critical: "critical", high: "important", medium: "important", low: "drafting", info: "info" };
+
+// A saved review result, with severities from before December 2026 mapped onto the current scale.
+export function readResult(json: string): ReviewResult {
+  const r = JSON.parse(json) as ReviewResult;
+  for (const f of r.findings ?? []) {
+    f.severity = normSeverity(f.severity);
+    if (f.learning) f.learning.originalSeverity = normSeverity(f.learning.originalSeverity);
+  }
+  return r;
+}
 
 export function riskScore(findings: Finding[]): number {
   let points = 0;
@@ -108,4 +147,16 @@ export function riskBand(score: number): { label: string; tone: "moss" | "gold" 
   if (score >= 50) return { label: "High risk", tone: "clay" };
   if (score >= 20) return { label: "Needs attention", tone: "gold" };
   return { label: "Low risk", tone: "moss" };
+}
+
+// The 3 to 6 points that matter most, ordered by severity (issues before
+// points to check at the same severity), for the top of every review.
+export function topPoints(findings: Finding[], max = 6): Finding[] {
+  const rank = (f: Finding) => SEVERITY_ORDER.indexOf(f.severity) * 2 + (f.status === "issue" ? 0 : 1);
+  return findings
+    .filter((f) => !isMuted(f) && f.status !== "pass" && (f.severity === "critical" || f.severity === "important"))
+    .map((f, i) => ({ f, i }))
+    .sort((a, b) => rank(a.f) - rank(b.f) || a.i - b.i)
+    .slice(0, max)
+    .map(({ f }) => f);
 }

@@ -5,7 +5,7 @@ import { useState } from "react";
 import { Pencil, Plus, Trash2, X } from "lucide-react";
 import { BUSINESS_RULE_KINDS, type BusinessRuleKind } from "@/lib/checks/business-kinds";
 import { CLAUSE_TYPES, CLAUSE_TYPE_KEYS, CONTRACT_TYPES, CONTRACT_TYPE_KEYS, clauseTypeLabel, contractTypeLabel, type Severity, lowerLabel } from "@/lib/contracts/types";
-import { SEVERITY_LABEL } from "@/lib/review/types";
+import { PICKABLE_SEVERITIES, SEVERITY_LABEL } from "@/lib/review/types";
 import { SeverityBadge } from "@/components/ui";
 import { ENTITIES, ENTITY_KEYS, entityLabel } from "@/lib/contracts/entities";
 import { describeCondition, type Condition } from "@/lib/checks/facts";
@@ -44,7 +44,7 @@ type BusinessRow = {
 
 type Draft = Omit<BusinessRow, "id"> & { id?: string };
 
-const EMPTY: Draft = { name: "", description: "", kind: "REQUIRE_PHRASE", pattern: "", threshold: null, severity: "medium", appliesTo: [], entities: [], exceptions: [], guidance: "", enabled: true };
+const EMPTY: Draft = { name: "", description: "", kind: "REQUIRE_PHRASE", pattern: "", threshold: null, severity: "important", appliesTo: [], entities: [], exceptions: [], guidance: "", enabled: true };
 
 function describeRule(r: BusinessRow): string {
   const list = r.pattern.split(";").map((p) => p.trim()).filter(Boolean);
@@ -298,7 +298,7 @@ export function RulesManager({
               <label className="field">
                 <span className="field__label">Severity when it fails</span>
                 <select className="select" value={builtin.severity} onChange={(ev) => setBuiltin((b) => (b ? { ...b, severity: ev.target.value as Severity } : b))}>
-                  {(["critical", "high", "medium", "low", "info"] as Severity[]).map((s) => (
+                  {PICKABLE_SEVERITIES.map((s) => (
                     <option key={s} value={s}>
                       {SEVERITY_LABEL[s]}
                       {s === builtin.baseSeverity ? " (built in)" : ""}
@@ -360,7 +360,7 @@ export function RulesManager({
                 <label className="field">
                   <span className="field__label">Severity when it fails</span>
                   <select className="select" value={draft.severity} onChange={(e) => set("severity", e.target.value)}>
-                    {(["critical", "high", "medium", "low", "info"] as Severity[]).map((s) => (
+                    {PICKABLE_SEVERITIES.map((s) => (
                       <option key={s} value={s}>
                         {SEVERITY_LABEL[s]}
                       </option>

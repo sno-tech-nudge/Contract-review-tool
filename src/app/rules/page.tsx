@@ -7,6 +7,7 @@ import { entityProfile } from "@/lib/contracts/entity-profiles";
 import { entityLabel } from "@/lib/contracts/entities";
 import { RulesManager } from "@/components/rules/RulesManager";
 import { suggestPhrase } from "@/lib/learning/suggest";
+import { normSeverity } from "@/lib/review/types";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Rules · Contract review" };
@@ -25,7 +26,7 @@ export default async function RulesPage({ searchParams }: { searchParams: Promis
       kind: "FORBID_PHRASE",
       pattern: missed.quote ? suggestPhrase(missed.quote, corpus) : "",
       threshold: null,
-      severity: missed.severity,
+      severity: normSeverity(missed.severity),
       appliesTo: [missed.contractType],
       entities: [],
       exceptions: [],

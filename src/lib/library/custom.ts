@@ -1,6 +1,7 @@
 import { prisma } from "../db";
 import type { Segment } from "../contracts/segment";
 import { categoryLabel, type Severity } from "../contracts/types";
+import { normSeverity, PICKABLE_SEVERITIES } from "../review/types";
 import { validForPhrase } from "./interpret";
 import { entityLabel } from "../contracts/entities";
 import { cosine, TfIdf } from "../text/similarity";
@@ -30,7 +31,7 @@ export type CustomClause = {
 };
 
 const split = (v: string) => v.split(";").map((x) => x.trim()).filter(Boolean);
-export const SEVERITIES: Severity[] = ["critical", "high", "medium", "low"];
+export const SEVERITIES: Severity[] = PICKABLE_SEVERITIES;
 
 export async function loadCustomClauses(): Promise<CustomClause[]> {
   const rows = await prisma.customClause.findMany({ orderBy: [{ category: "asc" }, { name: "asc" }] });
@@ -39,7 +40,7 @@ export async function loadCustomClauses(): Promise<CustomClause[]> {
     phrases: split(r.phrases),
     contractTypes: split(r.contractTypes),
     entities: split(r.entities),
-    severity: (SEVERITIES as string[]).includes(r.severity) ? (r.severity as Severity) : "medium",
+    severity: normSeverity(r.severity),
   }));
 }
 
@@ -125,7 +126,7 @@ export function runCustomClauseCheck(input: {
       const sim = where.segment ? similarityOf(where.segment) : null;
       if (sim !== null && sim < DIFFERENT) {
         findings.push({
-          ...base, status: "warning", severity: "low",
+          ...base, status: "warning", severity: "drafting",
           title: `${c.name} differs from your standard wording`,
           detail: `The clause is there, but only ${Math.round(sim * 100)}% similar to the wording in your clause library.${c.description ? ` It should cover: ${c.description}` : ""}`,
           quote: excerpt(where.segment!.text, 200), page: where.page,
@@ -146,7 +147,7 @@ export function runCustomClauseCheck(input: {
     findings.push({
       ...base,
       status: c.required ? "issue" : "warning",
-      severity: c.required ? c.severity : "low",
+      severity: c.required ? c.severity : "drafting",
       title: c.required ? `No ${c.name} clause` : `Optional clause not found: ${c.name}`,
       detail:
         (c.description ? `${c.description} ` : "") +

@@ -6,16 +6,17 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FileDown, Flag, FolderPlus, GraduationCap, RefreshCw, Sparkles, Trash2, X } from "lucide-react";
 import { CONTRACT_TYPES, CONTRACT_TYPE_KEYS, clauseTypeLabel, contractTypeLabel, lowerLabel } from "@/lib/contracts/types";
-import { isMuted, riskBand, SEVERITY_LABEL, type CheckKind, type Finding, type ReviewResult, type Severity } from "@/lib/review/types";
+import { isMuted, normSeverity, PICKABLE_SEVERITIES, riskBand, SEVERITY_LABEL, topPoints, type CheckKind, type Finding, type ReviewResult, type Severity } from "@/lib/review/types";
 import { DocumentViewer } from "@/components/viewer/DocumentViewer";
 import type { Focus } from "@/components/viewer/match";
 import { useToast } from "@/components/Toast";
-import { formatDate } from "@/components/ui";
+import { formatDate, SeverityBadge } from "@/components/ui";
 import { FindingCard, type FeedbackVerdict, type FindingFeedbackState } from "./FindingCard";
 import { ContractLoader } from "@/components/ContractLoader";
 import { SplitPane } from "@/components/SplitPane";
 import { ContractFacts } from "@/components/review/ContractFacts";
 import { RegisterCard } from "@/components/review/RegisterCard";
+import { DealCard } from "@/components/review/DealCard";
 import { EntityProfileCard } from "@/components/review/EntityProfileCard";
 import { entityProfile } from "@/lib/contracts/entity-profiles";
 import { AskPanel } from "@/components/review/AskPanel";
@@ -119,7 +120,7 @@ export function ReviewWorkspace({ review, result, document: doc, aiAvailable, la
   const startFlag = () => {
     // A passage selected in the contract becomes the quote.
     const selected = window.getSelection()?.toString().replace(/\s+/g, " ").trim() ?? "";
-    setFlagging({ quote: selected.slice(0, 2000), note: "", severity: "medium" });
+    setFlagging({ quote: selected.slice(0, 2000), note: "", severity: "important" });
   };
 
   const submitFlag = async () => {
@@ -453,6 +454,33 @@ export function ReviewWorkspace({ review, result, document: doc, aiAvailable, la
                 <p className="summary">{result.summary}</p>
               </div>
 
+              {(() => {
+                const top = topPoints(active);
+                return top.length ? (
+                  <div className="block">
+                    <div className="block__head">
+                      <span className="kicker">Start here</span>
+                      <span className="caption">The points that matter most, most severe first</span>
+                    </div>
+                    {top.map((f) => (
+                      <FindingCard
+                        key={f.id}
+                        finding={f}
+                        showCheck
+                        active={activeId === f.id}
+                        open={openIds.has(f.id)}
+                        onToggle={() => toggle(f.id)}
+                        onLocate={locate}
+                        feedback={feedback[f.id]}
+                        onFeedback={(v, r) => sendFeedback(f, v, r)}
+                      />
+                    ))}
+                  </div>
+                ) : null;
+              })()}
+
+              {result.deal && <DealCard deal={result.deal} onLocate={(r) => locate(r)} />}
+
               {result.keyTerms.length > 0 && (
                 <div className="block">
                   <div className="block__head">
@@ -513,31 +541,6 @@ export function ReviewWorkspace({ review, result, document: doc, aiAvailable, la
                 </div>
               </div>
 
-              {(() => {
-                const top = active.filter((f) => f.status === "issue" && (f.severity === "critical" || f.severity === "high")).slice(0, 6);
-                return top.length ? (
-                  <div className="block">
-                    <div className="block__head">
-                      <span className="kicker">Start here</span>
-                      <span className="caption">Most serious issues first</span>
-                    </div>
-                    {top.map((f) => (
-                      <FindingCard
-                        key={f.id}
-                        finding={f}
-                        showCheck
-                        active={activeId === f.id}
-                        open={openIds.has(f.id)}
-                        onToggle={() => toggle(f.id)}
-                        onLocate={locate}
-                        feedback={feedback[f.id]}
-                        onFeedback={(v, r) => sendFeedback(f, v, r)}
-                      />
-                    ))}
-                  </div>
-                ) : null;
-              })()}
-
               {missed.length > 0 && (
                 <div className="block">
                   <div className="block__head">
@@ -549,9 +552,7 @@ export function ReviewWorkspace({ review, result, document: doc, aiAvailable, la
                   {missed.map((m) => (
                     <div className="missed-item" key={m.id}>
                       <p>
-                        <span className={`badge badge--label ${m.severity === "critical" ? "badge--clay-solid" : m.severity === "high" ? "badge--clay" : m.severity === "medium" ? "badge--gold" : "badge--outline"}`}>
-                          {SEVERITY_LABEL[m.severity as Severity] ?? m.severity}
-                        </span>{" "}
+                        <SeverityBadge severity={normSeverity(m.severity)} />{" "}
                         {m.note}
                       </p>
                       {m.quote && (
@@ -778,7 +779,7 @@ export function ReviewWorkspace({ review, result, document: doc, aiAvailable, la
               <label className="field" style={{ maxWidth: 220 }}>
                 <span className="field__label">How serious?</span>
                 <select className="select" value={flagging.severity} onChange={(e) => setFlagging({ ...flagging, severity: e.target.value as Severity })}>
-                  {(["critical", "high", "medium", "low"] as Severity[]).map((sv) => (
+                  {PICKABLE_SEVERITIES.map((sv) => (
                     <option key={sv} value={sv}>
                       {SEVERITY_LABEL[sv]}
                     </option>

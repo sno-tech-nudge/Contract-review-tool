@@ -88,7 +88,7 @@ model BusinessRule {
   kind        String // REQUIRE_PHRASE | FORBID_PHRASE | REQUIRE_CLAUSE | MAX_DAYS | MAX_AMOUNT
   pattern     String   @default("") // phrases separated by ";" or a clause type
   threshold   Float?
-  severity    String   @default("medium")
+  severity    String   @default("important")
   appliesTo   String   @default("") // semicolon-joined contract types, empty = all
   entities    String   @default("") // semicolon-joined entities (nudge | delta | spark), empty = all
   exceptions  String   @default("[]") // JSON: conditions under which the rule does not apply, see src/lib/checks/facts.ts
@@ -147,7 +147,7 @@ model MissedIssue {
   contractType String
   quote        String
   note         String
-  severity     String   @default("medium")
+  severity     String   @default("important")
   page         Int?
   status       String   @default("open") // open | rule_created | dismissed
   userId       String?
@@ -246,7 +246,7 @@ model CustomClause {
   contractTypes String   @default("") // ";"-joined, empty = every type
   entities      String   @default("") // ";"-joined, empty = every entity
   required      Boolean  @default(true)
-  severity      String   @default("medium")
+  severity      String   @default("important")
   enabled       Boolean  @default(true)
   createdBy     String   @default("")
   createdAt     DateTime @default(now())

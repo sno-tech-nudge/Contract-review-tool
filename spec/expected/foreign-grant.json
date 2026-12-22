@@ -1,5 +1,5 @@
 {
-  "riskScore": 83,
+  "riskScore": 85,
   "result": {
     "contractType": "grant",
     "entity": "nudge",
@@ -10,7 +10,7 @@
     "detectedType": "grant",
     "detectedConfidence": 0.98,
     "detectedLearned": false,
-    "summary": "Grant agreement, worth USD 250,000. 16 issues found, 6 of them serious. Start with: payment into the FCRA account at SBI, New Delhi; no dispute resolution clause; no scope & deliverables clause.",
+    "summary": "Grant agreement, worth USD 250,000. 17 issues found, 1 of them critical (to fix before signing). Start with: payment into the FCRA account at SBI, New Delhi; no dispute resolution clause; no scope & deliverables clause.",
     "summarySource": "rules",
     "keyTerms": [
       {
@@ -56,7 +56,7 @@
         "category": "Missing clause",
         "title": "No dispute resolution clause",
         "detail": "A standard grant agreement usually includes a dispute resolution clause.",
-        "severity": "high",
+        "severity": "important",
         "status": "issue",
         "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
         "suggestion": {
@@ -71,7 +71,7 @@
         "category": "Missing clause",
         "title": "No scope & deliverables clause",
         "detail": "A standard grant agreement usually includes a scope & deliverables clause.",
-        "severity": "high",
+        "severity": "important",
         "status": "issue",
         "recommendation": "Add the clause, or confirm with the counterparty why it has been left out."
       },
@@ -82,7 +82,7 @@
         "category": "Missing clause",
         "title": "No confidentiality clause",
         "detail": "A standard grant agreement usually includes a confidentiality clause.",
-        "severity": "high",
+        "severity": "important",
         "status": "issue",
         "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
         "suggestion": {
@@ -91,39 +91,13 @@
         }
       },
       {
-        "id": "legal-fcra-registration",
-        "ruleKey": "legal:fcra-registration",
-        "check": "legal",
-        "category": "FCRA",
-        "title": "FCRA registration number",
-        "detail": "The contract shows signs of foreign funding but does not state the recipient's FCRA registration or prior permission.",
-        "severity": "high",
-        "status": "issue",
-        "reference": "FCRA 2010, s.11: foreign contribution may only be accepted with registration or prior permission",
-        "recommendation": "Record the recipient's FCRA registration number (or prior permission reference) and its validity in the parties or representations clause."
-      },
-      {
-        "id": "legal-law-governing",
-        "ruleKey": "legal:law-governing",
-        "check": "legal",
-        "category": "Governing law & disputes",
-        "title": "Governing law",
-        "detail": "The contract is governed by a foreign law, which makes enforcing or defending it in India harder and costlier.",
-        "severity": "high",
-        "status": "issue",
-        "quote": "Governing law This Agreement is governed by the laws of England and Wales.",
-        "page": 2,
-        "reference": "Choice of law: an Indian non-profit should contract under Indian law where possible, since FCRA, CSR and tax obligations are Indian",
-        "recommendation": "Make the contract governed by the laws of India."
-      },
-      {
         "id": "bp-missing-ip",
         "ruleKey": "bp:missing:ip",
         "check": "boilerplate",
         "category": "Missing clause",
         "title": "No intellectual property clause",
         "detail": "A standard grant agreement usually includes an intellectual property clause.",
-        "severity": "medium",
+        "severity": "important",
         "status": "issue",
         "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
         "suggestion": {
@@ -138,7 +112,7 @@
         "category": "Missing clause",
         "title": "No anti-bribery & ethics clause",
         "detail": "A standard grant agreement usually includes an anti-bribery & ethics clause.",
-        "severity": "medium",
+        "severity": "important",
         "status": "issue",
         "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
         "suggestion": {
@@ -153,7 +127,7 @@
         "category": "Missing clause",
         "title": "No compliance with laws clause",
         "detail": "A standard grant agreement usually includes a compliance with laws clause.",
-        "severity": "medium",
+        "severity": "important",
         "status": "issue",
         "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
         "suggestion": {
@@ -168,7 +142,7 @@
         "category": "Missing clause",
         "title": "No force majeure clause",
         "detail": "A standard grant agreement usually includes a force majeure clause.",
-        "severity": "medium",
+        "severity": "important",
         "status": "issue",
         "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
         "suggestion": {
@@ -183,7 +157,7 @@
         "category": "Missing clause",
         "title": "No assignment & subcontracting clause",
         "detail": "A standard grant agreement usually includes an assignment & subcontracting clause.",
-        "severity": "medium",
+        "severity": "important",
         "status": "issue",
         "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
         "suggestion": {
@@ -198,7 +172,7 @@
         "category": "Missing clause",
         "title": "No representations & warranties clause",
         "detail": "A standard grant agreement usually includes a representations & warranties clause.",
-        "severity": "medium",
+        "severity": "important",
         "status": "issue",
         "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
         "suggestion": {
@@ -207,13 +181,50 @@
         }
       },
       {
+        "id": "doc-survival",
+        "ruleKey": "doc:survival",
+        "check": "boilerplate",
+        "category": "Document as a whole",
+        "title": "Nothing is said to survive termination",
+        "detail": "The contract has indemnity terms, but does not say any of them continue after it ends.",
+        "severity": "important",
+        "status": "issue",
+        "recommendation": "Add a survival clause covering indemnity."
+      },
+      {
+        "id": "legal-fcra-registration",
+        "ruleKey": "legal:fcra-registration",
+        "check": "legal",
+        "category": "FCRA",
+        "title": "FCRA registration number",
+        "detail": "The contract shows signs of foreign funding but does not state the recipient's FCRA registration or prior permission.",
+        "severity": "important",
+        "status": "issue",
+        "reference": "FCRA 2010, s.11: foreign contribution may only be accepted with registration or prior permission",
+        "recommendation": "Record the recipient's FCRA registration number (or prior permission reference) and its validity in the parties or representations clause."
+      },
+      {
+        "id": "legal-law-governing",
+        "ruleKey": "legal:law-governing",
+        "check": "legal",
+        "category": "Governing law & disputes",
+        "title": "Governing law",
+        "detail": "The contract is governed by a foreign law, which makes enforcing or defending it in India harder and costlier.",
+        "severity": "important",
+        "status": "issue",
+        "quote": "Governing law This Agreement is governed by the laws of England and Wales.",
+        "page": 2,
+        "reference": "Choice of law: an Indian non-profit should contract under Indian law where possible, since FCRA, CSR and tax obligations are Indian",
+        "recommendation": "Make the contract governed by the laws of India."
+      },
+      {
         "id": "bp-missing-notices",
         "ruleKey": "bp:missing:notices",
         "check": "boilerplate",
         "category": "Missing clause",
         "title": "No notices clause",
         "detail": "A standard grant agreement usually includes a notices clause.",
-        "severity": "low",
+        "severity": "drafting",
         "status": "issue",
         "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
         "suggestion": {
@@ -228,7 +239,7 @@
         "category": "Missing clause",
         "title": "No entire agreement clause",
         "detail": "A standard grant agreement usually includes an entire agreement clause.",
-        "severity": "low",
+        "severity": "drafting",
         "status": "issue",
         "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
         "suggestion": {
@@ -243,7 +254,7 @@
         "category": "Missing clause",
         "title": "No amendment clause",
         "detail": "A standard grant agreement usually includes an amendment clause.",
-        "severity": "low",
+        "severity": "drafting",
         "status": "issue",
         "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
         "suggestion": {
@@ -258,7 +269,7 @@
         "category": "Missing clause",
         "title": "No branding & publicity clause",
         "detail": "A standard grant agreement usually includes a branding & publicity clause.",
-        "severity": "low",
+        "severity": "drafting",
         "status": "issue",
         "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
         "suggestion": {
@@ -273,46 +284,10 @@
         "category": "FCRA",
         "title": "Administrative costs within 20%",
         "detail": "No administrative or overhead percentage is stated. Confirm the budget keeps these costs within 20%.",
-        "severity": "high",
+        "severity": "important",
         "status": "warning",
         "reference": "FCRA 2010, s.8(1)(b): administrative expenses from foreign contribution are capped at 20% of the contribution received in the year",
         "recommendation": "Keep administrative and overhead costs funded by this grant at or below 20%, and say so in the budget clause."
-      },
-      {
-        "id": "legal-execution-authority",
-        "ruleKey": "legal:execution-authority",
-        "check": "legal",
-        "category": "Stamp duty & execution",
-        "title": "Signing authority",
-        "detail": "There is no execution block or statement of signing authority.",
-        "severity": "medium",
-        "status": "warning",
-        "reference": "Indian Contract Act, 1872 and the entities' constitutions: signatories need authority (e.g. board resolution) to bind the organisation",
-        "recommendation": "Add an execution block with each signatory's name and designation, and a representation that they are duly authorised."
-      },
-      {
-        "id": "legal-law-dispute-forum",
-        "ruleKey": "legal:law-dispute-forum",
-        "check": "legal",
-        "category": "Governing law & disputes",
-        "title": "Dispute forum",
-        "detail": "The contract does not say how or where disputes will be resolved.",
-        "severity": "medium",
-        "status": "warning",
-        "reference": "Arbitration and Conciliation Act, 1996: the seat decides which courts supervise the arbitration",
-        "recommendation": "Provide for amicable resolution first, then arbitration seated in an Indian city (or the courts of that city)."
-      },
-      {
-        "id": "legal-nudge-signatory",
-        "ruleKey": "legal:nudge-signatory",
-        "check": "legal",
-        "category": "Entity constitution",
-        "title": "Authority of The Nudge Institute's signatory",
-        "detail": "The contract does not say who signs for the company or under what authority. Its Board acts or delegates (AoA art. 30 and 35), so cite the resolution or delegation.",
-        "severity": "medium",
-        "status": "warning",
-        "reference": "Companies Act, 2013 s.179 (powers of the Board); AoA art. 30 (delegation to committees) and art. 35 (CEO, manager and other officers appointed by the Board)",
-        "recommendation": "Name the company's signatory and their authority (Board resolution or delegation of powers), and keep a copy with the signed contract."
       },
       {
         "id": "legal-it-pan",
@@ -321,7 +296,7 @@
         "category": "Income tax",
         "title": "PAN details",
         "detail": "Neither party's PAN appears in the contract.",
-        "severity": "low",
+        "severity": "important",
         "status": "warning",
         "reference": "Income-tax Act: PAN is needed for receipts, TDS credit and donor reporting",
         "recommendation": "Include each party's PAN in the parties clause or a schedule."
@@ -333,7 +308,7 @@
         "category": "Income tax",
         "title": "Tax-exempt status and donor receipts",
         "detail": "The recipient's tax-exempt registration and receipt process are not mentioned.",
-        "severity": "low",
+        "severity": "important",
         "status": "warning",
         "reference": "Income-tax Act (1961 Act s.12A/12AB and s.80G, Form 10BE; carried into the Income-tax Act, 2025 from 1 April 2026)",
         "recommendation": "State the recipient's 12A/12AB and 80G registration numbers and when the donation receipt (Form 10BE or its successor) will be issued."
@@ -345,10 +320,34 @@
         "category": "Stamp duty & execution",
         "title": "Stamp duty",
         "detail": "Stamp duty is not mentioned.",
-        "severity": "low",
+        "severity": "important",
         "status": "warning",
         "reference": "Indian Stamp Act, 1899, s.35 and state stamp acts: an unstamped agreement is not admissible in evidence until duty and penalty are paid",
         "recommendation": "Execute the agreement on stamp paper or e-stamp of the right value for the state of execution, and say which party bears the duty."
+      },
+      {
+        "id": "legal-execution-authority",
+        "ruleKey": "legal:execution-authority",
+        "check": "legal",
+        "category": "Stamp duty & execution",
+        "title": "Signing authority",
+        "detail": "There is no execution block or statement of signing authority.",
+        "severity": "important",
+        "status": "warning",
+        "reference": "Indian Contract Act, 1872 and the entities' constitutions: signatories need authority (e.g. board resolution) to bind the organisation",
+        "recommendation": "Add an execution block with each signatory's name and designation, and a representation that they are duly authorised."
+      },
+      {
+        "id": "legal-law-dispute-forum",
+        "ruleKey": "legal:law-dispute-forum",
+        "check": "legal",
+        "category": "Governing law & disputes",
+        "title": "Dispute forum",
+        "detail": "The contract does not say how or where disputes will be resolved.",
+        "severity": "important",
+        "status": "warning",
+        "reference": "Arbitration and Conciliation Act, 1996: the seat decides which courts supervise the arbitration",
+        "recommendation": "Provide for amicable resolution first, then arbitration seated in an Indian city (or the courts of that city)."
       },
       {
         "id": "legal-ethics-anti-bribery",
@@ -357,10 +356,22 @@
         "category": "Anti-corruption & sanctions",
         "title": "Anti-bribery commitment",
         "detail": "There is no anti-bribery commitment.",
-        "severity": "low",
+        "severity": "important",
         "status": "warning",
         "reference": "Prevention of Corruption Act, 1988; foreign funders often also require compliance with the US FCPA or UK Bribery Act",
         "recommendation": "Add a mutual anti-bribery and anti-corruption clause."
+      },
+      {
+        "id": "legal-nudge-signatory",
+        "ruleKey": "legal:nudge-signatory",
+        "check": "legal",
+        "category": "Entity constitution",
+        "title": "Authority of The Nudge Institute's signatory",
+        "detail": "The contract does not say who signs for the company or under what authority. Its Board acts or delegates (AoA art. 30 and 35), so cite the resolution or delegation.",
+        "severity": "confirm",
+        "status": "warning",
+        "reference": "Companies Act, 2013 s.179 (powers of the Board); AoA art. 30 (delegation to committees) and art. 35 (CEO, manager and other officers appointed by the Board)",
+        "recommendation": "Name the company's signatory and their authority (Board resolution or delegation of powers), and keep a copy with the signed contract."
       },
       {
         "id": "legal-fcra-no-transfer",
@@ -551,6 +562,37 @@
     },
     "ai": {
       "status": "off"
+    },
+    "deal": {
+      "entity": "The/Nudge",
+      "role": {
+        "key": "grantee",
+        "label": "Grantee (we receive the funds)",
+        "term": "Grantee",
+        "quote": "The Nudge Institute, a company registered under Section 8 of the Companies Act, 2013 (\"Grantee\")",
+        "page": 1,
+        "source": "contract"
+      },
+      "paper": {
+        "kind": "theirs",
+        "label": "Not one of our templates: likely the counterparty's draft. Review for risk and push back."
+      },
+      "funds": [
+        {
+          "key": "fcra",
+          "label": "Foreign contribution (FCRA): it cannot be passed on to another person or entity, and administrative costs are capped",
+          "quote": "Grant The Grantor shall give the Grantee a grant of USD 250,000 to run a livelihoods programme for women in rural Odisha.",
+          "page": 1
+        }
+      ],
+      "escalate": [
+        {
+          "key": "foreign",
+          "reason": "Foreign governing law or a forum outside India.",
+          "quote": "Governing law This Agreement is governed by the laws of England and Wales.",
+          "page": 2
+        }
+      ]
     }
   }
 }

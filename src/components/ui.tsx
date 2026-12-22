@@ -3,9 +3,9 @@ import { riskBand, SEVERITY_LABEL, type FindingStatus, type Severity } from "@/l
 
 const SEVERITY_CLASS: Record<Severity, string> = {
   critical: "badge--clay-solid",
-  high: "badge--clay",
-  medium: "badge--gold",
-  low: "badge--outline",
+  important: "badge--clay",
+  drafting: "badge--outline",
+  confirm: "badge--gold",
   info: "badge--neutral",
 };
 

@@ -14,9 +14,9 @@ const CATEGORY = "Contract register";
 
 // The checks, for the knowledge catalogue and the rebuild guide.
 export const REGISTER_CHECKS = [
-  { ruleKey: "register:entity", severity: "medium", status: "warning", when: "The register has the counterparty only under other entities than the one the contract is filed under." },
-  { ruleKey: "register:nature", severity: "low", status: "warning", when: "The register's nature for the row does not allow the contract type being reviewed (NATURES[nature].types)." },
-  { ruleKey: "register:donor", severity: "low", status: "warning, or pass when named", when: "The row is a grant or sub-grant with a donor, and the contract does not name the donor (named = the donor's distinctive words, capitalised, anywhere in the contract)." },
+  { ruleKey: "register:entity", severity: "confirm", status: "warning", when: "The register has the counterparty only under other entities than the one the contract is filed under." },
+  { ruleKey: "register:nature", severity: "confirm", status: "warning", when: "The register's nature for the row does not allow the contract type being reviewed (NATURES[nature].types)." },
+  { ruleKey: "register:donor", severity: "confirm", status: "warning, or pass when named", when: "The row is a grant or sub-grant with a donor, and the contract does not name the donor (named = the donor's distinctive words, capitalised, anywhere in the contract)." },
 ] as const;
 
 // "Incubator contract database, June 2026"
@@ -55,7 +55,7 @@ export function runRegisterCheck(input: {
       category: CATEGORY,
       title: `The register has ${record.counterparty} contracting with ${entityLabel(record.entity)}`,
       detail: `The contract register lists ${describe(record)} under ${entityLabel(record.entity)}, but this contract is filed under ${entityLabel(entity)}.`,
-      severity: "medium",
+      severity: "confirm",
       status: "warning",
       ...where,
       reference,
@@ -72,7 +72,7 @@ export function runRegisterCheck(input: {
       category: CATEGORY,
       title: `The register records a ${lowerLabel(natureLabel(record.nature))}, not a ${lowerLabel(contractTypeLabel(contractType))}`,
       detail: `The contract register lists ${describe(record)} as a ${lowerLabel(natureLabel(record.nature))}, but this contract is being reviewed as a ${lowerLabel(contractTypeLabel(contractType))}. The checks that run depend on the type.`,
-      severity: "low",
+      severity: "confirm",
       status: "warning",
       ...where,
       reference,
@@ -93,7 +93,7 @@ export function runRegisterCheck(input: {
       detail: named
         ? `The contract register says this ${lowerLabel(natureLabel(record.nature))} is funded by ${record.donor}, and the contract names them.`
         : `The contract register says this ${lowerLabel(natureLabel(record.nature))} is funded by ${record.donor}, but the contract does not name them. A grant made from a donor's funds usually names the source and passes on the donor's conditions (use of funds, reporting, acknowledgement).`,
-      severity: named ? "info" : "low",
+      severity: named ? "info" : "confirm",
       status: named ? "pass" : "warning",
       ...(hit ? { quote: doc.sentenceAt(hit.start).quote, page: doc.pageAt(hit.start) } : {}),
       reference,

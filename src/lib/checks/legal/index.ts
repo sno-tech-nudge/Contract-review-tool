@@ -1,7 +1,7 @@
 import { prisma } from "../../db";
 import type { ContractType, Severity } from "../../contracts/types";
 import type { DocText } from "../../text/locate";
-import type { Finding } from "../../review/types";
+import { normSeverity, type Finding } from "../../review/types";
 import { evaluateExceptions, parseConditions, type Condition, type ContractFacts } from "../facts";
 import { buildContext, LAWS, LEGAL_RULES } from "./rules";
 
@@ -11,11 +11,10 @@ import { buildContext, LAWS, LEGAL_RULES } from "./rules";
 export type LegalRuleOverride = { severity?: Severity; exceptions: Condition[] };
 export type LegalSettings = { disabled: Set<string>; overrides: Record<string, LegalRuleOverride> };
 
-const SEVERITIES = new Set(["critical", "high", "medium", "low", "info"]);
 
 export function legalOverride(row: { severity: string; exceptions: string }): LegalRuleOverride | null {
   const exceptions = parseConditions(row.exceptions || "[]");
-  const severity = SEVERITIES.has(row.severity) ? (row.severity as Severity) : undefined;
+  const severity = row.severity ? normSeverity(row.severity) : undefined;
   return severity || exceptions.length ? { severity, exceptions } : null;
 }
 
@@ -40,14 +39,13 @@ export function runLegalCheck(
   entity = "",
   opts: { overrides?: Record<string, LegalRuleOverride>; facts?: ContractFacts } = {}
 ): { findings: Finding[]; rulesRun: number } {
-  const ctx = buildContext(doc, contractType, entity);
+  const ctx = buildContext(doc, contractType, entity, { months: opts.facts?.months, value: opts.facts?.value });
   const findings: Finding[] = [];
   let rulesRun = 0;
   for (const rule of LEGAL_RULES) {
     if (disabled.has(rule.id) || !rule.applies(ctx)) continue;
     rulesRun++;
     const override = opts.overrides?.[rule.id];
-    const severity = override?.severity ?? rule.severity;
     const base = {
       id: `legal-${rule.id}`,
       ruleKey: `legal:${rule.id}`,
@@ -66,7 +64,7 @@ export function runLegalCheck(
       ...base,
       detail: outcome.detail,
       // passed rules keep their weight out of the score
-      severity: outcome.status === "pass" ? "info" : severity,
+      severity: outcome.status === "pass" ? "info" : (override?.severity ?? outcome.severity ?? rule.severity),
       status: outcome.status,
       quote,
       page: quote ? outcome.evidence?.page : undefined,

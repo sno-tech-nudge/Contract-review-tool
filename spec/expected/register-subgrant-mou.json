@@ -1,5 +1,5 @@
 {
-  "riskScore": 43,
+  "riskScore": 46,
   "result": {
     "contractType": "mou",
     "entity": "nudge",
@@ -20,7 +20,7 @@
     "detectedType": "mou",
     "detectedConfidence": 0.89,
     "detectedLearned": false,
-    "summary": "MoU, worth ₹6 lakh. 7 issues found, 2 of them serious. Start with: no dispute resolution clause; no confidentiality clause.",
+    "summary": "MoU, worth ₹6 lakh. 7 issues found, none of them critical. Start with: no dispute resolution clause; no confidentiality clause; no intellectual property clause.",
     "summarySource": "rules",
     "keyTerms": [
       {
@@ -62,7 +62,7 @@
         "category": "Missing clause",
         "title": "No dispute resolution clause",
         "detail": "A standard MoU usually includes a dispute resolution clause.",
-        "severity": "high",
+        "severity": "important",
         "status": "issue",
         "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
         "suggestion": {
@@ -77,7 +77,7 @@
         "category": "Missing clause",
         "title": "No confidentiality clause",
         "detail": "A standard MoU usually includes a confidentiality clause.",
-        "severity": "high",
+        "severity": "important",
         "status": "issue",
         "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
         "suggestion": {
@@ -92,7 +92,7 @@
         "category": "Missing clause",
         "title": "No intellectual property clause",
         "detail": "A standard MoU usually includes an intellectual property clause.",
-        "severity": "medium",
+        "severity": "important",
         "status": "issue",
         "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
         "suggestion": {
@@ -107,7 +107,7 @@
         "category": "Missing clause",
         "title": "No notices clause",
         "detail": "A standard MoU usually includes a notices clause.",
-        "severity": "low",
+        "severity": "drafting",
         "status": "issue",
         "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
         "suggestion": {
@@ -122,7 +122,7 @@
         "category": "Missing clause",
         "title": "No entire agreement clause",
         "detail": "A standard MoU usually includes an entire agreement clause.",
-        "severity": "low",
+        "severity": "drafting",
         "status": "issue",
         "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
         "suggestion": {
@@ -137,7 +137,7 @@
         "category": "Missing clause",
         "title": "No amendment clause",
         "detail": "A standard MoU usually includes an amendment clause.",
-        "severity": "low",
+        "severity": "drafting",
         "status": "issue",
         "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
         "suggestion": {
@@ -152,7 +152,7 @@
         "category": "Missing clause",
         "title": "No branding & publicity clause",
         "detail": "A standard MoU usually includes a branding & publicity clause.",
-        "severity": "low",
+        "severity": "drafting",
         "status": "issue",
         "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
         "suggestion": {
@@ -161,27 +161,13 @@
         }
       },
       {
-        "id": "legal-nudge-legal-name",
-        "ruleKey": "legal:nudge-legal-name",
-        "check": "legal",
-        "category": "Entity constitution",
-        "title": "The Nudge Institute's registered name",
-        "detail": "The contract uses only the former name, Nudge LifeSkills Foundation. Use \"The Nudge Institute\" (formerly Nudge LifeSkills Foundation).",
-        "severity": "medium",
-        "status": "warning",
-        "quote": "This Memorandum of Understanding is entered into on 2 June 2026 between Nudge LifeSkills Foundation (\"NLF\"), a company registered under section 8 of the Companies Act, 2013, and Kestrel Learning Foundation, a Section 8 company (\"the Organisation\").",
-        "page": 1,
-        "reference": "MoA cl. 1 (as Nudge LifeSkills Foundation, amended 11 April 2019); renamed The Nudge Institute",
-        "recommendation": "Name the company \"The Nudge Institute\" in the parties clause and signature block, adding \"(formerly Nudge LifeSkills Foundation)\" where records still carry the old name."
-      },
-      {
         "id": "legal-it-pan",
         "ruleKey": "legal:it-pan",
         "check": "legal",
         "category": "Income tax",
         "title": "PAN details",
         "detail": "Neither party's PAN appears in the contract.",
-        "severity": "low",
+        "severity": "important",
         "status": "warning",
         "reference": "Income-tax Act: PAN is needed for receipts, TDS credit and donor reporting",
         "recommendation": "Include each party's PAN in the parties clause or a schedule."
@@ -193,7 +179,7 @@
         "category": "Income tax",
         "title": "Tax-exempt status and donor receipts",
         "detail": "The recipient's tax-exempt registration and receipt process are not mentioned.",
-        "severity": "low",
+        "severity": "important",
         "status": "warning",
         "reference": "Income-tax Act (1961 Act s.12A/12AB and s.80G, Form 10BE; carried into the Income-tax Act, 2025 from 1 April 2026)",
         "recommendation": "State the recipient's 12A/12AB and 80G registration numbers and when the donation receipt (Form 10BE or its successor) will be issued."
@@ -205,7 +191,7 @@
         "category": "Stamp duty & execution",
         "title": "Stamp duty",
         "detail": "Stamp duty is not mentioned.",
-        "severity": "low",
+        "severity": "important",
         "status": "warning",
         "reference": "Indian Stamp Act, 1899, s.35 and state stamp acts: an unstamped agreement is not admissible in evidence until duty and penalty are paid",
         "recommendation": "Execute the agreement on stamp paper or e-stamp of the right value for the state of execution, and say which party bears the duty."
@@ -217,10 +203,24 @@
         "category": "Anti-corruption & sanctions",
         "title": "Anti-bribery commitment",
         "detail": "There is no anti-bribery commitment.",
-        "severity": "low",
+        "severity": "important",
         "status": "warning",
         "reference": "Prevention of Corruption Act, 1988; foreign funders often also require compliance with the US FCPA or UK Bribery Act",
         "recommendation": "Add a mutual anti-bribery and anti-corruption clause."
+      },
+      {
+        "id": "legal-nudge-legal-name",
+        "ruleKey": "legal:nudge-legal-name",
+        "check": "legal",
+        "category": "Entity constitution",
+        "title": "The Nudge Institute's registered name",
+        "detail": "The contract uses only the former name, Nudge LifeSkills Foundation. Use \"The Nudge Institute\" (formerly Nudge LifeSkills Foundation).",
+        "severity": "important",
+        "status": "warning",
+        "quote": "This Memorandum of Understanding is entered into on 2 June 2026 between Nudge LifeSkills Foundation (\"NLF\"), a company registered under section 8 of the Companies Act, 2013, and Kestrel Learning Foundation, a Section 8 company (\"the Organisation\").",
+        "page": 1,
+        "reference": "MoA cl. 1 (as Nudge LifeSkills Foundation, amended 11 April 2019); renamed The Nudge Institute",
+        "recommendation": "Name the company \"The Nudge Institute\" in the parties clause and signature block, adding \"(formerly Nudge LifeSkills Foundation)\" where records still carry the old name."
       },
       {
         "id": "register-donor",
@@ -229,7 +229,7 @@
         "category": "Contract register",
         "title": "Does not name the donor, Harbourline Finance",
         "detail": "The contract register says this sub-grant is funded by Harbourline Finance, but the contract does not name them. A grant made from a donor's funds usually names the source and passes on the donor's conditions (use of funds, reporting, acknowledgement).",
-        "severity": "low",
+        "severity": "confirm",
         "status": "warning",
         "reference": "Invented contract register, June 2026",
         "recommendation": "Check whether Harbourline Finance's grant terms need to be passed on, and name the source of funds if so."
@@ -486,6 +486,21 @@
       ],
       "programmeRows": 3,
       "inRepository": []
+    },
+    "deal": {
+      "entity": "The/Nudge",
+      "role": null,
+      "paper": {
+        "kind": "theirs",
+        "label": "Not one of our templates: likely the counterparty's draft. Review for risk and push back."
+      },
+      "funds": [
+        {
+          "key": "donor",
+          "label": "Donor in the contract register: Harbourline Finance. Pass the donor's terms on to whoever spends the money."
+        }
+      ],
+      "escalate": []
     }
   }
 }

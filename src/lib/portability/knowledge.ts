@@ -22,9 +22,12 @@ import { CONTRACT_MATCH, CLAUSE_MATCH } from "../learning";
 import { SAME_MEANING, SAME_CLAUSE } from "../review/semantic";
 import { EMBEDDING_MODEL, QUERY_PREFIX } from "../embeddings";
 import { REVIEW_STAGES } from "../review/engine";
-import { RISK_WEIGHT, SEVERITY_ORDER, SEVERITY_LABEL } from "../review/types";
+import { IMPORTANCE_SEVERITY, LEGACY_SEVERITY, PICKABLE_SEVERITIES, RISK_WEIGHT, SEVERITY_LADDER, SEVERITY_LABEL, SEVERITY_MEANING, SEVERITY_ORDER } from "../review/types";
+import { ESCALATION_TRIGGERS, PAPER_EDITED, PAPER_OURS } from "../review/deal";
+import { DOCUMENT_CHECKS } from "../checks/document";
+import { ROLE_LABEL, ROLE_TERMS } from "../contracts/role";
 import { FULL_CONTRACT_LIMIT, HOW_REVIEWS_WORK, SOURCES, INSTRUCTIONS as ASK_INSTRUCTIONS } from "../ai/ask";
-import { SYSTEM as AI_REVIEW_SYSTEM } from "../ai/review";
+import { SYSTEM as AI_REVIEW_SYSTEM, TYPE_CHECKLIST } from "../ai/review";
 import { ANTHROPIC_DEFAULT_MODEL, GEMINI_DEFAULT_MODEL } from "../ai/provider";
 import { MIN_PASSWORD, ROLES, SETUP_DAYS } from "../users";
 import { SESSION_MAX_AGE, TEAM_SESSION_MAX_AGE } from "../auth";
@@ -106,7 +109,22 @@ export function knowledgeCatalogue() {
       access: "the Slack profile email must match an active User",
       reply: "direct message to the person; the review is saved like a web review",
     },
-    entityAbbreviations: { nudge: "NLF (in capitals, as a word; only when no entity signal matched)" },
+    entityAbbreviations: { nudge: "NLF (in capitals, as a word; only when no entity signal matched)", ntpl: "NTPL (in capitals, as a word)" },
+    entityDetectionOrder: ["delta", "spark", "nudge (with the USA foundation's names removed first)", "NLF", "ntpl", "usa"],
+    reviewApproach: {
+      order: ["understand the deal", "parties and signing", "the document as a whole", "current law", "risk from our side", "the not-for-profit lens"],
+      deal: {
+        roles: ROLE_LABEL,
+        roleFromDefinedNames: ROLE_TERMS,
+        roleHow: "our entity's names (and NLF, and AIC NCore for delta) in the first 9000 characters; the defined name given within 450 characters of a mention decides the role; when our defined name is our own name, the opposite of the other party's role; a mutual NDA is 'mutual'. The AI review may fill the role (with a quote) when the wording does not show it",
+        paper: { ours: PAPER_OURS, edited: PAPER_EDITED, how: "similarity of the closest template in the repository: ours at or above 'ours', our template with substantial changes at or above 'edited', otherwise likely the counterparty's draft" },
+        funds: ["fcra (foreign contribution)", "csr", "restricted (for grant, csr, donation, partnership, mou)", "donation (domestic, not FCRA or CSR)", "donor (from the contract register)"],
+        escalation: ESCALATION_TRIGGERS,
+      },
+      documentChecks: DOCUMENT_CHECKS,
+      topPoints: "up to 6 unmuted critical or important findings, critical first, issues before points to check at the same severity, then in review order; shown first on the review, the report and Slack",
+      aiChecklistByType: TYPE_CHECKLIST,
+    },
     contractRegister: {
       natures: NATURES,
       statuses: STATUSES,
@@ -131,7 +149,17 @@ export function knowledgeCatalogue() {
     starterBusinessRules: STARTER_RULES,
     factFields: FACT_FIELDS,
     modelClauses: { source: MODEL_CLAUSE_SOURCE, clauses: MODEL_CLAUSES },
-    severities: { order: SEVERITY_ORDER, labels: SEVERITY_LABEL, customClauseSeverities: SEVERITIES },
+    severities: {
+      order: SEVERITY_ORDER,
+      labels: SEVERITY_LABEL,
+      meaning: SEVERITY_MEANING,
+      pickable: PICKABLE_SEVERITIES,
+      feedbackLadder: SEVERITY_LADDER,
+      fromClauseImportance: IMPORTANCE_SEVERITY,
+      legacy: LEGACY_SEVERITY,
+      legacyNote: "reviews, rules and settings saved before December 2026 used high, medium and low; they are mapped on read and by migration 0014",
+      customClauseSeverities: SEVERITIES,
+    },
     risk: {
       weights: RISK_WEIGHT,
       formula: "points = sum over unmuted findings of weight (issue) or weight/2 (warning); score = round(100 * (1 - exp(-points / 80)))",

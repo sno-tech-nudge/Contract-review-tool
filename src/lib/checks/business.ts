@@ -4,7 +4,7 @@ import type { Segment } from "../contracts/segment";
 import { clauseTypeLabel, type ContractType, type Severity, lowerLabel } from "../contracts/types";
 import { findAmounts, formatInr } from "../text/amounts";
 import type { DocText } from "../text/locate";
-import type { Finding } from "../review/types";
+import { normSeverity, type Finding } from "../review/types";
 import type { BusinessRuleKind } from "./business-kinds";
 import { evaluateExceptions, parseConditions, type ContractFacts } from "./facts";
 
@@ -43,7 +43,7 @@ export function runBusinessCheck(
       check: "business" as const,
       category: "Business rule",
       title: rule.name,
-      severity: rule.severity as Severity,
+      severity: normSeverity(rule.severity),
       recommendation: rule.guidance || undefined,
     };
     const ok = (detail: string, quote?: string, page?: number): Finding => ({ ...base, status: "pass", severity: "info", detail, quote, page, recommendation: undefined });
@@ -107,7 +107,7 @@ export const STARTER_RULES = [
     kind: "MAX_DAYS",
     pattern: "payment;payable;paid;invoice;disburse;release;instalment;tranche",
     threshold: 45,
-    severity: "medium",
+    severity: "important",
     guidance: "Negotiate payment or disbursement within 45 days of invoice or milestone.",
   },
   {
@@ -116,7 +116,7 @@ export const STARTER_RULES = [
     kind: "FORBID_PHRASE",
     pattern: "auto-renew;automatically renew;automatic renewal;deemed to be renewed;renew automatically",
     threshold: null,
-    severity: "medium",
+    severity: "important",
     guidance: "Replace automatic renewal with renewal by mutual written agreement.",
   },
   {
@@ -125,7 +125,7 @@ export const STARTER_RULES = [
     kind: "MAX_AMOUNT",
     pattern: "",
     threshold: 5000000,
-    severity: "low",
+    severity: "important",
     guidance: "Share with leadership for approval before execution.",
   },
 ];

@@ -14,6 +14,8 @@ import type { LibraryEntry } from "../library";
 import { runCustomClauseCheck, type CustomClause } from "../library/custom";
 import { contractFacts } from "../checks/facts-detect";
 import { runRegisterCheck } from "../checks/register";
+import { runDocumentCheck } from "../checks/document";
+import { understandDeal } from "./deal";
 import type { RegisterRecord } from "../register/match";
 import type { RegisterTypeChoice } from "../register/type";
 import { isMuted, SEVERITY_ORDER, type Finding, type ReviewResult } from "./types";
@@ -46,7 +48,7 @@ export type ReviewInputs = {
   pages: string[]; // the contract's text, one string per page
   contractType: ContractType; // the type to review as
   detected: { type: string; confidence: number; learned?: boolean; fromRegister?: RegisterTypeChoice }; // what detection said; fromRegister when the register decided the type
-  entity: string; // nudge | delta (AIC delta) | spark, empty when not set
+  entity: string; // nudge | delta (AIC delta) | spark | ntpl | usa, empty when not set
   factsJson: string; // facts a reviewer supplied (Document.factsJson)
   counterparty: string; // Document.counterparty
   repository: RepoDocument[];
@@ -114,6 +116,17 @@ export async function computeReview(input: ReviewInputs): Promise<ReviewResult> 
   if (register.donor) [facts.facts.donor, facts.source.donor] = [register.donor, "register"];
   if (register.programme) [facts.facts.programme, facts.source.programme] = [register.programme, "register"];
 
+  // the document as a whole: defined terms, cross-references, conflicts, annexures, blanks, survival
+  const whole = runDocumentCheck({
+    doc,
+    segments,
+    counterparty: facts.facts.counterparty,
+    donor: facts.facts.donor,
+    register: input.register ?? [],
+    matchedRecord: register.context?.record ?? null,
+  });
+  boilerplate.findings.push(...whole);
+
   await input.onStage?.("Checking the law");
   const legal = runLegalCheck(doc, contractType, input.disabledLegalRules, entity, { overrides: input.legalOverrides, facts: facts.facts });
 
@@ -133,6 +146,10 @@ export async function computeReview(input: ReviewInputs): Promise<ReviewResult> 
       )
     : [];
   const keepAi = previous?.summarySource === "ai";
+  // what the deal is, before any clause: our role, whose paper, funds, escalation
+  const deal = understandDeal({ doc, contractType, entity, facts: facts.facts, comparedWith: boilerplate.comparedWith, findings });
+  // an earlier AI run may have read our role where the wording did not show it
+  if (!deal.role && previous?.deal?.role?.source === "ai") deal.role = previous.deal.role;
 
   return {
     contractType,
@@ -152,5 +169,6 @@ export async function computeReview(input: ReviewInputs): Promise<ReviewResult> 
     checksRun: { legalRules: legal.rulesRun, businessRules: business.rulesRun, repositoryDocs: input.repository.length, libraryClauses: input.library.length },
     ai: previous?.ai.status === "done" ? previous.ai : input.ai,
     ...(register.context ? { register: register.context } : {}),
+    deal,
   };
 }

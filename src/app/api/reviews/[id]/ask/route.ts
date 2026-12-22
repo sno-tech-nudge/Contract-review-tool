@@ -3,7 +3,7 @@ import { jsonError } from "@/lib/api";
 import { answer, buildContext, type AskTurn } from "@/lib/ai/ask";
 import { loadCustomClauses } from "@/lib/library/custom";
 import { loadLegalSettings } from "@/lib/checks/legal";
-import type { ReviewResult } from "@/lib/review/types";
+import { readResult, type ReviewResult } from "@/lib/review/types";
 
 export const runtime = "nodejs";
 export const maxDuration = 120;
@@ -26,7 +26,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   const context = await buildContext({
     title: review.document.title,
     pagesJson: review.document.pagesJson,
-    result: JSON.parse(review.resultJson) as ReviewResult,
+    result: readResult(review.resultJson),
     riskScore: review.riskScore,
     rules,
     customs,

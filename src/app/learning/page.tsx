@@ -3,7 +3,7 @@ import { LEGAL_RULES } from "@/lib/checks/legal/rules";
 import { decide, loadCalibration, precision } from "@/lib/learning/calibration";
 import { suggestPhrase } from "@/lib/learning/suggest";
 import { measureAccuracy } from "@/lib/learning/accuracy";
-import type { ReviewResult } from "@/lib/review/types";
+import { normSeverity, readResult } from "@/lib/review/types";
 import { LearningDashboard, type RuleRow, type SuggestionRow } from "@/components/learning/LearningDashboard";
 
 export const dynamic = "force-dynamic";
@@ -54,7 +54,7 @@ export default async function LearningPage() {
       id: m.id,
       note: m.note,
       quote: m.quote,
-      severity: m.severity,
+      severity: normSeverity(m.severity),
       contractType: m.contractType,
       phrase,
       seenIn,
@@ -65,7 +65,7 @@ export default async function LearningPage() {
   });
 
   // How often the detected contract type was kept, over recent reviews.
-  const kept = recent.filter((r) => (JSON.parse(r.resultJson) as ReviewResult).detectedType === r.contractType).length;
+  const kept = recent.filter((r) => readResult(r.resultJson).detectedType === r.contractType).length;
 
   const votes = feedbackRows.length;
   const useful = feedbackRows.filter((f) => f.verdict === "useful").length;

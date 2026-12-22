@@ -22,7 +22,7 @@ function readCounterparty(factsJson: string): string {
     return "";
   }
 }
-import { riskScore, type ReviewResult } from "./types";
+import { readResult, riskScore, type ReviewResult } from "./types";
 
 export { REVIEW_STAGES, sortFindings, type ReviewStage } from "./engine";
 
@@ -81,7 +81,7 @@ export async function runReview(documentId: string, opts: { contractType?: Contr
     opts.reviewId ? prisma.review.findUnique({ where: { id: opts.reviewId } }) : null,
   ]);
   // a review still being created has no earlier results to keep
-  const previous = existing && existing.status === "COMPLETE" ? (JSON.parse(existing.resultJson) as ReviewResult) : null;
+  const previous = existing && existing.status === "COMPLETE" ? readResult(existing.resultJson) : null;
 
   const result = await computeReview({
     pages,

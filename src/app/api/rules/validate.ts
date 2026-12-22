@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { normSeverity } from "@/lib/review/types";
 import { BUSINESS_RULE_KINDS } from "@/lib/checks/business-kinds";
 import { CLAUSE_TYPE_KEYS, CONTRACT_TYPE_KEYS } from "@/lib/contracts/types";
 import { ENTITY_KEYS } from "@/lib/contracts/entities";
@@ -10,7 +11,7 @@ const Rule = z.object({
   kind: z.enum(Object.keys(BUSINESS_RULE_KINDS) as [keyof typeof BUSINESS_RULE_KINDS, ...(keyof typeof BUSINESS_RULE_KINDS)[]]),
   pattern: z.string().trim().max(1000).default(""),
   threshold: z.number().nonnegative().nullable().default(null),
-  severity: z.enum(["critical", "high", "medium", "low", "info"]).default("medium"),
+  severity: z.preprocess((v) => (v === undefined ? v : normSeverity(v)), z.enum(["critical", "important", "drafting", "confirm", "info"])).default("important"),
   appliesTo: z.array(z.enum(CONTRACT_TYPE_KEYS as [string, ...string[]])).default([]),
   entities: z.array(z.enum(ENTITY_KEYS as [string, ...string[]])).default([]),
   exceptions: z.array(z.unknown()).default([]),

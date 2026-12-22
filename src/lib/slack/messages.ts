@@ -4,7 +4,7 @@
 import { CONTRACT_TYPES, CONTRACT_TYPE_KEYS, contractTypeLabel } from "../contracts/types";
 import { ENTITIES, ENTITY_KEYS, entityLabel } from "../contracts/entities";
 import { sortFindings } from "../review/engine";
-import { isMuted, riskBand, riskScore, SEVERITY_LABEL, type Finding, type ReviewResult } from "../review/types";
+import { isMuted, riskBand, riskScore, SEVERITY_LABEL, topPoints, type Finding, type ReviewResult } from "../review/types";
 
 export const SLACK_COMMAND = "/review-contract";
 export const SLACK_CALLBACK = "contract_review";
@@ -153,9 +153,19 @@ export function reviewMessage(input: { title: string; reviewId: string; result: 
     `*Legal and business risk*\n${score}/100, ${band.label.toLowerCase()}`,
     input.expiresOn ? `*Expires*\n${new Date(input.expiresOn).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}` : "",
   ].filter(Boolean);
+  const deal = result.deal;
+  const dealLine = deal
+    ? [`Our role: ${deal.role ? deal.role.label : "not clear, confirm whose side we are on"}`, deal.paper.kind === "theirs" ? "Not one of our templates" : `Based on our template "${deal.paper.templateTitle}"`, deal.funds.length ? `Funds: ${deal.funds.map((f) => f.label.split(":")[0]).join("; ")}` : ""].filter(Boolean).join(" · ")
+    : "";
+  const escalate = deal?.escalate.length ? `*Escalate before signing*\n${deal.escalate.map((e) => `• ${esc(e.reason)}`).join("\n")}` : "";
+  const top = topPoints(lensFindings.flatMap((l) => l.findings));
+  const start = top.length ? `*Start here*\n${top.map((f) => `• *${esc(f.title)}* (${SEVERITY_LABEL[f.severity]}${f.status === "warning" ? ", to check" : ""})`).join("\n")}` : "";
   const blocks: Block[] = [
     { type: "header", text: text(cut(`Review: ${input.title}`, 150)) },
     { type: "section", fields: facts.map(md) },
+    ...(dealLine ? [{ type: "context", elements: [md(esc(dealLine))] }] : []),
+    ...(escalate ? [{ type: "section", text: md(cut(escalate, 2900)) }] : []),
+    ...(start ? [{ type: "section", text: md(cut(start, 2900)) }] : []),
     ...(result.register ? [{ type: "context", elements: [md(`In the contract register: ${esc(result.register.record.counterparty)}${result.register.record.programme ? `, ${esc(result.register.record.programme)}` : ""}.`)] }] : []),
     ...(result.summarySource === "ai" && result.summary ? [{ type: "section", text: md(`*Summary*\n${esc(cut(result.summary, 900))}`) }] : []),
     { type: "context", elements: [md(esc(learningNote(result, reported)))] },

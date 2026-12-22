@@ -68,7 +68,7 @@ export const AIC_RULES: LegalRule[] = [
     entity: "delta",
     title: "AIC's registered name",
     reference: `Certificate of Incorporation (CIN ${AIC.cin}); MoA cl. 1`,
-    severity: "medium",
+    severity: "important",
     appliesWhen: "AIC delta contracts",
     checks:
       "Finds every way the contract names AIC. Passes when the full name matches the registered name exactly. Flags a full name that differs (for example \"Development\" for \"Developmental\", or \"Limited\" or \"Private\" added). Warns when only a short name such as \"AIC\" is used, or AIC is not named.",
@@ -97,7 +97,7 @@ export const AIC_RULES: LegalRule[] = [
     entity: "delta",
     title: "AIC described as a Section 8 company",
     reference: "Certificate of Incorporation; MoA (Form INC-13): incorporated under s.8 of the Companies Act, 2013",
-    severity: "medium",
+    severity: "important",
     appliesWhen: "AIC delta contracts that describe its legal form",
     checks:
       "Looks at how the contract describes AIC right after its name. Passes for a Section 8 or not-for-profit company. Flags a trust, society, private limited company or a company under the 1956 Act.",
@@ -116,7 +116,7 @@ export const AIC_RULES: LegalRule[] = [
     entity: "delta",
     title: "AIC's CIN, PAN and TAN",
     reference: `Certificate of Incorporation: CIN ${AIC.cin}, with PAN and TAN as issued by the Income Tax Department`,
-    severity: "medium",
+    severity: "important",
     appliesWhen: "AIC delta contracts that quote a CIN, PAN or TAN for it",
     checks:
       "When the contract quotes a CIN, PAN or TAN next to AIC's name, compares each with AIC's records. Passes when they match and flags any that does not.",
@@ -136,7 +136,7 @@ export const AIC_RULES: LegalRule[] = [
     entity: "delta",
     title: "AIC's registered office",
     reference: "MoA cl. 2 (registered office in Karnataka); Certificate of Incorporation (address on record)",
-    severity: "low",
+    severity: "confirm",
     appliesWhen: "AIC delta contracts that give its registered office",
     checks:
       "When the contract gives AIC's registered office, passes if it matches the address on record, flags it if it is outside Karnataka, and warns if it is another Karnataka address.",
@@ -156,7 +156,7 @@ export const AIC_RULES: LegalRule[] = [
     entity: "delta",
     title: "Purpose within AIC's objects",
     reference: "MoA cl. 3A and 3B (objects: setting up and running the Atal Incubation Centre for technology startups); Companies Act, 2013 s.8(1)",
-    severity: "high",
+    severity: "important",
     appliesWhen: "AIC delta contracts",
     checks:
       "Flags wording outside a Section 8 company's purpose (trading in goods or securities, real estate, money-lending, political activity, public deposits). Otherwise passes when the contract concerns startups, incubation, innovation or mentoring, or is an operating contract (staff, premises, services, confidentiality). Warns when it finds none of these.",
@@ -179,7 +179,7 @@ export const AIC_RULES: LegalRule[] = [
     entity: "delta",
     title: "Activities within India",
     reference: "MoA cl. 4: the objects of the company extend to the territory of India",
-    severity: "medium",
+    severity: "important",
     appliesWhen: "AIC delta contracts with activities outside India",
     checks:
       "Runs when the contract mentions operations, programmes or offices outside India, and warns: AIC's objects extend to India only.",
@@ -193,7 +193,7 @@ export const AIC_RULES: LegalRule[] = [
     entity: "delta",
     title: "No profit or benefit to AIC's members",
     reference: "MoA cl. 5: income applied only to the objects; no dividend, bonus or profit to members; members paid only expenses, reasonable interest or rent, or for services actually rendered. Companies Act, 2013 s.8(1)(c)",
-    severity: "high",
+    severity: "important",
     appliesWhen: "AIC delta contracts",
     checks:
       "Warns when the contract distributes profit or surplus to members, shareholders or directors (not to startups or investees), or pays one of AIC's directors. Passes when it finds neither.",
@@ -219,7 +219,7 @@ export const AIC_RULES: LegalRule[] = [
     entity: "delta",
     title: "Shares or convertibles taken by AIC",
     reference: `MoA cl. 3B(v): surplus funds may be invested only as listed in s.11(5) of the Income-tax Act${TAX_NOTE}; see also s.13(1)(d)`,
-    severity: "high",
+    severity: "important",
     appliesWhen: "AIC delta contracts where it takes shares, convertibles or other securities",
     checks:
       "Runs when AIC would take shares, convertibles or other securities in another company, and warns: surplus funds may be invested only in the forms in s.11(5) of the Income-tax Act.",
@@ -238,7 +238,7 @@ export const AIC_RULES: LegalRule[] = [
     entity: "delta",
     title: "Use of AIC's common seal",
     reference: "AoA art. 37: seal affixed only under a Board (or authorised committee) resolution, in the presence of two directors and the secretary or a Board-appointed person, who all sign",
-    severity: "medium",
+    severity: "important",
     appliesWhen: "AIC delta contracts executed under its common seal",
     checks:
       "Runs when the contract is executed under AIC's seal. Passes when it refers to a Board resolution or two directors being present; warns otherwise.",
@@ -257,7 +257,7 @@ export const AIC_RULES: LegalRule[] = [
     entity: "delta",
     title: "Authority of AIC's signatory",
     reference: "Companies Act, 2013 s.179 (powers of the Board); AoA art. 30 (delegation to committees) and art. 35 (CEO, manager and other officers appointed by the Board)",
-    severity: "medium",
+    severity: "confirm",
     appliesWhen: "AIC delta contracts",
     checks:
       "Passes when the contract names an authorised signatory, a Board resolution, a power of attorney or other authority to sign; warns when it does not.",
@@ -276,7 +276,7 @@ export const AIC_RULES: LegalRule[] = [
     entity: "delta",
     title: "Atal Innovation Mission grant funds",
     reference: "MoA cl. 3A and 3B(i) (AIC as Atal Innovation Mission's SPV); General Financial Rules, 2017 r.238 (utilisation certificates for grants-in-aid, Form GFR 12-A)",
-    severity: "medium",
+    severity: "important",
     appliesWhen: "AIC delta contracts that spend or report on Atal Innovation Mission grant funds",
     checks:
       "Runs when Atal Innovation Mission or NITI Aayog grant funds are involved. Passes when the contract provides for utilisation certificates or expenditure statements; warns when it does not.",
@@ -296,7 +296,7 @@ export const AIC_RULES: LegalRule[] = [
     entity: "delta",
     title: "Benefits open to all",
     reference: "AoA art. 39: programmes and projects benefit all persons irrespective of caste, creed or religion",
-    severity: "high",
+    severity: "important",
     appliesWhen: "AIC delta contracts that restrict who can benefit by caste, creed or religion",
     checks:
       "Runs when the contract limits who can benefit by caste, creed or religion, and flags it.",

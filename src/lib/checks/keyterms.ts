@@ -1,7 +1,7 @@
 import { contractTypeLabel } from "../contracts/types";
 import { findAmounts } from "../text/amounts";
 import type { DocText } from "../text/locate";
-import type { Finding, KeyTerm } from "../review/types";
+import { topPoints, type Finding, type KeyTerm } from "../review/types";
 
 // Month names spelled out, so OCR fragments like "ne 30, 2026" don't pass as dates.
 const MONTH = String.raw`(?:January|February|March|April|May|June|July|August|September|October|November|December|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sept?|Oct|Nov|Dec)\.?`;
@@ -97,13 +97,14 @@ export function ruleSummary(contractType: string, terms: KeyTerm[], findings: Fi
   if (term) s += term.label === "Term" ? `, for ${term.value}` : `, until ${term.value}`;
   s += ".";
   const issues = findings.filter((f) => f.status === "issue");
-  const serious = issues.filter((f) => f.severity === "critical" || f.severity === "high");
+  const critical = issues.filter((f) => f.severity === "critical");
+  const lower = (t: string) => (/^[A-Z][a-z]/.test(t) ? t.charAt(0).toLowerCase() + t.slice(1) : t);
   if (!issues.length) s += " No issues were found by the automated checks; warnings are worth a read before signing.";
   else {
     s += ` ${issues.length} issue${issues.length === 1 ? "" : "s"} found`;
-    s += serious.length
-      ? `, ${serious.length} of them serious. Start with: ${serious.slice(0, 3).map((f) => (/^[A-Z][a-z]/.test(f.title) ? f.title.charAt(0).toLowerCase() + f.title.slice(1) : f.title)).join("; ")}.`
-      : ", none of them serious.";
+    s += critical.length ? `, ${critical.length} of them critical (to fix before signing).` : ", none of them critical.";
+    const first = topPoints(findings, 3);
+    if (first.length) s += ` Start with: ${first.map((f) => lower(f.title)).join("; ")}.`;
   }
   return s;
 }

@@ -78,7 +78,7 @@ One uploaded file. `REPOSITORY` documents form the knowledge base that reviews c
 | `size` | integer | none | File size in bytes | ingest | `/api/files/[id]` (Content-Length), `/repository` pages |
 | `storageKey` | text | none | Where the file is stored; see "Storage keys" | ingest (reuses the direct-upload key or calls `saveFile`); import may rewrite it | `/api/files/*`, `to-repository`, `DELETE` routes, export |
 | `contractType` | text | none | A contract type key: `grant`, `csr`, `mou`, `partnership`, `service`, `consultancy`, `nda`, `employment`, `donation`, `incubation`, `lease`, `other` | ingest (requested type, else detected); run (when the type used differs); `PATCH /api/repository/[id]` | run (repository grouping in boilerplate coverage), `/repository` folders, `/library` |
-| `entity` | text | `''` | Which organisation the contract belongs to: `nudge`, `delta` (AIC delta), `spark`, or `''` (not set). Values `aic` from before migration 0010 were rewritten to `delta`. Keys in `src/lib/contracts/entities.ts` | ingest (requested, else `detectEntity`); `POST /api/reviews/[id]/rerun` (`entity` in body); `PATCH /api/repository/[id]`; `/repository` page backfills empty values by detection on view | engine (custom clauses, business rules, legal AIC rules, suggestion weighting), `/`, `/repository`, `to-repository` |
+| `entity` | text | `''` | Which organisation the contract belongs to: `nudge`, `delta` (AIC delta), `spark`, `ntpl` (NTPL, Nudge Technologies), `usa` (The Nudge Foundation USA), or `''` (not set). Values `aic` from before migration 0010 were rewritten to `delta`. Keys in `src/lib/contracts/entities.ts` | ingest (requested, else `detectEntity`); `POST /api/reviews/[id]/rerun` (`entity` in body); `PATCH /api/repository/[id]`; `/repository` page backfills empty values by detection on view | engine (custom clauses, business rules, legal AIC rules, suggestion weighting), `/`, `/repository`, `to-repository` |
 | `counterparty` | text | `''` | The other party, as typed by a person (up to 200 characters). Not filled automatically for reviews | `PATCH /api/repository/[id]`; ingest (from `to-repository`, copying the review document's value) | facts (takes precedence over the detected counterparty), `/repository` search |
 | `tags` | text | `''` | Semicolon-joined free tags; the form accepts `,` or `;` | `PATCH /api/repository/[id]` | `/repository`, `/repository/[id]` |
 | `isTemplate` | boolean | `false` | Approved boilerplate; its clauses get a small bonus (+0.03) when picking the closest repository wording, and it sorts first in the clause library | ingest (`isTemplate` field from the templates folder, or `to-repository` body); `PATCH /api/repository/[id]` | boilerplate, `/repository`, `/library` |
@@ -143,7 +143,7 @@ Organisation-specific checks configured on `/rules`. Each rule produces exactly 
 | `kind` | text | none | `REQUIRE_PHRASE`, `FORBID_PHRASE`, `REQUIRE_CLAUSE`, `MAX_DAYS`, `MAX_AMOUNT` (`src/lib/checks/business-kinds.ts`) | as above | business |
 | `pattern` | text | `''` | Depends on `kind`. `REQUIRE_PHRASE`/`FORBID_PHRASE`: phrases separated by `;` (matched case-insensitively, literally). `REQUIRE_CLAUSE`: one clause type key. `MAX_DAYS`: optional context words separated by `;` (a "N days" is only counted in a sentence containing one). `MAX_AMOUNT`: unused, `''` | as above | business, ask |
 | `threshold` | double, nullable | null | `MAX_DAYS`: the day limit. `MAX_AMOUNT`: the rupee limit. Otherwise null. Non-negative | as above | business, ask |
-| `severity` | text | `'medium'` | `critical`, `high`, `medium`, `low`, `info` | as above | business |
+| `severity` | text | `'important'` (`'medium'` before migration 0014) | `critical`, `important`, `drafting`, `confirm` or `info` (the form offers the first four). Validation maps an old `high`/`medium` to `important` and `low` to `drafting`, and anything else to `important`; the engine reads it with `normSeverity` | as above | business |
 | `appliesTo` | text | `''` | Semicolon-joined contract type keys; empty = every type | as above | business, ask |
 | `entities` | text | `''` | Semicolon-joined entity keys; empty = every entity. A rule limited to entities does not apply to a document with no entity | as above | business, ask |
 | `exceptions` | text | `'[]'` | JSON `Condition[]`, at most 10: conditions under which the rule does not apply. See "JSON shapes" | as above (cleaned by `cleanConditions`) | business (`evaluateExceptions`), ask (described in the rule text) |
@@ -160,9 +160,9 @@ The team's settings for a built-in legal or entity rule: switched off, a differe
 
 | Column | Type | Default | Meaning and allowed values | Written | Read |
 | --- | --- | --- | --- | --- | --- |
-| `ruleId` | text | none | Primary key. A legal rule id from `LEGAL_RULES` (`src/lib/checks/legal/rules.ts`, `aic.ts` and `nudge.ts`), for example `fcra-account`, `aic-signatory`, `nudge-objects`. The route refuses unknown ids | `PATCH /api/rules/legal/[id]` (upsert) | legal (`loadLegalSettings`), `/rules`, Ask |
+| `ruleId` | text | none | Primary key. A legal rule id from `LEGAL_RULES` (`src/lib/checks/legal/rules.ts`, `aic.ts`, `nudge.ts` and `approach.ts`), for example `fcra-account`, `aic-signatory`, `nudge-objects`. The route refuses unknown ids | `PATCH /api/rules/legal/[id]` (upsert) | legal (`loadLegalSettings`), `/rules`, Ask |
 | `enabled` | boolean | `true` | | as above | as above |
-| `severity` | text | `''` | `critical`, `high`, `medium`, `low` or `info` when the team changed it; `''` = the rule's own severity (saving the rule's own value stores `''`). Added in migration 0011 | as above | as above |
+| `severity` | text | `''` | `critical`, `important`, `drafting`, `confirm` or `info` when the team changed it (the form offers the first four); `''` = the rule's own severity (saving the rule's own value stores `''`). Read with `normSeverity`, so an old `high`, `medium` or `low` still works. Added in migration 0011; old values rewritten by 0014 | as above | as above |
 | `exceptions` | text | `'[]'` | JSON array of `Condition` (same shape as `BusinessRule.exceptions`): when the rule does not apply. Added in migration 0011 | as above | as above |
 
 ### Meta
@@ -210,7 +210,7 @@ Something a reviewer found that the checks did not.
 | `contractType` | text | none | The review's contract type | as above | `/learning`, `/rules` (prefill) |
 | `quote` | text | none | Passage from the contract, whitespace collapsed, up to 2,000 characters (may be `''`) | as above | `/learning` (suggested phrase via `suggestPhrase`), `/rules`, review page |
 | `note` | text | none | What was missed, required, up to 1,000 characters | as above | review page, `/learning`, `/rules` |
-| `severity` | text | `'medium'` | `critical`, `high`, `medium`, `low` | as above | review page, `/learning`, `/rules` |
+| `severity` | text | `'important'` (`'medium'` before migration 0014) | `critical`, `important`, `drafting`, `confirm`; anything else sent is stored as `important`. Read with `normSeverity` | as above | review page, `/learning`, `/rules` |
 | `page` | integer, nullable | none | 1-based page, when given | as above | review page |
 | `status` | text | `'open'` | `open`, `rule_created`, `dismissed` | as above; `PATCH /api/learning/missed/[id]` | review page (hides `dismissed`), `/learning` (shows `open`) |
 | `userId` | text, nullable | none | Who flagged it; no foreign key | `/api/reviews/[id]/missed` | not read |
@@ -320,8 +320,8 @@ Clauses the team defines in the clause library (operational terms, programme req
 | `standardText` | text | `''` | The approved wording, up to 8,000 characters: offered as the fix and compared against | as above | custom, engine (embedded), ask |
 | `contractTypes` | text | `''` | Semicolon-joined contract type keys; empty = every type | as above | custom, ask |
 | `entities` | text | `''` | Semicolon-joined entity keys; empty = every entity; non-empty never matches a document with no entity | as above | custom, ask |
-| `required` | boolean | `true` | Required: missing is an issue at `severity` and counts toward coverage. Optional: missing is a low warning | as above | custom, ask |
-| `severity` | text | `'medium'` | `critical`, `high`, `medium`, `low` | as above | custom |
+| `required` | boolean | `true` | Required: missing is an issue at `severity` and counts toward coverage. Optional: missing is a `drafting` warning | as above | custom, ask |
+| `severity` | text | `'important'` (`'medium'` before migration 0014) | `critical`, `important`, `drafting`, `confirm`; anything else sent is stored as `important`. Read with `normSeverity` | as above | custom |
 | `enabled` | boolean | `true` | | as above | custom, ask |
 | `createdBy` | text | `''` | Name of the person who added it (empty for team or local sessions) | `POST /api/custom-clauses` | `/library` |
 | `createdAt` | timestamp | now | | Prisma | not read |
@@ -356,7 +356,7 @@ The team's contract register: one row per contract a programme has or expects (a
 | `nature` | text | `''` | `subgrant`, `grant`, `service`, `mou` or `other` (`NATURES` in `src/lib/register/match.ts`) | as above | `register:nature` check |
 | `status` | text | `''` | `draft`, `review`, `signing`, `signed` or empty, the same statuses as `Document.status`. CSV values go through `parseContractStatus` (active, ended, closed → `signed`; yet to be signed, pending → `signing`) | as above | register page, review card |
 | `expiresOn` | text | `''` | The contract's last day as `YYYY-MM-DD`, or empty. CSV columns Expiry, Expiry date, End date, Valid till and similar, read by `parseContractDate` | as above | register page (wins over the stored contract's date), review card |
-| `entity` | text | `''` | `nudge`, `delta`, `spark` or empty. CSV values `NLF` and `The/Nudge` become `nudge`; `AIC`, `AIC NCore` become `delta` | as above | `register:entity` check, row choice |
+| `entity` | text | `''` | `nudge`, `delta`, `spark`, `ntpl`, `usa` or empty. CSV values `NTPL` and `Nudge Technologies` become `ntpl`; `Nudge Foundation USA` and `Nudge Foundation, Inc` become `usa`; `NLF`, `The/Nudge` and other values naming Nudge become `nudge`; `AIC`, `AIC NCore` become `delta` (`parseEntity`, checked in that order) | as above | `register:entity` check, row choice |
 | `donor` | text | `''` | Who funds it | as above | `register:donor` check; fact `donor` |
 | `contractFile` | text | `''` | File name or link text of the signed copy | as above | linking to stored documents by file name; "on record" |
 | `remarks` | text | `''` | Free text; `missing` means no signed copy on record | as above | register page |
@@ -395,16 +395,16 @@ A key is absent when not set; the facts route deletes the key when the request s
 
 ### Review.resultJson
 
-`ReviewResult` from `src/lib/review/types.ts`. Optional fields are absent on reviews saved by older versions.
+`ReviewResult` from `src/lib/review/types.ts`. Optional fields are absent on reviews saved by older versions. Every reader parses it with `readResult`, which maps severities from before December 2026 (`high`, `medium` → `important`; `low` → `drafting`) on `severity` and `learning.originalSeverity`; migration 0014 rewrote the stored rows the same way.
 
 ```ts
-type Severity = "critical" | "high" | "medium" | "low" | "info";
+type Severity = "critical" | "important" | "drafting" | "confirm" | "info"; // until December 2026: "critical" | "high" | "medium" | "low" | "info"
 type CheckKind = "boilerplate" | "legal" | "business" | "ai";
 type FindingStatus = "issue" | "warning" | "pass";
 
 type ReviewResult = {
   contractType: string;            // contract type key the review was run as
-  entity?: string;                 // nudge | delta | spark | "" (not set)
+  entity?: string;                 // nudge | delta | spark | ntpl | usa | "" (not set)
   facts?: {
     values: ContractFacts;         // detected facts overlaid by reviewer facts
     source: Partial<Record<"value" | "months" | "counterparty" | "employees" | "donor" | "programme", "contract" | "reviewer" | "register">>;
@@ -441,6 +441,21 @@ type ReviewResult = {
     programmeRows: number;         // rows in the same programme
     inRepository: { id: string; title: string; entity: string }[]; // repository documents for this counterparty
   };
+  deal?: {                         // what the deal is, before any clause (review-engine.md 17.6); absent on reviews from before December 2026
+    entity: string;                // the entity's label, or "Not set"
+    role: {                        // our side of the deal; null when neither the wording nor the AI showed it
+      key: "service-recipient" | "service-provider" | "lessee" | "lessor" | "grantor" | "grantee"
+         | "disclosing" | "receiving" | "mutual" | "employer" | "partner";
+      label: string;               // ROLE_LABEL[key], e.g. "Grantee (we receive the funds)"
+      term: string;                // the defined name that showed it ("Licensee"); "" when the AI read it or for a mutual NDA
+      quote?: string; page?: number;
+      source: "contract" | "ai";
+    } | null;
+    paper: { kind: "ours" | "edited" | "theirs"; label: string; templateId?: string; templateTitle?: string; similarity?: number };
+    funds: { key: "fcra" | "csr" | "restricted" | "donation" | "donor"; label: string; quote?: string; page?: number }[];
+    escalate: { key: string; reason: string; quote?: string; page?: number }[]; // keys: liability, restraint, our-ip, foreign,
+                                   // fcra-transfer, guarantee, property, related-party, litigation
+  };
 };
 
 type KeyTerm = {
@@ -472,7 +487,8 @@ type Finding = {
   id: string;                  // stable per review; see "Identifiers"
   check: CheckKind;
   category: string;            // e.g. a law label ("FCRA"), "Missing clause", "One-sided term", "Business rule",
-                               // "Your clauses", "Clause library", "Unfamiliar clause", a clause type label, or the AI's category
+                               // "Your clauses", "Clause library", "Unfamiliar clause", "Document as a whole", "Contract register",
+                               // a clause type label, or the AI's category
   title: string;
   detail: string;
   severity: Severity;          // after calibration; passes are "info"
@@ -494,8 +510,8 @@ type Finding = {
 Learning effects, applied by `applyCalibration` to findings that are not passes:
 
 - `muted`: severity unchanged, finding kept (shown collapsed at the bottom) but excluded from `riskScore`, issue counts and the rule summary. Caused by an `off` override, or at least 3 weighted "not relevant" votes with smoothed precision at most 0.25.
-- `downgraded`: severity lowered one step (`critical` to `high` ... `low` to `info`); only recorded if the severity actually changed. At least 2 weighted "not relevant" votes with precision at most 0.45.
-- `promoted`: severity raised one step, never to `critical` and never from `high` or `critical`. At least 3 weighted "useful" votes with precision at least 0.8.
+- `downgraded`: severity lowered one step along `critical > important > drafting` (`confirm` and `info` never move); only recorded if the severity actually changed. At least 2 weighted "not relevant" votes with precision at most 0.45.
+- `promoted`: only a `drafting` finding is raised, to `important`; nothing is ever promoted to `critical`. At least 3 weighted "useful" votes with precision at least 0.8.
 - Precision is `(useful + 1) / (useful + notRelevant + 2)`. Votes for the review's contract type are used when there are at least 2, or when there are fewer than 5 across all types; otherwise votes across all types are used. Thresholds: `THRESHOLDS` in `calibration.ts` and `knowledge.json`.
 
 On rerun, earlier AI findings are carried over with `learning` removed and `severity` restored to `originalSeverity`, then re-calibrated.
@@ -620,6 +636,7 @@ In `prisma/migrations/`, applied in order by `prisma migrate deploy` during ever
 | `0011_legal_rule_settings` | `LegalRuleSetting.severity` (text, default `''`) and `LegalRuleSetting.exceptions` (text, default `'[]'`) |
 | `0012_contract_register` | `RegisterEntry` with an index on `source` |
 | `0013_status_and_expiry` | `Document.status`, `expiresOn`, `expirySource`, `expiryQuote` (text, default `''`), `expiryPage` (integer, default 0); `RegisterEntry.expiresOn` (text, default `''`). Data: non-template repository documents → `status = 'signed'`; register `active` and `ended` → `signed` (an `ended` row gets "Ended" added to its remarks unless they already say ended, closed, expired or terminated), `pending` → `signing` |
+| `0014_review_severities` | data and defaults only: severities move to the scale of the team's legal review approach. `BusinessRule.severity`, `LegalRuleSetting.severity`, `MissedIssue.severity` and `CustomClause.severity`: `high` and `medium` → `important`, `low` → `drafting` (other values kept). `Review.resultJson`: every `"severity":"high"` or `"medium"` and every `"originalSeverity":"high"` or `"medium"` → `"important"`, `"low"` → `"drafting"` (a regular-expression rewrite of the JSON text, only on rows that contain one). Defaults of `BusinessRule.severity`, `MissedIssue.severity` and `CustomClause.severity` → `'important'` |
 
 ## Identifiers that must survive a migration
 
@@ -629,7 +646,7 @@ In `prisma/migrations/`, applied in order by `prisma migrate deploy` during ever
 
 | Rule key | Produced by | Variable part |
 | --- | --- | --- |
-| `legal:<ruleId>` | `runLegalCheck` (`src/lib/checks/legal/index.ts`) | A legal rule id: the 34 in `rules.ts` (for example `fcra-account`, `csr-unspent`, `dpdp-consent`, `stamp-duty`, `posh`) the 12 in `aic.ts` (for example `aic-signatory`, `aic-equity`) and the 15 in `nudge.ts` (for example `nudge-objects`, `nudge-brand-use`). Full list in `knowledge.json` (`legalRules[].id`) |
+| `legal:<ruleId>` | `runLegalCheck` (`src/lib/checks/legal/index.ts`) | A legal rule id: the 34 in `rules.ts` (for example `fcra-account`, `csr-unspent`, `dpdp-consent`, `stamp-duty`, `posh`) the 12 in `aic.ts` (for example `aic-signatory`, `aic-equity`), the 15 in `nudge.ts` (for example `nudge-objects`, `nudge-brand-use`) and the 15 in `approach.ts` (for example `exec-esign-property`, `related-party`, `us-expressions`). Full list in `knowledge.json` (`legalRules[].id`) |
 | `bp:missing:<clauseType>` | boilerplate, missing expected clause | clause type key |
 | `bp:wording:<clauseType>` | boilerplate, wording compared with standard (pass or warning) | clause type key of the contract's clause |
 | `bp:unfamiliar` | boilerplate, clause unlike anything in the repository or library | none |
@@ -639,6 +656,7 @@ In `prisma/migrations/`, applied in order by `prisma migrate deploy` during ever
 | `custom:<CustomClause.id>` | `runCustomClauseCheck` (`src/lib/library/custom.ts`) | custom clause id |
 | `biz:<BusinessRule.id>` | `runBusinessCheck` (`src/lib/checks/business.ts`) | business rule id |
 | `register:entity`, `register:nature`, `register:donor` | `runRegisterCheck` (`src/lib/checks/register.ts`) | none |
+| `doc:<check>` | `runDocumentCheck` (`src/lib/checks/document.ts`), whole-document checks | one of `defined-twice`, `undefined`, `mixed-names`, `cross-reference`, `conflict-termination`, `conflict-publicity`, `duplicate`, `annexure-missing`, `annexure-numbering`, `annexure-unreferred`, `precedence`, `placeholders`, `survival`, `list-connectors`, `carried-over` (see review-engine.md 14.6) |
 | `ai:<slug of category>` | `groundAiReview` (`src/lib/ai/review.ts`), called by `aiReview` | the AI's category lower-cased, each run of characters other than `a-z0-9` replaced by `-` (leading or trailing `-` is kept) |
 | `<check>:<slug>` (legacy) | `ruleKeyOf` in `src/lib/review/types.ts`, for findings saved without a key | if the id starts with `legal-`: `legal:<rest>`; with `biz-`: `biz:<rest>`; otherwise `check + ":" + (category + " " + title)` lower-cased, non-alphanumerics replaced by `-`, cut to 80 characters |
 
@@ -660,6 +678,7 @@ Feedback is stored per `(reviewId, findingId)`, and the review page matches vote
 | `custom-<CustomClause.id>` | `custom:<id>` | one per custom clause |
 | `biz-<BusinessRule.id>` | `biz:<id>` | one per business rule |
 | `register-entity`, `register-nature`, `register-donor` | `register:entity`, `register:nature`, `register:donor` | one each per review |
+| `doc-<check>` or `doc-<check>-<suffix>` | `doc:<check>` | one per check, or per term, clause number, heading, annexure or register group (the suffix is a slug of it), all read from the contract text |
 | `ai-<n>` | `ai:<slug>` | `n` is the 1-based position in the AI's list of risks kept by the quote check; stable across reruns (AI findings are carried over) but not across a new AI review |
 
 The position-based ids depend on the clause splitter: a rebuilt splitter must give existing contracts the same clauses in the same order, or votes already given will attach to different findings. Calibration itself is not affected, because it keys on rule keys, not finding ids.
@@ -691,6 +710,6 @@ The full lists, labels and keyword signals are in `knowledge.json`. Keys only:
 
 - Contract types: `grant`, `csr`, `mou`, `partnership`, `service`, `consultancy`, `nda`, `employment`, `donation`, `incubation`, `lease`, `other`.
 - Clause types (38): `parties`, `definitions`, `scope`, `term`, `payment`, `fund_use`, `reporting`, `audit`, `refund`, `taxes`, `confidentiality`, `ip`, `data_protection`, `indemnity`, `liability`, `remedies`, `warranties`, `termination`, `survival`, `force_majeure`, `dispute_resolution`, `governing_law`, `notices`, `assignment`, `amendment`, `entire_agreement`, `severability`, `waiver`, `anti_bribery`, `compliance`, `branding`, `insurance`, `non_solicitation`, `safeguarding`, `conflict_of_interest`, `relationship`, `signatures`, `other`.
-- Entities: `nudge`, `delta`, `spark` (and `''` for not set). `delta` is labelled "AIC delta": the*delta is run by AIC NCore, whose constitution checks apply to it.
-- Severities: `critical`, `high`, `medium`, `low`, `info`.
+- Entities: `nudge`, `delta`, `spark`, `ntpl`, `usa` (and `''` for not set). `delta` is labelled "AIC delta": the*delta is run by AIC NCore, whose constitution checks apply to it. `ntpl` is NTPL (Nudge Technologies) and `usa` The Nudge Foundation USA; neither has a constitution profile.
+- Severities: `critical`, `important`, `drafting`, `confirm`, `info` (before December 2026: `critical`, `high`, `medium`, `low`, `info`; see migration 0014).
 - Roles: `admin`, `legal`, `member`.

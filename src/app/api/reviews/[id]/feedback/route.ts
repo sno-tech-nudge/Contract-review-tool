@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { jsonError } from "@/lib/api";
 import { decisionNow, noteRuleChange } from "@/lib/learning/events";
-import { ruleKeyOf, type ReviewResult } from "@/lib/review/types";
+import { readResult, ruleKeyOf, type ReviewResult } from "@/lib/review/types";
 import { currentUser } from "@/lib/users";
 
 const REASONS = ["not_applicable", "handled_elsewhere", "misread", "too_minor", "other"];
@@ -13,7 +13,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   const body = (await request.json().catch(() => ({}))) as { findingId?: string; verdict?: string | null; reason?: string };
   const review = await prisma.review.findUnique({ where: { id } });
   if (!review) return jsonError("Review not found.", 404);
-  const finding = (JSON.parse(review.resultJson) as ReviewResult).findings.find((f) => f.id === body.findingId);
+  const finding = readResult(review.resultJson).findings.find((f) => f.id === body.findingId);
   if (!finding) return jsonError("Finding not found.", 404);
   if (body.verdict !== null && body.verdict !== "useful" && body.verdict !== "not_relevant") return jsonError("Unknown verdict.");
 

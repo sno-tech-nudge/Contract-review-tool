@@ -1,5 +1,5 @@
 {
-  "riskScore": 79,
+  "riskScore": 83,
   "result": {
     "contractType": "incubation",
     "entity": "delta",
@@ -16,7 +16,7 @@
     "detectedType": "incubation",
     "detectedConfidence": 0.93,
     "detectedLearned": false,
-    "summary": "Incubation agreement, worth ₹20,000, for twelve months. 16 issues found, 4 of them serious. Start with: no termination clause; no dispute resolution clause; no indemnity clause.",
+    "summary": "Incubation agreement, worth ₹20,000, for twelve months. 17 issues found, none of them critical. Start with: no termination clause; no dispute resolution clause; no reporting & monitoring clause.",
     "summarySource": "rules",
     "keyTerms": [
       {
@@ -52,7 +52,7 @@
         "category": "Missing clause",
         "title": "No termination clause",
         "detail": "A standard incubation agreement usually includes a termination clause.",
-        "severity": "high",
+        "severity": "important",
         "status": "issue",
         "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
         "suggestion": {
@@ -67,7 +67,7 @@
         "category": "Missing clause",
         "title": "No dispute resolution clause",
         "detail": "A standard incubation agreement usually includes a dispute resolution clause.",
-        "severity": "high",
+        "severity": "important",
         "status": "issue",
         "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
         "suggestion": {
@@ -76,42 +76,13 @@
         }
       },
       {
-        "id": "bp-missing-indemnity",
-        "ruleKey": "bp:missing:indemnity",
-        "check": "boilerplate",
-        "category": "Missing clause",
-        "title": "No indemnity clause",
-        "detail": "A standard incubation agreement usually includes an indemnity clause.",
-        "severity": "high",
-        "status": "issue",
-        "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
-        "suggestion": {
-          "text": "Each Party shall indemnify the other Party against direct losses arising from its own breach of this Agreement, wilful misconduct or gross negligence. Neither Party shall be liable for indirect, consequential or special losses.",
-          "source": "Starter clause library (review with legal before use)"
-        }
-      },
-      {
-        "id": "legal-law-governing",
-        "ruleKey": "legal:law-governing",
-        "check": "legal",
-        "category": "Governing law & disputes",
-        "title": "Governing law",
-        "detail": "The contract is governed by a foreign law, which makes enforcing or defending it in India harder and costlier.",
-        "severity": "high",
-        "status": "issue",
-        "quote": "Governing law This Agreement shall be governed by the laws of the State of New York.",
-        "page": 2,
-        "reference": "Choice of law: an Indian non-profit should contract under Indian law where possible, since FCRA, CSR and tax obligations are Indian",
-        "recommendation": "Make the contract governed by the laws of India."
-      },
-      {
         "id": "bp-missing-reporting",
         "ruleKey": "bp:missing:reporting",
         "check": "boilerplate",
         "category": "Missing clause",
         "title": "No reporting & monitoring clause",
         "detail": "A standard incubation agreement usually includes a reporting & monitoring clause.",
-        "severity": "medium",
+        "severity": "important",
         "status": "issue",
         "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
         "suggestion": {
@@ -126,7 +97,7 @@
         "category": "Missing clause",
         "title": "No intellectual property clause",
         "detail": "A standard incubation agreement usually includes an intellectual property clause.",
-        "severity": "medium",
+        "severity": "important",
         "status": "issue",
         "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
         "suggestion": {
@@ -141,11 +112,26 @@
         "category": "Missing clause",
         "title": "No representations & warranties clause",
         "detail": "A standard incubation agreement usually includes a representations & warranties clause.",
-        "severity": "medium",
+        "severity": "important",
         "status": "issue",
         "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
         "suggestion": {
           "text": "Each Party represents that it is duly registered and validly existing under the laws of India, has full power and authority to enter into this Agreement, and that the person signing on its behalf is duly authorised to do so.",
+          "source": "Starter clause library (review with legal before use)"
+        }
+      },
+      {
+        "id": "bp-missing-indemnity",
+        "ruleKey": "bp:missing:indemnity",
+        "check": "boilerplate",
+        "category": "Missing clause",
+        "title": "No indemnity clause",
+        "detail": "A standard incubation agreement usually includes an indemnity clause.",
+        "severity": "important",
+        "status": "issue",
+        "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
+        "suggestion": {
+          "text": "Each Party shall indemnify the other Party against direct losses arising from its own breach of this Agreement, wilful misconduct or gross negligence. Neither Party shall be liable for indirect, consequential or special losses.",
           "source": "Starter clause library (review with legal before use)"
         }
       },
@@ -156,7 +142,7 @@
         "category": "Missing clause",
         "title": "No limitation of liability clause",
         "detail": "A standard incubation agreement usually includes a limitation of liability clause.",
-        "severity": "medium",
+        "severity": "important",
         "status": "issue",
         "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
         "suggestion": {
@@ -165,13 +151,38 @@
         }
       },
       {
+        "id": "doc-survival",
+        "ruleKey": "doc:survival",
+        "check": "boilerplate",
+        "category": "Document as a whole",
+        "title": "Nothing is said to survive termination",
+        "detail": "The contract has confidentiality terms, but does not say any of them continue after it ends.",
+        "severity": "important",
+        "status": "issue",
+        "recommendation": "Add a survival clause covering confidentiality."
+      },
+      {
+        "id": "legal-law-governing",
+        "ruleKey": "legal:law-governing",
+        "check": "legal",
+        "category": "Governing law & disputes",
+        "title": "Governing law",
+        "detail": "The contract is governed by a foreign law, which makes enforcing or defending it in India harder and costlier.",
+        "severity": "important",
+        "status": "issue",
+        "quote": "Governing law This Agreement shall be governed by the laws of the State of New York.",
+        "page": 2,
+        "reference": "Choice of law: an Indian non-profit should contract under Indian law where possible, since FCRA, CSR and tax obligations are Indian",
+        "recommendation": "Make the contract governed by the laws of India."
+      },
+      {
         "id": "legal-aic-description",
         "ruleKey": "legal:aic-description",
         "check": "legal",
         "category": "Entity constitution",
         "title": "AIC described as a Section 8 company",
         "detail": "AIC is described as \"private limited company\", but it is a Section 8 company incorporated under the Companies Act, 2013.",
-        "severity": "medium",
+        "severity": "important",
         "status": "issue",
         "quote": "This Incubation Agreement is made on 1 March 2026 between AIC NCore, a private limited company having its office in Mumbai (\"AIC\"), and Brightleaf Farm Tech Private Limited, a company incorporated under the Companies Act, 2013 (\"Incubatee\").",
         "page": 1,
@@ -184,7 +195,7 @@
         "check": "business",
         "category": "Business rule",
         "title": "Payment within 45 days",
-        "severity": "medium",
+        "severity": "important",
         "recommendation": "Negotiate payment or disbursement within 45 days of invoice or milestone.",
         "status": "issue",
         "detail": "90 days, above the 45-day limit. Example rule: payments and disbursements should not take longer than 45 days.",
@@ -197,7 +208,7 @@
         "check": "business",
         "category": "Business rule",
         "title": "No automatic renewal",
-        "severity": "medium",
+        "severity": "important",
         "recommendation": "Replace automatic renewal with renewal by mutual written agreement.",
         "status": "issue",
         "detail": "Example rule: contracts should not renew without a fresh decision.",
@@ -211,7 +222,7 @@
         "category": "Missing clause",
         "title": "No notices clause",
         "detail": "A standard incubation agreement usually includes a notices clause.",
-        "severity": "low",
+        "severity": "drafting",
         "status": "issue",
         "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
         "suggestion": {
@@ -226,7 +237,7 @@
         "category": "Missing clause",
         "title": "No entire agreement clause",
         "detail": "A standard incubation agreement usually includes an entire agreement clause.",
-        "severity": "low",
+        "severity": "drafting",
         "status": "issue",
         "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
         "suggestion": {
@@ -241,7 +252,7 @@
         "category": "Missing clause",
         "title": "No amendment clause",
         "detail": "A standard incubation agreement usually includes an amendment clause.",
-        "severity": "low",
+        "severity": "drafting",
         "status": "issue",
         "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
         "suggestion": {
@@ -256,7 +267,7 @@
         "category": "Missing clause",
         "title": "No relationship of parties clause",
         "detail": "A standard incubation agreement usually includes a relationship of parties clause.",
-        "severity": "low",
+        "severity": "drafting",
         "status": "issue",
         "recommendation": "Add the clause, or confirm with the counterparty why it has been left out."
       },
@@ -267,12 +278,98 @@
         "category": "Entity constitution",
         "title": "AIC's registered office",
         "detail": "AIC's registered office is given outside Karnataka. Its MoA places the registered office in Karnataka.",
-        "severity": "low",
+        "severity": "confirm",
         "status": "issue",
         "quote": "This Incubation Agreement is made on 1 March 2026 between AIC NCore, a private limited company having its office in Mumbai (\"AIC\"), and Brightleaf Farm Tech Private Limited, a company incorporated under the Companies Act, 2013 (\"Incubatee\").",
         "page": 1,
         "reference": "MoA cl. 2 (registered office in Karnataka); Certificate of Incorporation (address on record)",
         "recommendation": "Give AIC's registered office as on record (140 Bellezea, Narayanaghatta Village, Muthanallur Circle, Anekal, Bengaluru 560099, Karnataka), or label any other address as an operating or correspondence address."
+      },
+      {
+        "id": "legal-it-pan",
+        "ruleKey": "legal:it-pan",
+        "check": "legal",
+        "category": "Income tax",
+        "title": "PAN details",
+        "detail": "Neither party's PAN appears in the contract.",
+        "severity": "important",
+        "status": "warning",
+        "reference": "Income-tax Act: PAN is needed for receipts, TDS credit and donor reporting",
+        "recommendation": "Include each party's PAN in the parties clause or a schedule."
+      },
+      {
+        "id": "legal-it-tds",
+        "ruleKey": "legal:it-tds",
+        "check": "legal",
+        "category": "Income tax",
+        "title": "TDS on fees",
+        "detail": "Fees are payable but TDS is not mentioned.",
+        "severity": "important",
+        "status": "warning",
+        "reference": "Income-tax Act: tax deduction at source on professional and contract fees (1961 Act s.194J/194C; renumbered under the Income-tax Act, 2025)",
+        "recommendation": "State that fees are subject to TDS at the applicable rate and that TDS certificates will be issued."
+      },
+      {
+        "id": "legal-gst-services",
+        "ruleKey": "legal:gst-services",
+        "check": "legal",
+        "category": "GST",
+        "title": "GST on fees",
+        "detail": "The contract does not say how GST applies to the fees.",
+        "severity": "important",
+        "status": "warning",
+        "reference": "CGST Act, 2017: whether fees include or exclude GST, and who issues the tax invoice",
+        "recommendation": "Say whether fees are inclusive or exclusive of GST and require a valid tax invoice with the supplier's GSTIN."
+      },
+      {
+        "id": "legal-stamp-duty",
+        "ruleKey": "legal:stamp-duty",
+        "check": "legal",
+        "category": "Stamp duty & execution",
+        "title": "Stamp duty",
+        "detail": "Stamp duty is not mentioned.",
+        "severity": "important",
+        "status": "warning",
+        "reference": "Indian Stamp Act, 1899, s.35 and state stamp acts: an unstamped agreement is not admissible in evidence until duty and penalty are paid",
+        "recommendation": "Execute the agreement on stamp paper or e-stamp of the right value for the state of execution, and say which party bears the duty."
+      },
+      {
+        "id": "legal-law-dispute-forum",
+        "ruleKey": "legal:law-dispute-forum",
+        "check": "legal",
+        "category": "Governing law & disputes",
+        "title": "Dispute forum",
+        "detail": "The contract does not say how or where disputes will be resolved.",
+        "severity": "important",
+        "status": "warning",
+        "reference": "Arbitration and Conciliation Act, 1996: the seat decides which courts supervise the arbitration",
+        "recommendation": "Provide for amicable resolution first, then arbitration seated in an Indian city (or the courts of that city)."
+      },
+      {
+        "id": "legal-ethics-anti-bribery",
+        "ruleKey": "legal:ethics-anti-bribery",
+        "check": "legal",
+        "category": "Anti-corruption & sanctions",
+        "title": "Anti-bribery commitment",
+        "detail": "There is no anti-bribery commitment.",
+        "severity": "important",
+        "status": "warning",
+        "reference": "Prevention of Corruption Act, 1988; foreign funders often also require compliance with the US FCPA or UK Bribery Act",
+        "recommendation": "Add a mutual anti-bribery and anti-corruption clause."
+      },
+      {
+        "id": "legal-aic-legal-name",
+        "ruleKey": "legal:aic-legal-name",
+        "check": "legal",
+        "category": "Entity constitution",
+        "title": "AIC's registered name",
+        "detail": "AIC is only referred to by a short name. State its full registered name and CIN in the parties clause.",
+        "severity": "important",
+        "status": "warning",
+        "quote": "This Incubation Agreement is made on 1 March 2026 between AIC NCore, a private limited company having its office in Mumbai (\"AIC\"), and Brightleaf Farm Tech Private Limited, a company incorporated under the Companies Act, 2013 (\"Incubatee\").",
+        "page": 1,
+        "reference": "Certificate of Incorporation (CIN U74999KA2018NPL113520); MoA cl. 1",
+        "recommendation": "Use the exact registered name, \"AIC NCore Developmental Impact Foundation\", with its CIN U74999KA2018NPL113520, in the parties clause and signature block."
       },
       {
         "id": "legal-aic-no-profit-to-members",
@@ -281,7 +378,7 @@
         "category": "Entity constitution",
         "title": "No profit or benefit to AIC's members",
         "detail": "The contract mentions distributing profit or surplus to members or directors, which AIC's MoA forbids.",
-        "severity": "high",
+        "severity": "important",
         "status": "warning",
         "quote": "Any surplus earned by AIC from this arrangement shall be distributed among its members as dividend.",
         "page": 1,
@@ -295,62 +392,12 @@
         "category": "Entity constitution",
         "title": "Shares or convertibles taken by AIC",
         "detail": "AIC would take shares or convertible instruments in another company. Its MoA requires surplus funds to be invested only in the forms listed in s.11(5) of the Income-tax Act, which do not include shares of a private company.",
-        "severity": "high",
+        "severity": "important",
         "status": "warning",
         "quote": "Fees and equity In consideration of the support, the Incubatee shall allot to AIC equity shares amounting to 5% of its paid-up share capital.",
         "page": 1,
         "reference": "MoA cl. 3B(v): surplus funds may be invested only as listed in s.11(5) of the Income-tax Act (Income-tax Act, 1961 numbering; the Income-tax Act, 2025 applies from 1 April 2026); see also s.13(1)(d)",
         "recommendation": "Before signing, confirm with finance and the tax adviser how AIC can hold these securities: which funds pay for them (e.g. a grant whose terms allow equity), whether they are taken as consideration for incubation services, and how they affect AIC's income-tax exemption."
-      },
-      {
-        "id": "legal-it-tds",
-        "ruleKey": "legal:it-tds",
-        "check": "legal",
-        "category": "Income tax",
-        "title": "TDS on fees",
-        "detail": "Fees are payable but TDS is not mentioned.",
-        "severity": "medium",
-        "status": "warning",
-        "reference": "Income-tax Act: tax deduction at source on professional and contract fees (1961 Act s.194J/194C; renumbered under the Income-tax Act, 2025)",
-        "recommendation": "State that fees are subject to TDS at the applicable rate and that TDS certificates will be issued."
-      },
-      {
-        "id": "legal-gst-services",
-        "ruleKey": "legal:gst-services",
-        "check": "legal",
-        "category": "GST",
-        "title": "GST on fees",
-        "detail": "The contract does not say how GST applies to the fees.",
-        "severity": "medium",
-        "status": "warning",
-        "reference": "CGST Act, 2017: whether fees include or exclude GST, and who issues the tax invoice",
-        "recommendation": "Say whether fees are inclusive or exclusive of GST and require a valid tax invoice with the supplier's GSTIN."
-      },
-      {
-        "id": "legal-law-dispute-forum",
-        "ruleKey": "legal:law-dispute-forum",
-        "check": "legal",
-        "category": "Governing law & disputes",
-        "title": "Dispute forum",
-        "detail": "The contract does not say how or where disputes will be resolved.",
-        "severity": "medium",
-        "status": "warning",
-        "reference": "Arbitration and Conciliation Act, 1996: the seat decides which courts supervise the arbitration",
-        "recommendation": "Provide for amicable resolution first, then arbitration seated in an Indian city (or the courts of that city)."
-      },
-      {
-        "id": "legal-aic-legal-name",
-        "ruleKey": "legal:aic-legal-name",
-        "check": "legal",
-        "category": "Entity constitution",
-        "title": "AIC's registered name",
-        "detail": "AIC is only referred to by a short name. State its full registered name and CIN in the parties clause.",
-        "severity": "medium",
-        "status": "warning",
-        "quote": "This Incubation Agreement is made on 1 March 2026 between AIC NCore, a private limited company having its office in Mumbai (\"AIC\"), and Brightleaf Farm Tech Private Limited, a company incorporated under the Companies Act, 2013 (\"Incubatee\").",
-        "page": 1,
-        "reference": "Certificate of Incorporation (CIN U74999KA2018NPL113520); MoA cl. 1",
-        "recommendation": "Use the exact registered name, \"AIC NCore Developmental Impact Foundation\", with its CIN U74999KA2018NPL113520, in the parties clause and signature block."
       },
       {
         "id": "legal-aic-common-seal",
@@ -359,7 +406,7 @@
         "category": "Entity constitution",
         "title": "Use of AIC's common seal",
         "detail": "The contract is to be executed under AIC's common seal without referring to a Board resolution. AoA art. 37 requires one, with two directors and the secretary present and signing.",
-        "severity": "medium",
+        "severity": "important",
         "status": "warning",
         "quote": "Common seal The common seal of AIC shall be affixed hereto in the presence of any one employee.",
         "page": 2,
@@ -373,46 +420,10 @@
         "category": "Entity constitution",
         "title": "Authority of AIC's signatory",
         "detail": "The contract does not say who signs for AIC or under what authority. Its Board acts or delegates (AoA art. 30 and 35), so cite the resolution or delegation.",
-        "severity": "medium",
+        "severity": "confirm",
         "status": "warning",
         "reference": "Companies Act, 2013 s.179 (powers of the Board); AoA art. 30 (delegation to committees) and art. 35 (CEO, manager and other officers appointed by the Board)",
         "recommendation": "Name AIC's signatory and their authority (Board resolution or delegation of powers), and keep a copy of the resolution with the signed contract."
-      },
-      {
-        "id": "legal-it-pan",
-        "ruleKey": "legal:it-pan",
-        "check": "legal",
-        "category": "Income tax",
-        "title": "PAN details",
-        "detail": "Neither party's PAN appears in the contract.",
-        "severity": "low",
-        "status": "warning",
-        "reference": "Income-tax Act: PAN is needed for receipts, TDS credit and donor reporting",
-        "recommendation": "Include each party's PAN in the parties clause or a schedule."
-      },
-      {
-        "id": "legal-stamp-duty",
-        "ruleKey": "legal:stamp-duty",
-        "check": "legal",
-        "category": "Stamp duty & execution",
-        "title": "Stamp duty",
-        "detail": "Stamp duty is not mentioned.",
-        "severity": "low",
-        "status": "warning",
-        "reference": "Indian Stamp Act, 1899, s.35 and state stamp acts: an unstamped agreement is not admissible in evidence until duty and penalty are paid",
-        "recommendation": "Execute the agreement on stamp paper or e-stamp of the right value for the state of execution, and say which party bears the duty."
-      },
-      {
-        "id": "legal-ethics-anti-bribery",
-        "ruleKey": "legal:ethics-anti-bribery",
-        "check": "legal",
-        "category": "Anti-corruption & sanctions",
-        "title": "Anti-bribery commitment",
-        "detail": "There is no anti-bribery commitment.",
-        "severity": "low",
-        "status": "warning",
-        "reference": "Prevention of Corruption Act, 1988; foreign funders often also require compliance with the US FCPA or UK Bribery Act",
-        "recommendation": "Add a mutual anti-bribery and anti-corruption clause."
       },
       {
         "id": "legal-execution-authority",
@@ -510,6 +521,30 @@
     },
     "ai": {
       "status": "off"
+    },
+    "deal": {
+      "entity": "AIC delta",
+      "role": {
+        "key": "grantor",
+        "label": "Grantor (we give the funds)",
+        "term": "AIC",
+        "quote": "AIC NCore, a private limited company having its office in Mumbai (\"AIC\")",
+        "page": 1,
+        "source": "contract"
+      },
+      "paper": {
+        "kind": "theirs",
+        "label": "Not one of our templates: likely the counterparty's draft. Review for risk and push back."
+      },
+      "funds": [],
+      "escalate": [
+        {
+          "key": "foreign",
+          "reason": "Foreign governing law or a forum outside India.",
+          "quote": "Governing law This Agreement shall be governed by the laws of the State of New York.",
+          "page": 2
+        }
+      ]
     }
   }
 }

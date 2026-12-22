@@ -5,7 +5,7 @@ import { isEntity } from "../contracts/entities";
 import { runReview } from "../review/run";
 import { addAiReview } from "../ai/add";
 import { aiEnabled } from "../ai/provider";
-import type { ReviewResult } from "../review/types";
+import { readResult, type ReviewResult } from "../review/types";
 import { accountForSlackUser, downloadSlackFile, slack, SlackError } from "./client";
 import { reviewMessage } from "./messages";
 
@@ -31,7 +31,7 @@ export async function reviewForSlackUser(input: { slackUserId: string; files: { 
       });
       const saved = await runReview(doc.id, { reviewId: review.id, onStage: (stage) => prisma.review.update({ where: { id: review.id }, data: { stage } }) });
       // the AI review runs here too, so the message and the saved review are complete
-      const result = aiEnabled() ? await addAiReview(review.id) : (JSON.parse(saved.resultJson) as ReviewResult);
+      const result = aiEnabled() ? await addAiReview(review.id) : readResult(saved.resultJson);
       await dm(reviewMessage({ title: doc.title, reviewId: review.id, result, origin: input.origin, expiresOn: doc.expiresOn }));
     } catch (err) {
       console.error("Slack review failed:", err);

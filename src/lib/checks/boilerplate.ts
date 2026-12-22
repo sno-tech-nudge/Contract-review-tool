@@ -1,10 +1,10 @@
 import { classifyClause } from "../contracts/classify";
 import type { Segment } from "../contracts/segment";
-import { BASELINE_EXPECTED, CLAUSE_TYPES, clauseTypeLabel, contractTypeLabel, type ClauseType, type ContractType, type Severity, lowerLabel } from "../contracts/types";
+import { BASELINE_EXPECTED, CLAUSE_TYPES, clauseTypeLabel, contractTypeLabel, type ClauseType, type ContractType, type Importance, type Severity, lowerLabel } from "../contracts/types";
 import { cosine, TfIdf, type Vector } from "../text/similarity";
 import { dataTokens, hasSlot, readingWords, templateChanges, withoutSlotFill, withoutSlots, type TemplateChange } from "../text/variable";
 import { DocText, excerpt, unwrapLines } from "../text/locate";
-import type { ClauseMatch, Finding, ReviewResult } from "../review/types";
+import { IMPORTANCE_SEVERITY, type ClauseMatch, type Finding, type ReviewResult } from "../review/types";
 import { MODEL_CLAUSES, MODEL_CLAUSE_SOURCE } from "./model-clauses";
 import type { LibraryEntry } from "../library";
 import { displayClauseText } from "../library/parse";
@@ -61,57 +61,58 @@ function libraryChoice(entries: LibraryClause[], contractType: string): LibraryC
   );
 }
 
-const downgrade: Record<Severity, Severity> = { critical: "high", high: "medium", medium: "low", low: "low", info: "info" };
+// A wording departure is one step less serious than missing the clause altogether.
+const downgrade: Record<Importance, Severity> = { critical: "important", high: "important", medium: "drafting", low: "drafting", info: "info" };
 
 // One-sided or unusual terms worth a second look in any contract.
 const RISKY_TERMS: { re: RegExp; title: string; detail: string; severity: Severity; recommendation: string }[] = [
   {
-    re: /unlimited liability|liability (?:shall be |is )?unlimited/i,
+    re: /unlimited liability|liability (?:shall be |is )?unlimited|liable (?:to [^.]{0,40})?for (?:any and )?all (?:losses|loss|damages|claims)[^.]{0,80}(?:howsoever|however|whatsoever) (?:arising|caused)|without (?:any )?limit(?:ation)? (?:of|on|to) (?:its |their )?liability/i,
     title: "Unlimited liability",
     detail: "The contract exposes a party to liability with no cap.",
-    severity: "high",
+    severity: "critical",
     recommendation: "Cap aggregate liability, typically at the contract value, with carve-outs only for fraud and wilful misconduct.",
   },
   {
     re: /indemnif[^.]{0,200}(?:indirect|consequential|loss of profits?|special damages)/i,
     title: "Indemnity extends to indirect or consequential losses",
     detail: "The indemnity appears to cover indirect, consequential or lost-profit losses, which can be open-ended.",
-    severity: "medium",
+    severity: "important",
     recommendation: "Limit the indemnity to direct losses caused by the indemnifying party's breach, negligence or misconduct.",
   },
   {
     re: /terminat[^.]{0,120}(?:at any time|without (?:any )?(?:prior )?notice|without (?:assigning|giving|stating) (?:any )?reasons?)/i,
     title: "Termination at will or without notice",
     detail: "One party can end the contract at any time or without notice. Check whether this right is mutual and whether spent or committed funds are protected.",
-    severity: "medium",
+    severity: "important",
     recommendation: "Make termination for convenience mutual, require at least 30 days' written notice, and protect costs already incurred or committed.",
   },
   {
     re: /(?:may|reserves? the right to)\s+(?:amend|modify|vary|change)[^.]{0,100}(?:at any time|unilaterally|(?:its|their) sole discretion)/i,
     title: "One party can change the terms alone",
     detail: "The contract lets one party amend terms without the other's agreement.",
-    severity: "medium",
+    severity: "important",
     recommendation: "Require amendments to be in writing and signed by both parties.",
   },
   {
     re: /(?:assign|vest|belong)[^.]{0,140}(?:pre-?existing|background) (?:intellectual property|ip)/i,
     title: "Pre-existing intellectual property may be transferred",
     detail: "The IP clause appears to reach intellectual property that existed before this contract.",
-    severity: "high",
+    severity: "important",
     recommendation: "Each party should keep its pre-existing IP; only grant a licence to it where needed for the project.",
   },
   {
     re: /refund (?:the )?(?:entire|full|whole|total|all(?: of the)?) (?:grant|amount|funds?|contribution)/i,
     title: "Full refund of funds, including spent amounts",
     detail: "The contract may require the full amount to be returned, not just unspent funds.",
-    severity: "high",
+    severity: "important",
     recommendation: "Limit refunds to unspent or misused funds; spent and committed funds used per the budget should not be clawed back.",
   },
   {
     re: /claw-?back/i,
     title: "Clawback right",
     detail: "The contract includes a clawback. Check the triggers and that it is limited to misused or unspent funds.",
-    severity: "medium",
+    severity: "important",
     recommendation: "Tie clawback to specific, objective triggers such as proven misuse, with a right to respond first.",
   },
 ];
@@ -283,7 +284,7 @@ export function runBoilerplateCheck(input: {
         basis === "repository" && count
           ? `Found in ${count} of ${sameType.length} ${lowerLabel(contractTypeLabel(contractType))}s in the repository, but not in this contract.`
           : `A standard ${lowerLabel(contractTypeLabel(contractType))} usually includes ${/^[aeiou]/i.test(clauseTypeLabel(type)) ? "an" : "a"} ${lowerLabel(clauseTypeLabel(type))} clause.`,
-      severity: CLAUSE_TYPES[type].importance,
+      severity: IMPORTANCE_SEVERITY[CLAUSE_TYPES[type].importance],
       status: "issue",
       recommendation: "Add the clause, or confirm with the counterparty why it has been left out.",
       suggestion: pickSuggestion(type, repoClauses, library, contractType, entity, docScores),
@@ -381,7 +382,7 @@ export function runBoilerplateCheck(input: {
       } else {
         findings.push({
           id: `bp-wording-${s.position}`, ruleKey: `bp:wording:${s.type}`, check: "boilerplate", category: label, status: "warning",
-          severity: similarity >= DIFFERENT ? downgrade[importance] : importance === "info" ? "low" : downgrade[importance],
+          severity: similarity >= DIFFERENT ? downgrade[importance] : importance === "info" ? "drafting" : downgrade[importance],
           title: similarity >= DIFFERENT ? `${label} differs from standard wording` : `${label} is drafted unlike anything in the repository`,
           detail: `Closest standard wording is "${reference}" at ${pct}% similarity. ${change && best ? describeChanges(best.docTitle, change) : "Compare the two before accepting this wording."}`,
           quote, page: s.page,
@@ -396,7 +397,7 @@ export function runBoilerplateCheck(input: {
     if (usRef) {
       const alt = lib ? libraryChoice(library.filter((l) => l.topic === lib!.topic), contractType) : undefined;
       findings.push({
-        id: `lib-us-law-${s.position}`, ruleKey: `lib:us-law:${s.type}`, check: "boilerplate", category: "Clause library", status: "warning", severity: "medium",
+        id: `lib-us-law-${s.position}`, ruleKey: `lib:us-law:${s.type}`, check: "boilerplate", category: "Clause library", status: "warning", severity: "important",
         title: `${label} clause relies on US law`,
         detail:
           `It refers to "${usRef}", which only has meaning under US law` +
@@ -411,7 +412,7 @@ export function runBoilerplateCheck(input: {
       const alt = libraryChoice(library.filter((l) => l.topic === lib!.topic && l.id !== lib!.id), contractType);
       findings.push({
         id: `lib-context-${s.position}`, ruleKey: `lib:context:${s.type}`, check: "boilerplate", category: "Clause library", status: "warning",
-        severity: importance === "high" ? "medium" : "low",
+        severity: importance === "high" ? "important" : "drafting",
         title: `${lib.topic}: version meant for ${validForPhrase(lib.validTypes)}`,
         detail:
           `This clause follows the clause library's "${lib.label}" version (${Math.round(libScore * 100)}% similar), which is meant for ${validForPhrase(lib.validTypes)}, not ${pluralTypeName(contractType)}.` +
@@ -430,7 +431,7 @@ export function runBoilerplateCheck(input: {
       const meaning = segVec && semantic ? Math.max(bestMatch(segVec, semantic.repository, () => true)?.score ?? 0, bestMatch(segVec, semantic.library, () => true)?.score ?? 0) : 0;
       if (top < 0.2 && meaning < 0.72) {
         findings.push({
-          id: `bp-unfamiliar-${s.position}`, ruleKey: "bp:unfamiliar", check: "boilerplate", category: "Unfamiliar clause", status: "warning", severity: "low",
+          id: `bp-unfamiliar-${s.position}`, ruleKey: "bp:unfamiliar", check: "boilerplate", category: "Unfamiliar clause", status: "warning", severity: "drafting",
           title: `Unfamiliar clause: ${s.heading}`,
           detail: "Nothing similar appears in the repository. Read it carefully: unusual clauses are where unexpected obligations tend to sit.",
           quote, page: s.page,

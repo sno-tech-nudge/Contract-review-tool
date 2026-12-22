@@ -4,7 +4,7 @@
 export const ENTITIES = {
   nudge: {
     label: "The/Nudge",
-    signals: ["nudge lifeskills", "nudge life skills", "the nudge institute", "the/nudge", "nudge institute", "nudge technologies", "nudge foundation"],
+    signals: ["nudge lifeskills", "nudge life skills", "the nudge institute", "the/nudge", "nudge institute", "nudge foundation"],
   },
   // the*delta is run by AIC NCore Developmental Impact Foundation, a Section 8
   // company with its own constitution (see entity-profiles.ts), so AIC's names
@@ -31,6 +31,18 @@ export const ENTITIES = {
     label: "the*spark",
     signals: ["the*spark", "the^spark", "thespark.org", "the spark programme", "the spark program", "the spark prize"],
   },
+  // The legal review approach names four contracting entities: NLF, NTPL, AIC
+  // and The Nudge Foundation USA. Each has its own registrations and tax status.
+  // No constitution is recorded for NTPL or the US foundation, so they get the
+  // general rules.
+  ntpl: {
+    label: "NTPL",
+    signals: ["nudge technologies"],
+  },
+  usa: {
+    label: "The Nudge Foundation USA",
+    signals: ["nudge foundation usa", "nudge foundation, usa", "nudge foundation (usa)", "nudge foundation inc", "nudge foundation, inc"],
+  },
 } as const;
 
 export type Entity = keyof typeof ENTITIES;
@@ -48,14 +60,35 @@ export const entityLabel = (key: string) => {
 };
 
 // The programmes win over The/Nudge: a delta or spark agreement may also name
-// The Nudge Institute. A contract naming AIC NCore is a delta contract.
+// The Nudge Institute. A contract naming AIC NCore is a delta contract. NLF
+// wins over NTPL and the US foundation, which a contract with NLF may also name
+// (the related-party check flags that).
 export function detectEntity(text: string): Entity | "" {
   const flat = text.replace(/\s+/g, " ").toLowerCase();
-  for (const key of ["delta", "spark", "nudge"] as const) {
+  // "Nudge Foundation USA" names the US foundation, not The/Nudge
+  const rest = ENTITIES.usa.signals.reduce((t, s) => t.split(s).join(" "), flat);
+  for (const key of ["delta", "spark"] as const) {
     if (ENTITIES[key].signals.some((s) => flat.includes(s))) return key;
   }
+  if (ENTITIES.nudge.signals.some((s) => rest.includes(s))) return "nudge";
   // "NLF" is how The/Nudge's own registers and file names ("MoU between NLF
   // and …") refer to Nudge LifeSkills Foundation; only in capitals, as a word.
   if (/\bNLF\b/.test(text)) return "nudge";
+  if (ENTITIES.ntpl.signals.some((s) => flat.includes(s)) || /\bNTPL\b/.test(text)) return "ntpl";
+  if (ENTITIES.usa.signals.some((s) => flat.includes(s))) return "usa";
   return "";
+}
+
+// Every group legal entity a contract names, for spotting contracts between
+// them. Programme names (the*delta prize, the*spark) are not legal entities,
+// so only AIC NCore's own names count for delta, and the*spark never does.
+export function namedEntities(text: string): Entity[] {
+  const flat = text.replace(/\s+/g, " ").toLowerCase();
+  const rest = ENTITIES.usa.signals.reduce((t, s) => t.split(s).join(" "), flat);
+  const found = new Set<Entity>();
+  if (/aic[\s-]*n[\s-]?core|ncore develop|u74999ka2018npl113520/.test(flat)) found.add("delta");
+  if (ENTITIES.nudge.signals.some((s) => rest.includes(s)) || /\bNLF\b/.test(text)) found.add("nudge");
+  if (ENTITIES.ntpl.signals.some((s) => flat.includes(s)) || /\bNTPL\b/.test(text)) found.add("ntpl");
+  if (ENTITIES.usa.signals.some((s) => flat.includes(s))) found.add("usa");
+  return [...found];
 }

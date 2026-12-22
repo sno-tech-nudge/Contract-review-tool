@@ -4,8 +4,9 @@ import { jsonError } from "@/lib/api";
 import { logLearning } from "@/lib/learning";
 import { contractTypeLabel, lowerLabel } from "@/lib/contracts/types";
 import { currentUser } from "@/lib/users";
+import { PICKABLE_SEVERITIES } from "@/lib/review/types";
 
-const SEVERITIES = ["critical", "high", "medium", "low"];
+const SEVERITIES: string[] = PICKABLE_SEVERITIES;
 
 // Something a reviewer spotted that the checks did not.
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -24,7 +25,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       contractType: review.contractType,
       quote,
       note,
-      severity: SEVERITIES.includes(body.severity ?? "") ? body.severity! : "medium",
+      severity: SEVERITIES.includes(body.severity ?? "") ? body.severity! : "important",
       page: Number.isInteger(body.page) ? body.page : null,
     },
   });

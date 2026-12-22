@@ -1,0 +1,635 @@
+{
+  "riskScore": 75,
+  "result": {
+    "contractType": "consultancy",
+    "entity": "nudge",
+    "facts": {
+      "values": {
+        "value": 800000
+      },
+      "source": {
+        "value": "contract"
+      }
+    },
+    "detectedType": "consultancy",
+    "detectedConfidence": 0.88,
+    "detectedLearned": false,
+    "summary": "Consultancy agreement, worth ₹8 lakh. 9 issues found, none of them critical. Start with: the annexure prevails over the agreement; no indemnity clause; reference to clause 14, which does not exist.",
+    "summarySource": "rules",
+    "keyTerms": [
+      {
+        "label": "Client",
+        "value": "Nudge Institute",
+        "quote": "This Consultancy Agreement is made on [●] between The Nudge Institute, a company registered under section 8 of the Companies Act, 2013 (hereinafter referred to as the \"Client\") and Orchard Labs Private Limited (hereinafter referred to as the \"Consultant\").",
+        "page": 1
+      },
+      {
+        "label": "Value",
+        "value": "₹8 lakh",
+        "quote": "Fees The Client shall pay the Consultant fees of Rs. 8,00,000 (Rupees Eight Lakh only) exclusive of GST, within 30 days of receiving a valid tax invoice.",
+        "page": 1
+      },
+      {
+        "label": "Notice period",
+        "value": "30 days",
+        "quote": "Either party may terminate it on 30 days' written notice.",
+        "page": 2
+      },
+      {
+        "label": "Governing law",
+        "value": "India",
+        "quote": "Governing law and disputes This Agreement is governed by the laws of India.",
+        "page": 2
+      }
+    ],
+    "findings": [
+      {
+        "id": "bp-missing-indemnity",
+        "ruleKey": "bp:missing:indemnity",
+        "check": "boilerplate",
+        "category": "Missing clause",
+        "title": "No indemnity clause",
+        "detail": "A standard consultancy agreement usually includes an indemnity clause.",
+        "severity": "important",
+        "status": "issue",
+        "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
+        "suggestion": {
+          "text": "Each Party shall indemnify the other Party against direct losses arising from its own breach of this Agreement, wilful misconduct or gross negligence. Neither Party shall be liable for indirect, consequential or special losses.",
+          "source": "Starter clause library (review with legal before use)"
+        }
+      },
+      {
+        "id": "doc-cross-reference-14",
+        "ruleKey": "doc:cross-reference",
+        "check": "boilerplate",
+        "category": "Document as a whole",
+        "title": "Reference to clause 14, which does not exist",
+        "detail": "The contract refers to clause 14, but its numbering has no clause 14.",
+        "severity": "important",
+        "status": "issue",
+        "quote": "Clause 14 shall survive termination. 9.",
+        "page": 2,
+        "recommendation": "Correct the reference to the clause it is meant to point to."
+      },
+      {
+        "id": "doc-placeholders",
+        "ruleKey": "doc:placeholders",
+        "check": "boilerplate",
+        "category": "Document as a whole",
+        "title": "1 blank left to fill",
+        "detail": "Blanks found: \"[●]\". Fill each one before signing, and check it measures the right thing.",
+        "severity": "important",
+        "status": "issue",
+        "quote": "This Consultancy Agreement is made on [●] between The Nudge Institute, a company registered under section 8 of the Companies Act, 2013 (hereinafter referred to as the \"Client\") and Orchard Labs Private Limited (hereinafter referred to as the \"Consultant\").",
+        "page": 1,
+        "recommendation": "Fill every blank, or delete the wording around it, so nothing is signed incomplete."
+      },
+      {
+        "id": "legal-dpdp-clause",
+        "ruleKey": "legal:dpdp-clause",
+        "check": "legal",
+        "category": "Data protection",
+        "title": "Data protection terms",
+        "detail": "The contract involves personal data but has no data protection terms.",
+        "severity": "important",
+        "status": "issue",
+        "reference": "Digital Personal Data Protection Act, 2023, s.8: data fiduciaries must protect personal data and bind their processors by contract",
+        "recommendation": "Add a data protection clause covering purpose limitation, security safeguards, breach notification, retention and deletion under the DPDP Act."
+      },
+      {
+        "id": "legal-labour-old-acts",
+        "ruleKey": "legal:labour-old-acts",
+        "check": "legal",
+        "category": "Labour Codes",
+        "title": "Labour laws the Labour Codes replaced",
+        "detail": "The contract cites a labour Act that the Labour Codes replaced from 21 November 2025.",
+        "severity": "important",
+        "status": "issue",
+        "quote": "2.2 The Consultant shall deploy its personnel, who shall remain its employees, and shall comply with the Minimum Wages Act, 1948 and the Employees' Provident Funds and Miscellaneous Provisions Act, 1952 for them.",
+        "page": 1,
+        "reference": "Code on Wages, 2019; Industrial Relations Code, 2020; Code on Social Security, 2020; Occupational Safety, Health and Working Conditions Code, 2020: in force from 21 November 2025, replacing the earlier labour Acts",
+        "recommendation": "Refer to the four Labour Codes (wages, social security, industrial relations, occupational safety) instead of the Acts they replaced."
+      },
+      {
+        "id": "bp-missing-entire_agreement",
+        "ruleKey": "bp:missing:entire_agreement",
+        "check": "boilerplate",
+        "category": "Missing clause",
+        "title": "No entire agreement clause",
+        "detail": "A standard consultancy agreement usually includes an entire agreement clause.",
+        "severity": "drafting",
+        "status": "issue",
+        "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
+        "suggestion": {
+          "text": "This Agreement, together with its schedules, constitutes the entire agreement between the Parties regarding its subject matter and supersedes all prior discussions and understandings.",
+          "source": "Starter clause library (review with legal before use)"
+        }
+      },
+      {
+        "id": "bp-missing-amendment",
+        "ruleKey": "bp:missing:amendment",
+        "check": "boilerplate",
+        "category": "Missing clause",
+        "title": "No amendment clause",
+        "detail": "A standard consultancy agreement usually includes an amendment clause.",
+        "severity": "drafting",
+        "status": "issue",
+        "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
+        "suggestion": {
+          "text": "No amendment to this Agreement shall be effective unless made in writing and signed by the authorised representatives of both Parties.",
+          "source": "Starter clause library (review with legal before use)"
+        }
+      },
+      {
+        "id": "bp-missing-relationship",
+        "ruleKey": "bp:missing:relationship",
+        "check": "boilerplate",
+        "category": "Missing clause",
+        "title": "No relationship of parties clause",
+        "detail": "A standard consultancy agreement usually includes a relationship of parties clause.",
+        "severity": "drafting",
+        "status": "issue",
+        "recommendation": "Add the clause, or confirm with the counterparty why it has been left out."
+      },
+      {
+        "id": "bp-missing-conflict_of_interest",
+        "ruleKey": "bp:missing:conflict_of_interest",
+        "check": "boilerplate",
+        "category": "Missing clause",
+        "title": "No conflict of interest clause",
+        "detail": "A standard consultancy agreement usually includes a conflict of interest clause.",
+        "severity": "drafting",
+        "status": "issue",
+        "recommendation": "Add the clause, or confirm with the counterparty why it has been left out."
+      },
+      {
+        "id": "doc-precedence",
+        "ruleKey": "doc:precedence",
+        "check": "boilerplate",
+        "category": "Document as a whole",
+        "title": "The annexure prevails over the agreement",
+        "detail": "If they conflict, the annexure wins over the main agreement. If the counterparty drafted it, it can override our protections.",
+        "severity": "critical",
+        "status": "warning",
+        "quote": "Precedence If this Agreement conflicts with Annexure B, the terms of Annexure B shall prevail.",
+        "page": 1,
+        "recommendation": "Make the main agreement prevail over its annexures, or check who drafted the annexure and that it takes nothing away from the agreement."
+      },
+      {
+        "id": "doc-defined-twice-services",
+        "ruleKey": "doc:defined-twice",
+        "check": "boilerplate",
+        "category": "Document as a whole",
+        "title": "\"Services\" is defined twice",
+        "detail": "\"Services\" is defined in 2 places. Check that they say the same thing, and keep one definition.",
+        "severity": "important",
+        "status": "warning",
+        "quote": "1.3 \"Services\" means the services described in the proposal.",
+        "page": 1,
+        "recommendation": "Define \"Services\" once and refer to that definition elsewhere."
+      },
+      {
+        "id": "doc-annexure-missing-annexure-b",
+        "ruleKey": "doc:annexure-missing",
+        "check": "boilerplate",
+        "category": "Document as a whole",
+        "title": "Annexure B is referred to but not attached",
+        "detail": "The contract refers to Annexure B, but it is not in this document.",
+        "severity": "important",
+        "status": "warning",
+        "quote": "Definitions 1.1 \"Services\" means the research services described in Annexure B.",
+        "page": 1,
+        "recommendation": "Attach Annexure B before signing, or remove the reference."
+      },
+      {
+        "id": "legal-it-pan",
+        "ruleKey": "legal:it-pan",
+        "check": "legal",
+        "category": "Income tax",
+        "title": "PAN details",
+        "detail": "Neither party's PAN appears in the contract.",
+        "severity": "important",
+        "status": "warning",
+        "reference": "Income-tax Act: PAN is needed for receipts, TDS credit and donor reporting",
+        "recommendation": "Include each party's PAN in the parties clause or a schedule."
+      },
+      {
+        "id": "legal-it-tds",
+        "ruleKey": "legal:it-tds",
+        "check": "legal",
+        "category": "Income tax",
+        "title": "TDS on fees",
+        "detail": "Fees are payable but TDS is not mentioned.",
+        "severity": "important",
+        "status": "warning",
+        "reference": "Income-tax Act: tax deduction at source on professional and contract fees (1961 Act s.194J/194C; renumbered under the Income-tax Act, 2025)",
+        "recommendation": "State that fees are subject to TDS at the applicable rate and that TDS certificates will be issued."
+      },
+      {
+        "id": "legal-dpdp-consent",
+        "ruleKey": "legal:dpdp-consent",
+        "check": "legal",
+        "category": "Data protection",
+        "title": "Consent for personal data",
+        "detail": "Consent for collecting personal data is not mentioned.",
+        "severity": "important",
+        "status": "warning",
+        "reference": "DPDP Act, 2023, s.6: processing needs free, specific, informed consent with a clear notice (s.5)",
+        "recommendation": "Require informed consent (with a notice in a language the person understands) before collecting beneficiary data, and parental consent for children."
+      },
+      {
+        "id": "legal-dpdp-breach",
+        "ruleKey": "legal:dpdp-breach",
+        "check": "legal",
+        "category": "Data protection",
+        "title": "Data breach notification",
+        "detail": "There is no obligation to report a data breach.",
+        "severity": "important",
+        "status": "warning",
+        "reference": "DPDP Act, 2023, s.8(6) and DPDP Rules, 2025: personal data breaches must be reported to the Board and affected people",
+        "recommendation": "Require each party to notify the other of a personal data breach within a short window (e.g. 24 to 72 hours) so statutory reporting can happen in time."
+      },
+      {
+        "id": "legal-stamp-duty",
+        "ruleKey": "legal:stamp-duty",
+        "check": "legal",
+        "category": "Stamp duty & execution",
+        "title": "Stamp duty",
+        "detail": "Stamp duty is not mentioned.",
+        "severity": "important",
+        "status": "warning",
+        "reference": "Indian Stamp Act, 1899, s.35 and state stamp acts: an unstamped agreement is not admissible in evidence until duty and penalty are paid",
+        "recommendation": "Execute the agreement on stamp paper or e-stamp of the right value for the state of execution, and say which party bears the duty."
+      },
+      {
+        "id": "legal-execution-authority",
+        "ruleKey": "legal:execution-authority",
+        "check": "legal",
+        "category": "Stamp duty & execution",
+        "title": "Signing authority",
+        "detail": "There is no execution block or statement of signing authority.",
+        "severity": "important",
+        "status": "warning",
+        "reference": "Indian Contract Act, 1872 and the entities' constitutions: signatories need authority (e.g. board resolution) to bind the organisation",
+        "recommendation": "Add an execution block with each signatory's name and designation, and a representation that they are duly authorised."
+      },
+      {
+        "id": "legal-ethics-anti-bribery",
+        "ruleKey": "legal:ethics-anti-bribery",
+        "check": "legal",
+        "category": "Anti-corruption & sanctions",
+        "title": "Anti-bribery commitment",
+        "detail": "There is no anti-bribery commitment.",
+        "severity": "important",
+        "status": "warning",
+        "reference": "Prevention of Corruption Act, 1988; foreign funders often also require compliance with the US FCPA or UK Bribery Act",
+        "recommendation": "Add a mutual anti-bribery and anti-corruption clause."
+      },
+      {
+        "id": "legal-posh",
+        "ruleKey": "legal:posh",
+        "check": "legal",
+        "category": "Safeguarding & workplace",
+        "title": "POSH policy",
+        "detail": "The POSH policy is not referenced.",
+        "severity": "important",
+        "status": "warning",
+        "reference": "Sexual Harassment of Women at Workplace (Prevention, Prohibition and Redressal) Act, 2013",
+        "recommendation": "Reference the organisation's POSH policy and Internal Committee."
+      },
+      {
+        "id": "legal-dpdp-roles",
+        "ruleKey": "legal:dpdp-roles",
+        "check": "legal",
+        "category": "Data protection",
+        "title": "Data Fiduciary and Data Processor",
+        "detail": "The contract involves personal data but does not say who is the Data Fiduciary and who is the Data Processor, and does not cover acting only on instructions, breach reporting, return and deletion of data.",
+        "severity": "important",
+        "status": "warning",
+        "quote": "Data The Consultant will collect names, phone numbers and other personal data of programme participants.",
+        "page": 2,
+        "reference": "Digital Personal Data Protection Act, 2023, s.2(i), s.2(k) and s.8(2): the Data Fiduciary decides why and how data is processed and may engage a Data Processor only under a valid contract; DPDP Rules, 2025",
+        "recommendation": "Say who is the Data Fiduciary and who is the Data Processor. The processor should act only on the fiduciary's instructions, report breaches promptly, and return and then delete the data at the end."
+      },
+      {
+        "id": "legal-arbitration-details",
+        "ruleKey": "legal:arbitration-details",
+        "check": "legal",
+        "category": "Governing law & disputes",
+        "title": "Arbitration clause details",
+        "detail": "The arbitration clause does not set out the number of arbitrators, how the arbitrator is appointed if the parties do not agree, the seat, the language, a carve-out for urgent interim relief.",
+        "severity": "important",
+        "status": "warning",
+        "quote": "Disputes shall be referred to arbitration. Signed for The Nudge Institute Signed for Orchard Labs Private Limited",
+        "page": 2,
+        "reference": "Arbitration and Conciliation Act, 1996: s.10 (number of arbitrators), s.11 (appointment by the court when parties do not agree), s.20 (seat), s.22 (language) and s.9 (interim measures by the court)",
+        "recommendation": "Provide for a sole arbitrator appointed by agreement (failing which under section 11), the seat, the language, and a carve-out for urgent interim relief from the courts."
+      },
+      {
+        "id": "legal-ip-assignment",
+        "ruleKey": "legal:ip-assignment",
+        "check": "legal",
+        "category": "Intellectual property",
+        "title": "Assignment of copyright and other IP",
+        "detail": "The contract only says the work will vest in or belong to a party. A present written assignment is stronger.",
+        "severity": "important",
+        "status": "warning",
+        "quote": "Intellectual property All reports prepared by the Consultant shall vest in the Client.",
+        "page": 2,
+        "reference": "Copyright Act, 1957, s.18 and s.19: an assignment must be in writing and should identify the work, the rights, the duration and the territory; if no duration is stated it is five years (s.19(5)) and if no territory is stated it is India (s.19(6))",
+        "recommendation": "Use a present assignment (\"hereby assigns\") of all rights in the work, worldwide and for the full term of protection, rather than only saying the work \"shall vest\"."
+      },
+      {
+        "id": "legal-dpdp-spdi",
+        "ruleKey": "legal:dpdp-spdi",
+        "check": "legal",
+        "category": "Data protection",
+        "title": "\"Sensitive personal data\" is an older concept",
+        "detail": "The contract uses the IT Act's \"sensitive personal data\" terms. The DPDP Act, 2023 is replacing that framework.",
+        "severity": "drafting",
+        "status": "warning",
+        "quote": "The Consultant shall protect sensitive personal data or information under reasonable security practices and procedures.",
+        "page": 2,
+        "reference": "Information Technology (Reasonable Security Practices and Procedures and Sensitive Personal Data or Information) Rules, 2011, giving way to the Digital Personal Data Protection Act, 2023 as its provisions come into force",
+        "recommendation": "Use the DPDP Act's terms (personal data, Data Fiduciary, Data Processor, personal data breach) alongside or instead of the older ones."
+      },
+      {
+        "id": "legal-us-expressions",
+        "ruleKey": "legal:us-expressions",
+        "check": "legal",
+        "category": "Foreign-law drafting",
+        "title": "US-law expressions",
+        "detail": "The contract uses US drafting (\"certified mail\").",
+        "severity": "drafting",
+        "status": "warning",
+        "quote": "Notices Notices shall be sent by certified mail, return receipt requested, or by nationally recognized overnight courier.",
+        "page": 2,
+        "reference": "Drafting for Indian law: US terms such as certified mail or nationally recognised couriers have no settled meaning in India (FCPA or OFAC references are fine where intended)",
+        "recommendation": "Use Indian equivalents, e.g. \"registered post acknowledgement due, speed post or courier\", and Indian-law warranty and costs wording."
+      },
+      {
+        "id": "legal-nudge-signatory",
+        "ruleKey": "legal:nudge-signatory",
+        "check": "legal",
+        "category": "Entity constitution",
+        "title": "Authority of The Nudge Institute's signatory",
+        "detail": "The contract does not say who signs for the company or under what authority. Its Board acts or delegates (AoA art. 30 and 35), so cite the resolution or delegation.",
+        "severity": "confirm",
+        "status": "warning",
+        "reference": "Companies Act, 2013 s.179 (powers of the Board); AoA art. 30 (delegation to committees) and art. 35 (CEO, manager and other officers appointed by the Board)",
+        "recommendation": "Name the company's signatory and their authority (Board resolution or delegation of powers), and keep a copy with the signed contract."
+      },
+      {
+        "id": "legal-gst-services",
+        "ruleKey": "legal:gst-services",
+        "check": "legal",
+        "category": "GST",
+        "title": "GST on fees",
+        "detail": "GST treatment is stated, with a valid tax invoice.",
+        "severity": "info",
+        "status": "pass",
+        "quote": "Fees The Client shall pay the Consultant fees of Rs. 8,00,000 (Rupees Eight Lakh only) exclusive of GST, within 30 days of receiving a valid tax invoice.",
+        "page": 1,
+        "reference": "CGST Act, 2017: whether fees include or exclude GST, and who issues the tax invoice"
+      },
+      {
+        "id": "legal-law-governing",
+        "ruleKey": "legal:law-governing",
+        "check": "legal",
+        "category": "Governing law & disputes",
+        "title": "Governing law",
+        "detail": "The contract is governed by Indian law.",
+        "severity": "info",
+        "status": "pass",
+        "quote": "Governing law and disputes This Agreement is governed by the laws of India.",
+        "page": 2,
+        "reference": "Choice of law: an Indian non-profit should contract under Indian law where possible, since FCRA, CSR and tax obligations are Indian"
+      },
+      {
+        "id": "legal-law-dispute-forum",
+        "ruleKey": "legal:law-dispute-forum",
+        "check": "legal",
+        "category": "Governing law & disputes",
+        "title": "Dispute forum",
+        "detail": "A dispute forum is set out.",
+        "severity": "info",
+        "status": "pass",
+        "quote": "Disputes shall be referred to arbitration. Signed for The Nudge Institute Signed for Orchard Labs Private Limited",
+        "page": 2,
+        "reference": "Arbitration and Conciliation Act, 1996: the seat decides which courts supervise the arbitration"
+      },
+      {
+        "id": "legal-nudge-legal-name",
+        "ruleKey": "legal:nudge-legal-name",
+        "check": "legal",
+        "category": "Entity constitution",
+        "title": "The Nudge Institute's registered name",
+        "detail": "The company is named by its registered name, The Nudge Institute.",
+        "severity": "info",
+        "status": "pass",
+        "quote": "This Consultancy Agreement is made on [●] between The Nudge Institute, a company registered under section 8 of the Companies Act, 2013 (hereinafter referred to as the \"Client\") and Orchard Labs Private Limited (hereinafter referred to as the \"Consultant\").",
+        "page": 1,
+        "reference": "MoA cl. 1 (as Nudge LifeSkills Foundation, amended 11 April 2019); renamed The Nudge Institute"
+      },
+      {
+        "id": "legal-nudge-description",
+        "ruleKey": "legal:nudge-description",
+        "check": "legal",
+        "category": "Entity constitution",
+        "title": "The Nudge Institute described as a Section 8 company",
+        "detail": "The company is described as a Section 8 company under the Companies Act, 2013.",
+        "severity": "info",
+        "status": "pass",
+        "quote": "This Consultancy Agreement is made on [●] between The Nudge Institute, a company registered under section 8 of the Companies Act, 2013 (hereinafter referred to as the \"Client\") and Orchard Labs Private Limited (hereinafter referred to as the \"Consultant\").",
+        "page": 1,
+        "reference": "MoA heading: incorporated under s.8 of the Companies Act, 2013, limited by guarantee and not having share capital; AoA art. 4"
+      },
+      {
+        "id": "legal-nudge-objects",
+        "ruleKey": "legal:nudge-objects",
+        "check": "legal",
+        "category": "Entity constitution",
+        "title": "Purpose within The Nudge Institute's objects",
+        "detail": "An operating contract (staff, premises, services or confidentiality). MoA cl. 3B lets the company hire staff, keep offices and engage service providers to further its objects.",
+        "severity": "info",
+        "status": "pass",
+        "reference": "MoA cl. 3A(a) to (c) (poverty alleviation, livelihoods and skills, development-sector capacity building) and 3B; Companies Act, 2013 s.8(1)"
+      },
+      {
+        "id": "legal-nudge-not-commercial",
+        "ruleKey": "legal:nudge-not-commercial",
+        "check": "legal",
+        "category": "Entity constitution",
+        "title": "Not carried out on a commercial basis",
+        "detail": "No profit or revenue sharing, commission or mark-up was found.",
+        "severity": "info",
+        "status": "pass",
+        "reference": "MoA cl. 3A: none of the objects will be carried out on a commercial basis; cl. 3B(13): activities purely charitable, not motivated by profit"
+      },
+      {
+        "id": "legal-nudge-no-profit-to-members",
+        "ruleKey": "legal:nudge-no-profit-to-members",
+        "check": "legal",
+        "category": "Entity constitution",
+        "title": "No profit or benefit to The Nudge Institute's members",
+        "detail": "No dividend, profit share or payment to the company's members or directors was found.",
+        "severity": "info",
+        "status": "pass",
+        "reference": "MoA cl. 5: income applied only to the objects; no dividend, bonus or profit to members; members paid only expenses, reasonable interest or rent, or prudent pay for services actually rendered. Companies Act, 2013 s.8(1)(c)"
+      },
+      {
+        "id": "biz-starter-1",
+        "ruleKey": "biz:starter-1",
+        "check": "business",
+        "category": "Business rule",
+        "title": "Payment within 45 days",
+        "severity": "info",
+        "status": "pass",
+        "detail": "No timelines above 45 days."
+      },
+      {
+        "id": "biz-starter-2",
+        "ruleKey": "biz:starter-2",
+        "check": "business",
+        "category": "Business rule",
+        "title": "No automatic renewal",
+        "severity": "info",
+        "status": "pass",
+        "detail": "None of the restricted wording appears."
+      },
+      {
+        "id": "biz-starter-3",
+        "ruleKey": "biz:starter-3",
+        "check": "business",
+        "category": "Business rule",
+        "title": "Large contracts need leadership sign-off",
+        "severity": "info",
+        "status": "pass",
+        "detail": "No amounts above ₹50 lakh."
+      }
+    ],
+    "clauses": [
+      {
+        "heading": "Preamble",
+        "clauseType": "parties",
+        "page": 1,
+        "quote": "CONSULTANCY AGREEMENT This Consultancy Agreement is made on [●] between The Nudge Institute, a company registered under section 8 of the Companies Act, 2013 (hereinafter referred to as the \"Client\")…",
+        "similarity": null
+      },
+      {
+        "heading": "\"Services\" means the research services described in Annexure B",
+        "section": "Definitions",
+        "clauseType": "scope",
+        "page": 1,
+        "quote": "1.1 \"Services\" means the research services described in Annexure B.",
+        "similarity": null
+      },
+      {
+        "heading": "\"Fees\" means the fees set out in Clause 4",
+        "section": "Definitions",
+        "clauseType": "payment",
+        "page": 1,
+        "quote": "1.2 \"Fees\" means the fees set out in Clause 4.",
+        "similarity": null
+      },
+      {
+        "heading": "\"Services\" means the services described in the proposal",
+        "section": "Definitions",
+        "clauseType": "scope",
+        "page": 1,
+        "quote": "1.3 \"Services\" means the services described in the proposal.",
+        "similarity": null
+      },
+      {
+        "heading": "Services",
+        "clauseType": "scope",
+        "page": 1,
+        "quote": "2. Services 2.1 The Consultant shall provide the Services and submit the Deliverables by the dates in Annexure B.",
+        "similarity": null
+      },
+      {
+        "heading": "The Consultant shall deploy its personnel, who shall…",
+        "section": "Services",
+        "clauseType": "other",
+        "page": 1,
+        "quote": "2.2 The Consultant shall deploy its personnel, who shall remain its employees, and shall comply with the Minimum Wages Act, 1948 and the Employees' Provident Funds and Miscellaneous Provisions Act,…",
+        "similarity": null
+      },
+      {
+        "heading": "Precedence",
+        "clauseType": "other",
+        "page": 1,
+        "quote": "3. Precedence If this Agreement conflicts with Annexure B, the terms of Annexure B shall prevail.",
+        "similarity": null
+      },
+      {
+        "heading": "Fees",
+        "clauseType": "payment",
+        "page": 1,
+        "quote": "4. Fees The Client shall pay the Consultant fees of Rs. 8,00,000 (Rupees Eight Lakh only) exclusive of GST, within 30 days of receiving a valid tax invoice. Tax shall be deducted at source as…",
+        "similarity": null
+      },
+      {
+        "heading": "Data",
+        "clauseType": "data_protection",
+        "page": 2,
+        "quote": "5. Data The Consultant will collect names, phone numbers and other personal data of programme participants. The Consultant shall protect sensitive personal data or information under reasonable…",
+        "similarity": null
+      },
+      {
+        "heading": "Notices",
+        "clauseType": "notices",
+        "page": 2,
+        "quote": "7. Notices Notices shall be sent by certified mail, return receipt requested, or by nationally recognized overnight courier. 8. Term and termination This Agreement runs for six months. Either party…",
+        "similarity": null
+      },
+      {
+        "heading": "Confidentiality",
+        "clauseType": "confidentiality",
+        "page": 2,
+        "quote": "9. Confidentiality The Consultant shall keep the Client's Confidential Information confidential.",
+        "similarity": null
+      },
+      {
+        "heading": "Governing law and disputes",
+        "clauseType": "governing_law",
+        "page": 2,
+        "quote": "10. Governing law and disputes This Agreement is governed by the laws of India. Disputes shall be referred to arbitration. Signed for The Nudge Institute Signed for Orchard Labs Private Limited",
+        "similarity": null
+      }
+    ],
+    "comparedWith": [],
+    "coverage": {
+      "expected": 17,
+      "present": 12,
+      "basis": "baseline",
+      "basisCount": 0
+    },
+    "checksRun": {
+      "legalRules": 24,
+      "businessRules": 3,
+      "repositoryDocs": 0,
+      "libraryClauses": 0
+    },
+    "ai": {
+      "status": "off"
+    },
+    "deal": {
+      "entity": "The/Nudge",
+      "role": {
+        "key": "service-recipient",
+        "label": "Service recipient (we pay for the work)",
+        "term": "Client",
+        "quote": "The Nudge Institute, a company registered under section 8 of the Companies Act, 2013 (hereinafter referred to as the \"Client\"",
+        "page": 1,
+        "source": "contract"
+      },
+      "paper": {
+        "kind": "theirs",
+        "label": "Not one of our templates: likely the counterparty's draft. Review for risk and push back."
+      },
+      "funds": [],
+      "escalate": []
+    }
+  }
+}

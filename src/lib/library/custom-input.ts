@@ -21,7 +21,7 @@ export function cleanCustomClause(body: Record<string, unknown>) {
     contractTypes: list(body.contractTypes, CONTRACT_TYPE_KEYS).join(";"),
     entities: list(body.entities, ENTITY_KEYS).join(";"),
     required: body.required !== false,
-    severity: (SEVERITIES as string[]).includes(String(body.severity)) ? String(body.severity) : "medium",
+    severity: (SEVERITIES as string[]).includes(String(body.severity)) ? String(body.severity) : "important",
     enabled: body.enabled !== false,
   };
 }

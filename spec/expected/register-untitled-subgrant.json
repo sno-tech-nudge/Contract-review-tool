@@ -1,5 +1,5 @@
 {
-  "riskScore": 73,
+  "riskScore": 81,
   "result": {
     "contractType": "grant",
     "entity": "nudge",
@@ -27,7 +27,7 @@
       "counterparty": "Wren Valley Collective",
       "detected": "service"
     },
-    "summary": "Grant agreement, worth ₹6 lakh, until 30 April 2027. 16 issues found, 3 of them serious. Start with: no dispute resolution clause; no confidentiality clause; no indemnity clause.",
+    "summary": "Grant agreement, worth ₹6 lakh, until 30 April 2027. 16 issues found, none of them critical. Start with: no dispute resolution clause; no use of funds clause; no reporting & monitoring clause.",
     "summarySource": "rules",
     "keyTerms": [
       {
@@ -75,41 +75,11 @@
         "category": "Missing clause",
         "title": "No dispute resolution clause",
         "detail": "A standard grant agreement usually includes a dispute resolution clause.",
-        "severity": "high",
+        "severity": "important",
         "status": "issue",
         "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
         "suggestion": {
           "text": "The Parties shall first attempt to resolve any dispute arising out of or in connection with this Agreement amicably through good-faith discussions between their senior representatives within thirty (30) days. Failing such resolution, the dispute shall be referred to arbitration by a sole arbitrator appointed by mutual consent under the Arbitration and Conciliation Act, 1996. The seat and venue of arbitration shall be [city], India, and the proceedings shall be conducted in English.",
-          "source": "Starter clause library (review with legal before use)"
-        }
-      },
-      {
-        "id": "bp-missing-confidentiality",
-        "ruleKey": "bp:missing:confidentiality",
-        "check": "boilerplate",
-        "category": "Missing clause",
-        "title": "No confidentiality clause",
-        "detail": "A standard grant agreement usually includes a confidentiality clause.",
-        "severity": "high",
-        "status": "issue",
-        "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
-        "suggestion": {
-          "text": "Each Party shall keep confidential all non-public information received from the other Party in connection with this Agreement and shall use it only for the purposes of this Agreement. This obligation does not apply to information that is or becomes public through no fault of the receiving Party, or that must be disclosed by law, regulation or order of a competent authority. These obligations shall survive for three (3) years after the expiry or termination of this Agreement.",
-          "source": "Starter clause library (review with legal before use)"
-        }
-      },
-      {
-        "id": "bp-missing-indemnity",
-        "ruleKey": "bp:missing:indemnity",
-        "check": "boilerplate",
-        "category": "Missing clause",
-        "title": "No indemnity clause",
-        "detail": "A standard grant agreement usually includes an indemnity clause.",
-        "severity": "high",
-        "status": "issue",
-        "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
-        "suggestion": {
-          "text": "Each Party shall indemnify the other Party against direct losses arising from its own breach of this Agreement, wilful misconduct or gross negligence. Neither Party shall be liable for indirect, consequential or special losses.",
           "source": "Starter clause library (review with legal before use)"
         }
       },
@@ -120,7 +90,7 @@
         "category": "Missing clause",
         "title": "No use of funds clause",
         "detail": "A standard grant agreement usually includes an use of funds clause.",
-        "severity": "medium",
+        "severity": "important",
         "status": "issue",
         "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
         "suggestion": {
@@ -135,7 +105,7 @@
         "category": "Missing clause",
         "title": "No reporting & monitoring clause",
         "detail": "A standard grant agreement usually includes a reporting & monitoring clause.",
-        "severity": "medium",
+        "severity": "important",
         "status": "issue",
         "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
         "suggestion": {
@@ -150,11 +120,26 @@
         "category": "Missing clause",
         "title": "No audit & records clause",
         "detail": "A standard grant agreement usually includes an audit & records clause.",
-        "severity": "medium",
+        "severity": "important",
         "status": "issue",
         "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
         "suggestion": {
           "text": "The Grantee shall maintain proper books of account and records relating to the Grant for at least eight (8) years and shall make them available for inspection or audit by the Grantor or its appointed auditors on reasonable prior notice.",
+          "source": "Starter clause library (review with legal before use)"
+        }
+      },
+      {
+        "id": "bp-missing-confidentiality",
+        "ruleKey": "bp:missing:confidentiality",
+        "check": "boilerplate",
+        "category": "Missing clause",
+        "title": "No confidentiality clause",
+        "detail": "A standard grant agreement usually includes a confidentiality clause.",
+        "severity": "important",
+        "status": "issue",
+        "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
+        "suggestion": {
+          "text": "Each Party shall keep confidential all non-public information received from the other Party in connection with this Agreement and shall use it only for the purposes of this Agreement. This obligation does not apply to information that is or becomes public through no fault of the receiving Party, or that must be disclosed by law, regulation or order of a competent authority. These obligations shall survive for three (3) years after the expiry or termination of this Agreement.",
           "source": "Starter clause library (review with legal before use)"
         }
       },
@@ -165,7 +150,7 @@
         "category": "Missing clause",
         "title": "No intellectual property clause",
         "detail": "A standard grant agreement usually includes an intellectual property clause.",
-        "severity": "medium",
+        "severity": "important",
         "status": "issue",
         "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
         "suggestion": {
@@ -180,7 +165,7 @@
         "category": "Missing clause",
         "title": "No anti-bribery & ethics clause",
         "detail": "A standard grant agreement usually includes an anti-bribery & ethics clause.",
-        "severity": "medium",
+        "severity": "important",
         "status": "issue",
         "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
         "suggestion": {
@@ -195,11 +180,26 @@
         "category": "Missing clause",
         "title": "No compliance with laws clause",
         "detail": "A standard grant agreement usually includes a compliance with laws clause.",
-        "severity": "medium",
+        "severity": "important",
         "status": "issue",
         "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
         "suggestion": {
           "text": "Each Party shall comply with all laws applicable to it in performing this Agreement, including, where applicable, the Foreign Contribution (Regulation) Act, 2010, the Companies Act, 2013 and the Income-tax Act.",
+          "source": "Starter clause library (review with legal before use)"
+        }
+      },
+      {
+        "id": "bp-missing-indemnity",
+        "ruleKey": "bp:missing:indemnity",
+        "check": "boilerplate",
+        "category": "Missing clause",
+        "title": "No indemnity clause",
+        "detail": "A standard grant agreement usually includes an indemnity clause.",
+        "severity": "important",
+        "status": "issue",
+        "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
+        "suggestion": {
+          "text": "Each Party shall indemnify the other Party against direct losses arising from its own breach of this Agreement, wilful misconduct or gross negligence. Neither Party shall be liable for indirect, consequential or special losses.",
           "source": "Starter clause library (review with legal before use)"
         }
       },
@@ -210,7 +210,7 @@
         "category": "Missing clause",
         "title": "No force majeure clause",
         "detail": "A standard grant agreement usually includes a force majeure clause.",
-        "severity": "medium",
+        "severity": "important",
         "status": "issue",
         "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
         "suggestion": {
@@ -225,7 +225,7 @@
         "category": "Missing clause",
         "title": "No assignment & subcontracting clause",
         "detail": "A standard grant agreement usually includes an assignment & subcontracting clause.",
-        "severity": "medium",
+        "severity": "important",
         "status": "issue",
         "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
         "suggestion": {
@@ -240,7 +240,7 @@
         "category": "Missing clause",
         "title": "No representations & warranties clause",
         "detail": "A standard grant agreement usually includes a representations & warranties clause.",
-        "severity": "medium",
+        "severity": "important",
         "status": "issue",
         "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
         "suggestion": {
@@ -255,7 +255,7 @@
         "category": "Missing clause",
         "title": "No notices clause",
         "detail": "A standard grant agreement usually includes a notices clause.",
-        "severity": "low",
+        "severity": "drafting",
         "status": "issue",
         "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
         "suggestion": {
@@ -270,7 +270,7 @@
         "category": "Missing clause",
         "title": "No entire agreement clause",
         "detail": "A standard grant agreement usually includes an entire agreement clause.",
-        "severity": "low",
+        "severity": "drafting",
         "status": "issue",
         "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
         "suggestion": {
@@ -285,7 +285,7 @@
         "category": "Missing clause",
         "title": "No amendment clause",
         "detail": "A standard grant agreement usually includes an amendment clause.",
-        "severity": "low",
+        "severity": "drafting",
         "status": "issue",
         "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
         "suggestion": {
@@ -300,7 +300,7 @@
         "category": "Missing clause",
         "title": "No branding & publicity clause",
         "detail": "A standard grant agreement usually includes a branding & publicity clause.",
-        "severity": "low",
+        "severity": "drafting",
         "status": "issue",
         "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
         "suggestion": {
@@ -309,13 +309,37 @@
         }
       },
       {
+        "id": "legal-it-pan",
+        "ruleKey": "legal:it-pan",
+        "check": "legal",
+        "category": "Income tax",
+        "title": "PAN details",
+        "detail": "Neither party's PAN appears in the contract.",
+        "severity": "important",
+        "status": "warning",
+        "reference": "Income-tax Act: PAN is needed for receipts, TDS credit and donor reporting",
+        "recommendation": "Include each party's PAN in the parties clause or a schedule."
+      },
+      {
+        "id": "legal-it-registration",
+        "ruleKey": "legal:it-registration",
+        "check": "legal",
+        "category": "Income tax",
+        "title": "Tax-exempt status and donor receipts",
+        "detail": "The recipient's tax-exempt registration and receipt process are not mentioned.",
+        "severity": "important",
+        "status": "warning",
+        "reference": "Income-tax Act (1961 Act s.12A/12AB and s.80G, Form 10BE; carried into the Income-tax Act, 2025 from 1 April 2026)",
+        "recommendation": "State the recipient's 12A/12AB and 80G registration numbers and when the donation receipt (Form 10BE or its successor) will be issued."
+      },
+      {
         "id": "legal-it-tds",
         "ruleKey": "legal:it-tds",
         "check": "legal",
         "category": "Income tax",
         "title": "TDS on fees",
         "detail": "Fees are payable but TDS is not mentioned.",
-        "severity": "medium",
+        "severity": "important",
         "status": "warning",
         "reference": "Income-tax Act: tax deduction at source on professional and contract fees (1961 Act s.194J/194C; renumbered under the Income-tax Act, 2025)",
         "recommendation": "State that fees are subject to TDS at the applicable rate and that TDS certificates will be issued."
@@ -327,10 +351,22 @@
         "category": "GST",
         "title": "GST on fees",
         "detail": "The contract does not say how GST applies to the fees.",
-        "severity": "medium",
+        "severity": "important",
         "status": "warning",
         "reference": "CGST Act, 2017: whether fees include or exclude GST, and who issues the tax invoice",
         "recommendation": "Say whether fees are inclusive or exclusive of GST and require a valid tax invoice with the supplier's GSTIN."
+      },
+      {
+        "id": "legal-stamp-duty",
+        "ruleKey": "legal:stamp-duty",
+        "check": "legal",
+        "category": "Stamp duty & execution",
+        "title": "Stamp duty",
+        "detail": "Stamp duty is not mentioned.",
+        "severity": "important",
+        "status": "warning",
+        "reference": "Indian Stamp Act, 1899, s.35 and state stamp acts: an unstamped agreement is not admissible in evidence until duty and penalty are paid",
+        "recommendation": "Execute the agreement on stamp paper or e-stamp of the right value for the state of execution, and say which party bears the duty."
       },
       {
         "id": "legal-execution-authority",
@@ -339,10 +375,22 @@
         "category": "Stamp duty & execution",
         "title": "Signing authority",
         "detail": "There is no execution block or statement of signing authority.",
-        "severity": "medium",
+        "severity": "important",
         "status": "warning",
         "reference": "Indian Contract Act, 1872 and the entities' constitutions: signatories need authority (e.g. board resolution) to bind the organisation",
         "recommendation": "Add an execution block with each signatory's name and designation, and a representation that they are duly authorised."
+      },
+      {
+        "id": "legal-ethics-anti-bribery",
+        "ruleKey": "legal:ethics-anti-bribery",
+        "check": "legal",
+        "category": "Anti-corruption & sanctions",
+        "title": "Anti-bribery commitment",
+        "detail": "There is no anti-bribery commitment.",
+        "severity": "important",
+        "status": "warning",
+        "reference": "Prevention of Corruption Act, 1988; foreign funders often also require compliance with the US FCPA or UK Bribery Act",
+        "recommendation": "Add a mutual anti-bribery and anti-corruption clause."
       },
       {
         "id": "legal-nudge-legal-name",
@@ -351,7 +399,7 @@
         "category": "Entity constitution",
         "title": "The Nudge Institute's registered name",
         "detail": "The contract uses only the former name, Nudge LifeSkills Foundation. Use \"The Nudge Institute\" (formerly Nudge LifeSkills Foundation).",
-        "severity": "medium",
+        "severity": "important",
         "status": "warning",
         "quote": "This Agreement is made on 3 August 2026 between Nudge LifeSkills Foundation (\"NLF\"), a company registered under Section 8 of the Companies Act, 2013, and Wren Valley Collective, a trust registered in Pune (\"the Organisation\").",
         "page": 1,
@@ -365,58 +413,10 @@
         "category": "Entity constitution",
         "title": "Authority of The Nudge Institute's signatory",
         "detail": "The contract does not say who signs for the company or under what authority. Its Board acts or delegates (AoA art. 30 and 35), so cite the resolution or delegation.",
-        "severity": "medium",
+        "severity": "confirm",
         "status": "warning",
         "reference": "Companies Act, 2013 s.179 (powers of the Board); AoA art. 30 (delegation to committees) and art. 35 (CEO, manager and other officers appointed by the Board)",
         "recommendation": "Name the company's signatory and their authority (Board resolution or delegation of powers), and keep a copy with the signed contract."
-      },
-      {
-        "id": "legal-it-pan",
-        "ruleKey": "legal:it-pan",
-        "check": "legal",
-        "category": "Income tax",
-        "title": "PAN details",
-        "detail": "Neither party's PAN appears in the contract.",
-        "severity": "low",
-        "status": "warning",
-        "reference": "Income-tax Act: PAN is needed for receipts, TDS credit and donor reporting",
-        "recommendation": "Include each party's PAN in the parties clause or a schedule."
-      },
-      {
-        "id": "legal-it-registration",
-        "ruleKey": "legal:it-registration",
-        "check": "legal",
-        "category": "Income tax",
-        "title": "Tax-exempt status and donor receipts",
-        "detail": "The recipient's tax-exempt registration and receipt process are not mentioned.",
-        "severity": "low",
-        "status": "warning",
-        "reference": "Income-tax Act (1961 Act s.12A/12AB and s.80G, Form 10BE; carried into the Income-tax Act, 2025 from 1 April 2026)",
-        "recommendation": "State the recipient's 12A/12AB and 80G registration numbers and when the donation receipt (Form 10BE or its successor) will be issued."
-      },
-      {
-        "id": "legal-stamp-duty",
-        "ruleKey": "legal:stamp-duty",
-        "check": "legal",
-        "category": "Stamp duty & execution",
-        "title": "Stamp duty",
-        "detail": "Stamp duty is not mentioned.",
-        "severity": "low",
-        "status": "warning",
-        "reference": "Indian Stamp Act, 1899, s.35 and state stamp acts: an unstamped agreement is not admissible in evidence until duty and penalty are paid",
-        "recommendation": "Execute the agreement on stamp paper or e-stamp of the right value for the state of execution, and say which party bears the duty."
-      },
-      {
-        "id": "legal-ethics-anti-bribery",
-        "ruleKey": "legal:ethics-anti-bribery",
-        "check": "legal",
-        "category": "Anti-corruption & sanctions",
-        "title": "Anti-bribery commitment",
-        "detail": "There is no anti-bribery commitment.",
-        "severity": "low",
-        "status": "warning",
-        "reference": "Prevention of Corruption Act, 1988; foreign funders often also require compliance with the US FCPA or UK Bribery Act",
-        "recommendation": "Add a mutual anti-bribery and anti-corruption clause."
       },
       {
         "id": "legal-law-governing",
@@ -628,6 +628,21 @@
       ],
       "programmeRows": 1,
       "inRepository": []
+    },
+    "deal": {
+      "entity": "The/Nudge",
+      "role": null,
+      "paper": {
+        "kind": "theirs",
+        "label": "Not one of our templates: likely the counterparty's draft. Review for risk and push back."
+      },
+      "funds": [
+        {
+          "key": "donor",
+          "label": "Donor in the contract register: Harbourline Finance. Pass the donor's terms on to whoever spends the money."
+        }
+      ],
+      "escalate": []
     }
   }
 }

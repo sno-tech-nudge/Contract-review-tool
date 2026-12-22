@@ -5,8 +5,9 @@ import { currentUser } from "@/lib/users";
 import { LEGAL_RULES } from "@/lib/checks/legal/rules";
 import { cleanConditions, describeCondition } from "@/lib/checks/facts";
 import { logLearning } from "@/lib/learning";
+import { SEVERITY_ORDER } from "@/lib/review/types";
 
-const SEVERITIES = ["critical", "high", "medium", "low", "info"];
+const SEVERITIES: string[] = SEVERITY_ORDER;
 
 // Change a built-in legal or entity rule: switch it on or off, set a different
 // severity ("" goes back to the rule's own), or set exceptions.

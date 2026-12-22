@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { contractTypeLabel } from "@/lib/contracts/types";
-import { riskBand, type CheckKind, type ReviewResult } from "@/lib/review/types";
+import { readResult, riskBand, topPoints, type CheckKind, type ReviewResult } from "@/lib/review/types";
 import { PrintButton } from "@/components/review/PrintButton";
 import { SeverityBadge, StatusIcon, formatDate } from "@/components/ui";
 
@@ -19,9 +19,11 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
   const { id } = await params;
   const review = await prisma.review.findUnique({ where: { id }, include: { document: true } });
   if (!review) notFound();
-  const result = JSON.parse(review.resultJson) as ReviewResult;
+  const result = readResult(review.resultJson);
   const band = riskBand(review.riskScore);
   const open = result.findings.filter((f) => f.status !== "pass");
+  const top = topPoints(result.findings);
+  const deal = result.deal;
 
   return (
     <main className="report">
@@ -58,6 +60,48 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
 
       <h2>Summary</h2>
       <p style={{ fontSize: "var(--text-sm)", maxWidth: "none" }}>{result.summary}</p>
+
+      {deal && deal.escalate.length > 0 && (
+        <div className="escalate" style={{ margin: "var(--space-4) 0" }}>
+          <span className="kicker">Escalate before signing</span>
+          <ul className="escalate__list" style={{ marginTop: "var(--space-2)" }}>
+            {deal.escalate.map((e) => (
+              <li key={e.key}>{e.reason}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {top.length > 0 && (
+        <>
+          <h2>Start here</h2>
+          <ol style={{ fontSize: "var(--text-sm)", paddingLeft: "var(--space-5)" }}>
+            {top.map((f) => (
+              <li key={f.id} style={{ marginBottom: "var(--space-1)" }}>
+                {f.title} <SeverityBadge severity={f.severity} />
+                {f.page ? <span className="micro"> p.{f.page}</span> : null}
+              </li>
+            ))}
+          </ol>
+        </>
+      )}
+
+      {deal && (
+        <div className="terms" style={{ marginTop: "var(--space-4)" }}>
+          <div className="term">
+            <div className="term__label">Our role</div>
+            <div className="term__value">{deal.role ? deal.role.label : "Not clear: confirm"}</div>
+          </div>
+          <div className="term">
+            <div className="term__label">Whose paper</div>
+            <div className="term__value">{deal.paper.kind === "theirs" ? "Not one of our templates" : deal.paper.templateTitle}</div>
+          </div>
+          <div className="term">
+            <div className="term__label">Source of funds</div>
+            <div className="term__value">{deal.funds.length ? deal.funds.map((f) => f.label.split(":")[0]).join("; ") : "Not stated"}</div>
+          </div>
+        </div>
+      )}
       {result.keyTerms.length > 0 && (
         <div className="terms" style={{ marginTop: "var(--space-4)" }}>
           {result.keyTerms.map((k, i) => (

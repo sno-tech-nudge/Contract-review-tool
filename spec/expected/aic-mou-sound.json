@@ -1,5 +1,5 @@
 {
-  "riskScore": 33,
+  "riskScore": 48,
   "result": {
     "contractType": "mou",
     "entity": "delta",
@@ -10,7 +10,7 @@
     "detectedType": "mou",
     "detectedConfidence": 0.97,
     "detectedLearned": false,
-    "summary": "MoU. 6 issues found, 1 of them serious. Start with: no termination clause.",
+    "summary": "MoU. 7 issues found, none of them critical. Start with: no termination clause; no execution & signatures clause; nothing is said to survive termination.",
     "summarySource": "rules",
     "keyTerms": [
       {
@@ -46,7 +46,7 @@
         "category": "Missing clause",
         "title": "No termination clause",
         "detail": "A standard MoU usually includes a termination clause.",
-        "severity": "high",
+        "severity": "important",
         "status": "issue",
         "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
         "suggestion": {
@@ -61,7 +61,7 @@
         "category": "Missing clause",
         "title": "No execution & signatures clause",
         "detail": "A standard MoU usually includes an execution & signatures clause.",
-        "severity": "medium",
+        "severity": "important",
         "status": "issue",
         "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
         "suggestion": {
@@ -70,13 +70,24 @@
         }
       },
       {
+        "id": "doc-survival",
+        "ruleKey": "doc:survival",
+        "check": "boilerplate",
+        "category": "Document as a whole",
+        "title": "Nothing is said to survive termination",
+        "detail": "The contract has confidentiality terms, but does not say any of them continue after it ends.",
+        "severity": "important",
+        "status": "issue",
+        "recommendation": "Add a survival clause covering confidentiality."
+      },
+      {
         "id": "bp-missing-notices",
         "ruleKey": "bp:missing:notices",
         "check": "boilerplate",
         "category": "Missing clause",
         "title": "No notices clause",
         "detail": "A standard MoU usually includes a notices clause.",
-        "severity": "low",
+        "severity": "drafting",
         "status": "issue",
         "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
         "suggestion": {
@@ -91,7 +102,7 @@
         "category": "Missing clause",
         "title": "No entire agreement clause",
         "detail": "A standard MoU usually includes an entire agreement clause.",
-        "severity": "low",
+        "severity": "drafting",
         "status": "issue",
         "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
         "suggestion": {
@@ -106,7 +117,7 @@
         "category": "Missing clause",
         "title": "No amendment clause",
         "detail": "A standard MoU usually includes an amendment clause.",
-        "severity": "low",
+        "severity": "drafting",
         "status": "issue",
         "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
         "suggestion": {
@@ -121,7 +132,7 @@
         "category": "Missing clause",
         "title": "No branding & publicity clause",
         "detail": "A standard MoU usually includes a branding & publicity clause.",
-        "severity": "low",
+        "severity": "drafting",
         "status": "issue",
         "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
         "suggestion": {
@@ -130,25 +141,13 @@
         }
       },
       {
-        "id": "legal-execution-authority",
-        "ruleKey": "legal:execution-authority",
-        "check": "legal",
-        "category": "Stamp duty & execution",
-        "title": "Signing authority",
-        "detail": "There is no execution block or statement of signing authority.",
-        "severity": "medium",
-        "status": "warning",
-        "reference": "Indian Contract Act, 1872 and the entities' constitutions: signatories need authority (e.g. board resolution) to bind the organisation",
-        "recommendation": "Add an execution block with each signatory's name and designation, and a representation that they are duly authorised."
-      },
-      {
         "id": "legal-it-pan",
         "ruleKey": "legal:it-pan",
         "check": "legal",
         "category": "Income tax",
         "title": "PAN details",
         "detail": "Neither party's PAN appears in the contract.",
-        "severity": "low",
+        "severity": "important",
         "status": "warning",
         "reference": "Income-tax Act: PAN is needed for receipts, TDS credit and donor reporting",
         "recommendation": "Include each party's PAN in the parties clause or a schedule."
@@ -160,7 +159,7 @@
         "category": "Income tax",
         "title": "Tax-exempt status and donor receipts",
         "detail": "The recipient's tax-exempt registration and receipt process are not mentioned.",
-        "severity": "low",
+        "severity": "important",
         "status": "warning",
         "reference": "Income-tax Act (1961 Act s.12A/12AB and s.80G, Form 10BE; carried into the Income-tax Act, 2025 from 1 April 2026)",
         "recommendation": "State the recipient's 12A/12AB and 80G registration numbers and when the donation receipt (Form 10BE or its successor) will be issued."
@@ -172,10 +171,22 @@
         "category": "Stamp duty & execution",
         "title": "Stamp duty",
         "detail": "Stamp duty is not mentioned.",
-        "severity": "low",
+        "severity": "important",
         "status": "warning",
         "reference": "Indian Stamp Act, 1899, s.35 and state stamp acts: an unstamped agreement is not admissible in evidence until duty and penalty are paid",
         "recommendation": "Execute the agreement on stamp paper or e-stamp of the right value for the state of execution, and say which party bears the duty."
+      },
+      {
+        "id": "legal-execution-authority",
+        "ruleKey": "legal:execution-authority",
+        "check": "legal",
+        "category": "Stamp duty & execution",
+        "title": "Signing authority",
+        "detail": "There is no execution block or statement of signing authority.",
+        "severity": "important",
+        "status": "warning",
+        "reference": "Indian Contract Act, 1872 and the entities' constitutions: signatories need authority (e.g. board resolution) to bind the organisation",
+        "recommendation": "Add an execution block with each signatory's name and designation, and a representation that they are duly authorised."
       },
       {
         "id": "legal-ethics-anti-bribery",
@@ -184,10 +195,24 @@
         "category": "Anti-corruption & sanctions",
         "title": "Anti-bribery commitment",
         "detail": "There is no anti-bribery commitment.",
-        "severity": "low",
+        "severity": "important",
         "status": "warning",
         "reference": "Prevention of Corruption Act, 1988; foreign funders often also require compliance with the US FCPA or UK Bribery Act",
         "recommendation": "Add a mutual anti-bribery and anti-corruption clause."
+      },
+      {
+        "id": "legal-ip-assignment",
+        "ruleKey": "legal:ip-assignment",
+        "check": "legal",
+        "category": "Intellectual property",
+        "title": "Assignment of copyright and other IP",
+        "detail": "The contract only says the work will vest in or belong to a party. A present written assignment is stronger.",
+        "severity": "important",
+        "status": "warning",
+        "quote": "Intellectual property Each party retains ownership of its existing intellectual property.",
+        "page": 2,
+        "reference": "Copyright Act, 1957, s.18 and s.19: an assignment must be in writing and should identify the work, the rights, the duration and the territory; if no duration is stated it is five years (s.19(5)) and if no territory is stated it is India (s.19(6))",
+        "recommendation": "Use a present assignment (\"hereby assigns\") of all rights in the work, worldwide and for the full term of protection, rather than only saying the work \"shall vest\"."
       },
       {
         "id": "legal-law-governing",
@@ -374,13 +399,23 @@
       "basisCount": 0
     },
     "checksRun": {
-      "legalRules": 13,
+      "legalRules": 14,
       "businessRules": 3,
       "repositoryDocs": 0,
       "libraryClauses": 0
     },
     "ai": {
       "status": "off"
+    },
+    "deal": {
+      "entity": "AIC delta",
+      "role": null,
+      "paper": {
+        "kind": "theirs",
+        "label": "Not one of our templates: likely the counterparty's draft. Review for risk and push back."
+      },
+      "funds": [],
+      "escalate": []
     }
   }
 }

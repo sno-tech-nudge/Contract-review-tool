@@ -15,7 +15,7 @@ export type IngestOptions = {
   kind: "REPOSITORY" | "REVIEW";
   title?: string;
   contractType?: ContractType | "";
-  entity?: string; // nudge | delta | spark; detected when not given
+  entity?: string; // nudge | delta | spark | ntpl | usa; detected when not given
   counterparty?: string;
   tags?: string;
   isTemplate?: boolean;

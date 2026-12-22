@@ -118,7 +118,7 @@ export function SopContent() {
           <li>On Review (the home page), drop the contract into the upload box. For a scanned PDF, keep the tab open until text recognition finishes.</li>
           <li>Leave the type on &ldquo;Detect automatically&rdquo; unless you know it; you can change it afterwards.</li>
           <li>When the review opens, check the contract type and entity under the title. If either is wrong, pick the right one and the checks re-run. &ldquo;from the contract register&rdquo; means the register decided the type because the title did not.</li>
-          <li>Read the Overview: risk score, summary, key terms, the register card, contract facts and &ldquo;Start here&rdquo;.</li>
+          <li>Read the Overview: risk score, summary, &ldquo;Start here&rdquo; (the points that matter most), anything to escalate, the deal (our role, whose paper, source of funds), key terms, the register card and contract facts. Check our role first: every judgement of a clause depends on which side we are on.</li>
           <li>Work through Boilerplate, Legal and Business. Click a quote to jump to the passage; copy suggested wording where offered. Press j and k to step through findings.</li>
           <li>Use Export report for a printable copy to send with the contract for sign-off.</li>
         </ol>
@@ -285,6 +285,10 @@ export function SopContent() {
         <dl className="sop__terms">
           <dt>Finding</dt>
           <dd>One result of a check: an issue (clay, needs fixing), a check (gold, look at it) or a pass (moss, addressed).</dd>
+          <dt>Severity</dt>
+          <dd>Critical: could make the contract invalid, unenforceable or non-compliant, or expose us to significant loss; fix before signing. Important: weakens our position or is likely to cause a dispute; should be fixed. Drafting: grammar, consistency or formatting. Confirm: a fact the tool cannot verify, such as an address, a registration or who signs.</dd>
+          <dt>Escalate</dt>
+          <dd>Goes to the CS, senior management or external counsel: unlimited liability for us, a restraint that binds us, assigning our own IP, foreign law or a foreign counterparty, FCRA funds passing on, guarantees or advances, property, related parties, or litigation.</dd>
           <dt>Risk score</dt>
           <dd>0 to 100 from the open issues and checks, weighted by severity: under 20 low risk, 20 to 49 needs attention, 50 and above high risk.</dd>
           <dt>Repository</dt>

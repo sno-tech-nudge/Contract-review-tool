@@ -1,7 +1,14 @@
 // Canonical value lists for contract types and clause types, with the keyword
 // signals used to classify them. Labels are what the UI shows.
 
-export type Severity = "critical" | "high" | "medium" | "low" | "info";
+// How serious a finding is, as the legal review approach defines it:
+// critical (must be fixed before signing), important (should be fixed),
+// drafting (wording, consistency, formatting), confirm (a fact the tool cannot
+// verify), info (passed checks and notes).
+export type Severity = "critical" | "important" | "drafting" | "confirm" | "info";
+// How much an expected clause matters when it is missing: a finer scale of its
+// own, turned into a finding severity by importanceSeverity().
+export type Importance = "critical" | "high" | "medium" | "low" | "info";
 
 export const CONTRACT_TYPES = {
   grant: {
@@ -69,7 +76,7 @@ type ClauseDef = {
   heading: string[]; // strong signals when they appear in the clause heading
   body: string[]; // weaker signals counted in the clause text
   strong?: string[]; // phrases that settle it on their own ("entire agreement", "unspent")
-  importance: Severity; // how serious it is when an expected clause is missing
+  importance: Importance; // how serious it is when an expected clause is missing
 };
 
 export const CLAUSE_TYPES = {

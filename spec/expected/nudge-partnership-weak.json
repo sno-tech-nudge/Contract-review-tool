@@ -1,5 +1,5 @@
 {
-  "riskScore": 90,
+  "riskScore": 92,
   "result": {
     "contractType": "partnership",
     "entity": "nudge",
@@ -14,7 +14,7 @@
     "detectedType": "partnership",
     "detectedConfidence": 0.92,
     "detectedLearned": false,
-    "summary": "Partnership / collaboration, worth ₹50 lakh. 23 issues found, 7 of them serious. Start with: no term & duration clause; no termination clause; no dispute resolution clause.",
+    "summary": "Partnership / collaboration, worth ₹50 lakh. 23 issues found, none of them critical. Start with: no term & duration clause; no termination clause; no dispute resolution clause.",
     "summarySource": "rules",
     "keyTerms": [
       {
@@ -44,7 +44,7 @@
         "category": "Missing clause",
         "title": "No term & duration clause",
         "detail": "A standard partnership / collaboration usually includes a term & duration clause.",
-        "severity": "high",
+        "severity": "important",
         "status": "issue",
         "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
         "suggestion": {
@@ -59,7 +59,7 @@
         "category": "Missing clause",
         "title": "No termination clause",
         "detail": "A standard partnership / collaboration usually includes a termination clause.",
-        "severity": "high",
+        "severity": "important",
         "status": "issue",
         "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
         "suggestion": {
@@ -74,7 +74,7 @@
         "category": "Missing clause",
         "title": "No dispute resolution clause",
         "detail": "A standard partnership / collaboration usually includes a dispute resolution clause.",
-        "severity": "high",
+        "severity": "important",
         "status": "issue",
         "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
         "suggestion": {
@@ -89,53 +89,9 @@
         "category": "Missing clause",
         "title": "No payment & disbursement clause",
         "detail": "A standard partnership / collaboration usually includes a payment & disbursement clause.",
-        "severity": "high",
+        "severity": "important",
         "status": "issue",
         "recommendation": "Add the clause, or confirm with the counterparty why it has been left out."
-      },
-      {
-        "id": "bp-missing-confidentiality",
-        "ruleKey": "bp:missing:confidentiality",
-        "check": "boilerplate",
-        "category": "Missing clause",
-        "title": "No confidentiality clause",
-        "detail": "A standard partnership / collaboration usually includes a confidentiality clause.",
-        "severity": "high",
-        "status": "issue",
-        "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
-        "suggestion": {
-          "text": "Each Party shall keep confidential all non-public information received from the other Party in connection with this Agreement and shall use it only for the purposes of this Agreement. This obligation does not apply to information that is or becomes public through no fault of the receiving Party, or that must be disclosed by law, regulation or order of a competent authority. These obligations shall survive for three (3) years after the expiry or termination of this Agreement.",
-          "source": "Starter clause library (review with legal before use)"
-        }
-      },
-      {
-        "id": "bp-missing-indemnity",
-        "ruleKey": "bp:missing:indemnity",
-        "check": "boilerplate",
-        "category": "Missing clause",
-        "title": "No indemnity clause",
-        "detail": "A standard partnership / collaboration usually includes an indemnity clause.",
-        "severity": "high",
-        "status": "issue",
-        "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
-        "suggestion": {
-          "text": "Each Party shall indemnify the other Party against direct losses arising from its own breach of this Agreement, wilful misconduct or gross negligence. Neither Party shall be liable for indirect, consequential or special losses.",
-          "source": "Starter clause library (review with legal before use)"
-        }
-      },
-      {
-        "id": "legal-nudge-no-share-capital",
-        "ruleKey": "legal:nudge-no-share-capital",
-        "check": "legal",
-        "category": "Entity constitution",
-        "title": "No shares to issue",
-        "detail": "The contract has the company issue or allot shares or securities. It is limited by guarantee and has no share capital.",
-        "severity": "high",
-        "status": "issue",
-        "quote": "Shares In consideration of Kestrel's investment, Nudge shall issue and allot to Kestrel equity shares representing 10% of its share capital.",
-        "page": 1,
-        "reference": "MoA heading and cl. 7 to 8 (limited by guarantee, no share capital); AoA art. 4(ii) (no invitation to the public to subscribe for securities) and art. 27(iii)(e) (issue of securities needs the first directors' consent)",
-        "recommendation": "Remove the obligation to issue shares or securities. The company is limited by guarantee and has no share capital; any other security needs the first directors' consent under AoA art. 27(iii)(e)."
       },
       {
         "id": "bp-missing-fund_use",
@@ -144,7 +100,7 @@
         "category": "Missing clause",
         "title": "No use of funds clause",
         "detail": "A standard partnership / collaboration usually includes an use of funds clause.",
-        "severity": "medium",
+        "severity": "important",
         "status": "issue",
         "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
         "suggestion": {
@@ -159,7 +115,7 @@
         "category": "Missing clause",
         "title": "No reporting & monitoring clause",
         "detail": "A standard partnership / collaboration usually includes a reporting & monitoring clause.",
-        "severity": "medium",
+        "severity": "important",
         "status": "issue",
         "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
         "suggestion": {
@@ -174,7 +130,7 @@
         "category": "Missing clause",
         "title": "No audit & records clause",
         "detail": "A standard partnership / collaboration usually includes an audit & records clause.",
-        "severity": "medium",
+        "severity": "important",
         "status": "issue",
         "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
         "suggestion": {
@@ -189,11 +145,26 @@
         "category": "Missing clause",
         "title": "No unspent funds & refund clause",
         "detail": "A standard partnership / collaboration usually includes an unspent funds & refund clause.",
-        "severity": "medium",
+        "severity": "important",
         "status": "issue",
         "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
         "suggestion": {
           "text": "Any portion of the Grant that remains unspent at the end of the Project, or that is not used in accordance with this Agreement, shall be returned to the Grantor within thirty (30) days of a written request, unless the Parties agree in writing to its use for another purpose consistent with the Project.",
+          "source": "Starter clause library (review with legal before use)"
+        }
+      },
+      {
+        "id": "bp-missing-confidentiality",
+        "ruleKey": "bp:missing:confidentiality",
+        "check": "boilerplate",
+        "category": "Missing clause",
+        "title": "No confidentiality clause",
+        "detail": "A standard partnership / collaboration usually includes a confidentiality clause.",
+        "severity": "important",
+        "status": "issue",
+        "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
+        "suggestion": {
+          "text": "Each Party shall keep confidential all non-public information received from the other Party in connection with this Agreement and shall use it only for the purposes of this Agreement. This obligation does not apply to information that is or becomes public through no fault of the receiving Party, or that must be disclosed by law, regulation or order of a competent authority. These obligations shall survive for three (3) years after the expiry or termination of this Agreement.",
           "source": "Starter clause library (review with legal before use)"
         }
       },
@@ -204,7 +175,7 @@
         "category": "Missing clause",
         "title": "No intellectual property clause",
         "detail": "A standard partnership / collaboration usually includes an intellectual property clause.",
-        "severity": "medium",
+        "severity": "important",
         "status": "issue",
         "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
         "suggestion": {
@@ -219,7 +190,7 @@
         "category": "Missing clause",
         "title": "No data protection clause",
         "detail": "A standard partnership / collaboration usually includes a data protection clause.",
-        "severity": "medium",
+        "severity": "important",
         "status": "issue",
         "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
         "suggestion": {
@@ -234,7 +205,7 @@
         "category": "Missing clause",
         "title": "No anti-bribery & ethics clause",
         "detail": "A standard partnership / collaboration usually includes an anti-bribery & ethics clause.",
-        "severity": "medium",
+        "severity": "important",
         "status": "issue",
         "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
         "suggestion": {
@@ -249,11 +220,26 @@
         "category": "Missing clause",
         "title": "No compliance with laws clause",
         "detail": "A standard partnership / collaboration usually includes a compliance with laws clause.",
-        "severity": "medium",
+        "severity": "important",
         "status": "issue",
         "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
         "suggestion": {
           "text": "Each Party shall comply with all laws applicable to it in performing this Agreement, including, where applicable, the Foreign Contribution (Regulation) Act, 2010, the Companies Act, 2013 and the Income-tax Act.",
+          "source": "Starter clause library (review with legal before use)"
+        }
+      },
+      {
+        "id": "bp-missing-indemnity",
+        "ruleKey": "bp:missing:indemnity",
+        "check": "boilerplate",
+        "category": "Missing clause",
+        "title": "No indemnity clause",
+        "detail": "A standard partnership / collaboration usually includes an indemnity clause.",
+        "severity": "important",
+        "status": "issue",
+        "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
+        "suggestion": {
+          "text": "Each Party shall indemnify the other Party against direct losses arising from its own breach of this Agreement, wilful misconduct or gross negligence. Neither Party shall be liable for indirect, consequential or special losses.",
           "source": "Starter clause library (review with legal before use)"
         }
       },
@@ -264,7 +250,7 @@
         "category": "Missing clause",
         "title": "No safeguarding clause",
         "detail": "A standard partnership / collaboration usually includes a safeguarding clause.",
-        "severity": "medium",
+        "severity": "important",
         "status": "issue",
         "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
         "suggestion": {
@@ -279,7 +265,7 @@
         "category": "Missing clause",
         "title": "No assignment & subcontracting clause",
         "detail": "A standard partnership / collaboration usually includes an assignment & subcontracting clause.",
-        "severity": "medium",
+        "severity": "important",
         "status": "issue",
         "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
         "suggestion": {
@@ -294,7 +280,7 @@
         "category": "Entity constitution",
         "title": "The Nudge Institute's registered name",
         "detail": "The company is named \"Nudge Foundation Private Limited\": it adds \"Limited\" or \"Private\", which the registered name does not have. The registered name is \"The Nudge Institute\" (formerly Nudge LifeSkills Foundation).",
-        "severity": "medium",
+        "severity": "important",
         "status": "issue",
         "quote": "This Partnership Agreement is made on 2 April 2026 between Nudge Foundation Private Limited, a trust registered under the Indian Trusts Act, 1882, having its registered office in Bengaluru, Karnataka (\"Nudge\"), and Kestrel Ventures Private Limited, a company incorporated under th",
         "page": 1,
@@ -308,12 +294,26 @@
         "category": "Entity constitution",
         "title": "The Nudge Institute described as a Section 8 company",
         "detail": "The company is described as \"a trust registered\", but it is a Section 8 company limited by guarantee, with no share capital.",
-        "severity": "medium",
+        "severity": "important",
         "status": "issue",
         "quote": "This Partnership Agreement is made on 2 April 2026 between Nudge Foundation Private Limited, a trust registered under the Indian Trusts Act, 1882, having its registered office in Bengaluru, Karnataka (\"Nudge\"), and Kestrel Ventures Private Limited, a company incorporated under th",
         "page": 1,
         "reference": "MoA heading: incorporated under s.8 of the Companies Act, 2013, limited by guarantee and not having share capital; AoA art. 4",
         "recommendation": "Describe the company as incorporated under section 8 of the Companies Act, 2013 (not for profit, limited by guarantee), not as a trust, society or company with share capital."
+      },
+      {
+        "id": "legal-nudge-no-share-capital",
+        "ruleKey": "legal:nudge-no-share-capital",
+        "check": "legal",
+        "category": "Entity constitution",
+        "title": "No shares to issue",
+        "detail": "The contract has the company issue or allot shares or securities. It is limited by guarantee and has no share capital.",
+        "severity": "important",
+        "status": "issue",
+        "quote": "Shares In consideration of Kestrel's investment, Nudge shall issue and allot to Kestrel equity shares representing 10% of its share capital.",
+        "page": 1,
+        "reference": "MoA heading and cl. 7 to 8 (limited by guarantee, no share capital); AoA art. 4(ii) (no invitation to the public to subscribe for securities) and art. 27(iii)(e) (issue of securities needs the first directors' consent)",
+        "recommendation": "Remove the obligation to issue shares or securities. The company is limited by guarantee and has no share capital; any other security needs the first directors' consent under AoA art. 27(iii)(e)."
       },
       {
         "id": "bp-missing-notices",
@@ -322,7 +322,7 @@
         "category": "Missing clause",
         "title": "No notices clause",
         "detail": "A standard partnership / collaboration usually includes a notices clause.",
-        "severity": "low",
+        "severity": "drafting",
         "status": "issue",
         "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
         "suggestion": {
@@ -337,7 +337,7 @@
         "category": "Missing clause",
         "title": "No entire agreement clause",
         "detail": "A standard partnership / collaboration usually includes an entire agreement clause.",
-        "severity": "low",
+        "severity": "drafting",
         "status": "issue",
         "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
         "suggestion": {
@@ -352,7 +352,7 @@
         "category": "Missing clause",
         "title": "No amendment clause",
         "detail": "A standard partnership / collaboration usually includes an amendment clause.",
-        "severity": "low",
+        "severity": "drafting",
         "status": "issue",
         "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
         "suggestion": {
@@ -367,7 +367,7 @@
         "category": "Entity constitution",
         "title": "The Nudge Institute's registered office",
         "detail": "The registered office is given outside Haryana. The MoA places it in Haryana; call any other address an operating address.",
-        "severity": "low",
+        "severity": "confirm",
         "status": "issue",
         "quote": "This Partnership Agreement is made on 2 April 2026 between Nudge Foundation Private Limited, a trust registered under the Indian Trusts Act, 1882, having its registered office in Bengaluru, Karnataka (\"Nudge\"), and Kestrel Ventures Private Limited, a company incorporated under th",
         "page": 1,
@@ -375,18 +375,40 @@
         "recommendation": "Give the registered office in Haryana as on the company's records, or label any other address as an operating or correspondence address."
       },
       {
-        "id": "legal-nudge-objects",
-        "ruleKey": "legal:nudge-objects",
+        "id": "legal-it-pan",
+        "ruleKey": "legal:it-pan",
         "check": "legal",
-        "category": "Entity constitution",
-        "title": "Purpose within The Nudge Institute's objects",
-        "detail": "Part of this contract may fall outside the company's objects. A Section 8 company may act only to further the objects in its MoA.",
-        "severity": "high",
+        "category": "Income tax",
+        "title": "PAN details",
+        "detail": "Neither party's PAN appears in the contract.",
+        "severity": "important",
         "status": "warning",
-        "quote": "Purpose The parties shall jointly operate a chain of retail stores and carry out trading in goods for profit.",
-        "page": 1,
-        "reference": "MoA cl. 3A(a) to (c) (poverty alleviation, livelihoods and skills, development-sector capacity building) and 3B; Companies Act, 2013 s.8(1)",
-        "recommendation": "Make sure the contract furthers the objects in MoA clause 3A: poverty alleviation, livelihoods, skills and education for weaker sections, and building the development sector. Anything else needs a clear link to those objects."
+        "reference": "Income-tax Act: PAN is needed for receipts, TDS credit and donor reporting",
+        "recommendation": "Include each party's PAN in the parties clause or a schedule."
+      },
+      {
+        "id": "legal-it-registration",
+        "ruleKey": "legal:it-registration",
+        "check": "legal",
+        "category": "Income tax",
+        "title": "Tax-exempt status and donor receipts",
+        "detail": "The recipient's tax-exempt registration and receipt process are not mentioned.",
+        "severity": "important",
+        "status": "warning",
+        "reference": "Income-tax Act (1961 Act s.12A/12AB and s.80G, Form 10BE; carried into the Income-tax Act, 2025 from 1 April 2026)",
+        "recommendation": "State the recipient's 12A/12AB and 80G registration numbers and when the donation receipt (Form 10BE or its successor) will be issued."
+      },
+      {
+        "id": "legal-stamp-duty",
+        "ruleKey": "legal:stamp-duty",
+        "check": "legal",
+        "category": "Stamp duty & execution",
+        "title": "Stamp duty",
+        "detail": "Stamp duty is not mentioned.",
+        "severity": "important",
+        "status": "warning",
+        "reference": "Indian Stamp Act, 1899, s.35 and state stamp acts: an unstamped agreement is not admissible in evidence until duty and penalty are paid",
+        "recommendation": "Execute the agreement on stamp paper or e-stamp of the right value for the state of execution, and say which party bears the duty."
       },
       {
         "id": "legal-law-dispute-forum",
@@ -395,10 +417,36 @@
         "category": "Governing law & disputes",
         "title": "Dispute forum",
         "detail": "The contract does not say how or where disputes will be resolved.",
-        "severity": "medium",
+        "severity": "important",
         "status": "warning",
         "reference": "Arbitration and Conciliation Act, 1996: the seat decides which courts supervise the arbitration",
         "recommendation": "Provide for amicable resolution first, then arbitration seated in an Indian city (or the courts of that city)."
+      },
+      {
+        "id": "legal-ethics-anti-bribery",
+        "ruleKey": "legal:ethics-anti-bribery",
+        "check": "legal",
+        "category": "Anti-corruption & sanctions",
+        "title": "Anti-bribery commitment",
+        "detail": "There is no anti-bribery commitment.",
+        "severity": "important",
+        "status": "warning",
+        "reference": "Prevention of Corruption Act, 1988; foreign funders often also require compliance with the US FCPA or UK Bribery Act",
+        "recommendation": "Add a mutual anti-bribery and anti-corruption clause."
+      },
+      {
+        "id": "legal-nudge-objects",
+        "ruleKey": "legal:nudge-objects",
+        "check": "legal",
+        "category": "Entity constitution",
+        "title": "Purpose within The Nudge Institute's objects",
+        "detail": "Part of this contract may fall outside the company's objects. A Section 8 company may act only to further the objects in its MoA.",
+        "severity": "important",
+        "status": "warning",
+        "quote": "Purpose The parties shall jointly operate a chain of retail stores and carry out trading in goods for profit.",
+        "page": 1,
+        "reference": "MoA cl. 3A(a) to (c) (poverty alleviation, livelihoods and skills, development-sector capacity building) and 3B; Companies Act, 2013 s.8(1)",
+        "recommendation": "Make sure the contract furthers the objects in MoA clause 3A: poverty alleviation, livelihoods, skills and education for weaker sections, and building the development sector. Anything else needs a clear link to those objects."
       },
       {
         "id": "legal-nudge-territory",
@@ -407,7 +455,7 @@
         "category": "Entity constitution",
         "title": "Activities within India",
         "detail": "The contract mentions activities outside India. The company's objects extend to the territory of India only.",
-        "severity": "medium",
+        "severity": "important",
         "status": "warning",
         "quote": "Overseas operations The parties shall also set up overseas operations in Singapore and Dubai under this Agreement.",
         "page": 2,
@@ -421,7 +469,7 @@
         "category": "Entity constitution",
         "title": "Not carried out on a commercial basis",
         "detail": "The contract has a profit or revenue share, commission, margin or mark-up. The MoA says none of the company's objects is carried out on a commercial basis.",
-        "severity": "medium",
+        "severity": "important",
         "status": "warning",
         "quote": "Revenue share Nudge shall receive a revenue share of 20% of the gross revenues of the stores, and a commission of 5% on every sale it introduces.",
         "page": 1,
@@ -435,7 +483,7 @@
         "category": "Entity constitution",
         "title": "Investments, joint ventures and subsidiaries",
         "detail": "The contract involves an investment, joint venture or subsidiary. The MoA allows these only with entities with similar objectives, and the AoA needs the first directors' consent.",
-        "severity": "medium",
+        "severity": "important",
         "status": "warning",
         "quote": "Shares In consideration of Kestrel's investment, Nudge shall issue and allot to Kestrel equity shares representing 10% of its share capital.",
         "page": 1,
@@ -449,7 +497,7 @@
         "category": "Entity constitution",
         "title": "Borrowing, guarantees and charges",
         "detail": "The company would borrow, give a guarantee or create a charge. AoA art. 27(iii) needs the first directors' consent for this.",
-        "severity": "medium",
+        "severity": "important",
         "status": "warning",
         "quote": "Loan Kestrel shall advance a loan of Rs. 50,00,000 to Nudge, secured by the creation of a charge over Nudge's bank accounts.",
         "page": 1,
@@ -463,7 +511,7 @@
         "category": "Entity constitution",
         "title": "Use of The Nudge Institute's name and logo",
         "detail": "The other party may use the company's name, logo or images without case-by-case approval. AoA art. 27(iii)(p) needs the first directors' consent to license the brand.",
-        "severity": "medium",
+        "severity": "important",
         "status": "warning",
         "quote": "Brand Kestrel may use the name and logo of Nudge on its products, website and stores during the term.",
         "page": 2,
@@ -477,7 +525,7 @@
         "category": "Entity constitution",
         "title": "Use of The Nudge Institute's common seal",
         "detail": "The contract is to be executed under the company's seal without referring to a Board resolution. AoA art. 37 requires one, with two directors and the secretary present and signing.",
-        "severity": "medium",
+        "severity": "important",
         "status": "warning",
         "quote": "Common seal The common seal of Nudge shall be affixed hereto in the presence of any one employee.",
         "page": 2,
@@ -491,58 +539,10 @@
         "category": "Entity constitution",
         "title": "Authority of The Nudge Institute's signatory",
         "detail": "The contract does not say who signs for the company or under what authority. Its Board acts or delegates (AoA art. 30 and 35), so cite the resolution or delegation.",
-        "severity": "medium",
+        "severity": "confirm",
         "status": "warning",
         "reference": "Companies Act, 2013 s.179 (powers of the Board); AoA art. 30 (delegation to committees) and art. 35 (CEO, manager and other officers appointed by the Board)",
         "recommendation": "Name the company's signatory and their authority (Board resolution or delegation of powers), and keep a copy with the signed contract."
-      },
-      {
-        "id": "legal-it-pan",
-        "ruleKey": "legal:it-pan",
-        "check": "legal",
-        "category": "Income tax",
-        "title": "PAN details",
-        "detail": "Neither party's PAN appears in the contract.",
-        "severity": "low",
-        "status": "warning",
-        "reference": "Income-tax Act: PAN is needed for receipts, TDS credit and donor reporting",
-        "recommendation": "Include each party's PAN in the parties clause or a schedule."
-      },
-      {
-        "id": "legal-it-registration",
-        "ruleKey": "legal:it-registration",
-        "check": "legal",
-        "category": "Income tax",
-        "title": "Tax-exempt status and donor receipts",
-        "detail": "The recipient's tax-exempt registration and receipt process are not mentioned.",
-        "severity": "low",
-        "status": "warning",
-        "reference": "Income-tax Act (1961 Act s.12A/12AB and s.80G, Form 10BE; carried into the Income-tax Act, 2025 from 1 April 2026)",
-        "recommendation": "State the recipient's 12A/12AB and 80G registration numbers and when the donation receipt (Form 10BE or its successor) will be issued."
-      },
-      {
-        "id": "legal-stamp-duty",
-        "ruleKey": "legal:stamp-duty",
-        "check": "legal",
-        "category": "Stamp duty & execution",
-        "title": "Stamp duty",
-        "detail": "Stamp duty is not mentioned.",
-        "severity": "low",
-        "status": "warning",
-        "reference": "Indian Stamp Act, 1899, s.35 and state stamp acts: an unstamped agreement is not admissible in evidence until duty and penalty are paid",
-        "recommendation": "Execute the agreement on stamp paper or e-stamp of the right value for the state of execution, and say which party bears the duty."
-      },
-      {
-        "id": "legal-ethics-anti-bribery",
-        "ruleKey": "legal:ethics-anti-bribery",
-        "check": "legal",
-        "category": "Anti-corruption & sanctions",
-        "title": "Anti-bribery commitment",
-        "detail": "There is no anti-bribery commitment.",
-        "severity": "low",
-        "status": "warning",
-        "reference": "Prevention of Corruption Act, 1988; foreign funders often also require compliance with the US FCPA or UK Bribery Act",
-        "recommendation": "Add a mutual anti-bribery and anti-corruption clause."
       },
       {
         "id": "legal-gst-sponsorship",
@@ -684,6 +684,16 @@
     },
     "ai": {
       "status": "off"
+    },
+    "deal": {
+      "entity": "The/Nudge",
+      "role": null,
+      "paper": {
+        "kind": "theirs",
+        "label": "Not one of our templates: likely the counterparty's draft. Review for risk and push back."
+      },
+      "funds": [],
+      "escalate": []
     }
   }
 }

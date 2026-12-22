@@ -794,3 +794,9 @@ button.term__value:hover { text-decoration-color: var(--brown-700); }
 .sop__terms { display: grid; grid-template-columns: minmax(120px, 160px) 1fr; gap: var(--space-2) var(--space-4); margin: 0; }
 .sop__terms dt { color: var(--ink); }
 .sop__terms dd { margin: 0; color: var(--text-muted); }
+
+/* the deal and escalation, at the top of a review */
+.escalate { border-left: 2px solid var(--clay); padding-left: var(--space-4); }
+.escalate .kicker { color: var(--clay); display: inline-flex; align-items: center; gap: var(--space-1); }
+.escalate__list { margin: 0; padding-left: var(--space-5); font-size: var(--text-sm); display: grid; gap: var(--space-1); }
+.deal-funds { display: grid; gap: var(--space-1); }

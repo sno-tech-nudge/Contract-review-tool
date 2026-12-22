@@ -1,5 +1,5 @@
 {
-  "riskScore": 33,
+  "riskScore": 44,
   "result": {
     "contractType": "nda",
     "entity": "nudge",
@@ -14,7 +14,7 @@
     "detectedType": "nda",
     "detectedConfidence": 0.84,
     "detectedLearned": false,
-    "summary": "NDA. 3 issues found, 1 of them serious. Start with: no dispute resolution clause.",
+    "summary": "NDA. 4 issues found, none of them critical. Start with: no dispute resolution clause; no execution & signatures clause; nothing is said to survive termination.",
     "summarySource": "rules",
     "keyTerms": [
       {
@@ -38,7 +38,7 @@
         "category": "Missing clause",
         "title": "No dispute resolution clause",
         "detail": "A standard NDA usually includes a dispute resolution clause.",
-        "severity": "high",
+        "severity": "important",
         "status": "issue",
         "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
         "suggestion": {
@@ -53,7 +53,7 @@
         "category": "Missing clause",
         "title": "No execution & signatures clause",
         "detail": "A standard NDA usually includes an execution & signatures clause.",
-        "severity": "medium",
+        "severity": "important",
         "status": "issue",
         "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
         "suggestion": {
@@ -62,13 +62,24 @@
         }
       },
       {
+        "id": "doc-survival",
+        "ruleKey": "doc:survival",
+        "check": "boilerplate",
+        "category": "Document as a whole",
+        "title": "Nothing is said to survive termination",
+        "detail": "The contract has confidentiality terms, but does not say any of them continue after it ends.",
+        "severity": "important",
+        "status": "issue",
+        "recommendation": "Add a survival clause covering confidentiality."
+      },
+      {
         "id": "bp-missing-definitions",
         "ruleKey": "bp:missing:definitions",
         "check": "boilerplate",
         "category": "Missing clause",
         "title": "No definitions clause",
         "detail": "A standard NDA usually includes a definitions clause.",
-        "severity": "low",
+        "severity": "drafting",
         "status": "issue",
         "recommendation": "Add the clause, or confirm with the counterparty why it has been left out."
       },
@@ -78,7 +89,7 @@
         "check": "boilerplate",
         "category": "Term & duration",
         "status": "warning",
-        "severity": "medium",
+        "severity": "important",
         "title": "Term & duration is drafted unlike anything in the repository",
         "detail": "Closest standard wording is \"Invented NDA template\" at 24% similarity. Compared with \"Invented NDA template\", with names, dates, amounts and other filled-in details left out, it adds \"until either party ends it by notice\" and \"nothing in it\" and 1 more; and leaves out \"for period of years from the execution date\" and \"the obligations of confidentiality\" and 1 more.",
         "quote": "3. Term This Agreement shall remain in force until either party ends it by notice, and nothing in it shall restrict the Recipient once it has ended.",
@@ -96,7 +107,7 @@
         "check": "boilerplate",
         "category": "Confidentiality",
         "status": "warning",
-        "severity": "medium",
+        "severity": "important",
         "title": "Confidentiality differs from standard wording",
         "detail": "Closest standard wording is \"Invented NDA template\" at 39% similarity. Compared with \"Invented NDA template\", with names, dates, amounts and other filled-in details left out, it adds \"need not\" and \"any\" and 4 more; and leaves out \"within days of\" and \"companys written request the\" and 3 more.",
         "quote": "4. Return of information The Recipient need not return or destroy any Confidential Information, and may keep copies of it, in any form, for its own records, its future programmes and its work with…",
@@ -109,28 +120,40 @@
         }
       },
       {
+        "id": "legal-it-registration",
+        "ruleKey": "legal:it-registration",
+        "check": "legal",
+        "category": "Income tax",
+        "title": "Tax-exempt status and donor receipts",
+        "detail": "The recipient's tax-exempt registration and receipt process are not mentioned.",
+        "severity": "important",
+        "status": "warning",
+        "reference": "Income-tax Act (1961 Act s.12A/12AB and s.80G, Form 10BE; carried into the Income-tax Act, 2025 from 1 April 2026)",
+        "recommendation": "State the recipient's 12A/12AB and 80G registration numbers and when the donation receipt (Form 10BE or its successor) will be issued."
+      },
+      {
+        "id": "legal-stamp-duty",
+        "ruleKey": "legal:stamp-duty",
+        "check": "legal",
+        "category": "Stamp duty & execution",
+        "title": "Stamp duty",
+        "detail": "Stamp duty is not mentioned.",
+        "severity": "important",
+        "status": "warning",
+        "reference": "Indian Stamp Act, 1899, s.35 and state stamp acts: an unstamped agreement is not admissible in evidence until duty and penalty are paid",
+        "recommendation": "Execute the agreement on stamp paper or e-stamp of the right value for the state of execution, and say which party bears the duty."
+      },
+      {
         "id": "legal-execution-authority",
         "ruleKey": "legal:execution-authority",
         "check": "legal",
         "category": "Stamp duty & execution",
         "title": "Signing authority",
         "detail": "There is no execution block or statement of signing authority.",
-        "severity": "medium",
+        "severity": "important",
         "status": "warning",
         "reference": "Indian Contract Act, 1872 and the entities' constitutions: signatories need authority (e.g. board resolution) to bind the organisation",
         "recommendation": "Add an execution block with each signatory's name and designation, and a representation that they are duly authorised."
-      },
-      {
-        "id": "legal-nudge-signatory",
-        "ruleKey": "legal:nudge-signatory",
-        "check": "legal",
-        "category": "Entity constitution",
-        "title": "Authority of The Nudge Institute's signatory",
-        "detail": "The contract does not say who signs for the company or under what authority. Its Board acts or delegates (AoA art. 30 and 35), so cite the resolution or delegation.",
-        "severity": "medium",
-        "status": "warning",
-        "reference": "Companies Act, 2013 s.179 (powers of the Board); AoA art. 30 (delegation to committees) and art. 35 (CEO, manager and other officers appointed by the Board)",
-        "recommendation": "Name the company's signatory and their authority (Board resolution or delegation of powers), and keep a copy with the signed contract."
       },
       {
         "id": "bp-wording-5",
@@ -138,7 +161,7 @@
         "check": "boilerplate",
         "category": "Assignment & subcontracting",
         "status": "warning",
-        "severity": "low",
+        "severity": "drafting",
         "title": "Assignment & subcontracting differs from standard wording",
         "detail": "Closest standard wording is \"Invented NDA template\" at 28% similarity. Compared with \"Invented NDA template\", with names, dates, amounts and other filled-in details left out, it adds \"either party may transfer\" and \"to an affiliate\" and 1 more; and leaves out \"the recipient shall not assign\" and \"any of its rights under it without the prior written consent of\".",
         "quote": "5. Assignment Either party may transfer this Agreement to an affiliate or successor by informing the other.",
@@ -151,28 +174,16 @@
         }
       },
       {
-        "id": "legal-it-registration",
-        "ruleKey": "legal:it-registration",
+        "id": "legal-nudge-signatory",
+        "ruleKey": "legal:nudge-signatory",
         "check": "legal",
-        "category": "Income tax",
-        "title": "Tax-exempt status and donor receipts",
-        "detail": "The recipient's tax-exempt registration and receipt process are not mentioned.",
-        "severity": "low",
+        "category": "Entity constitution",
+        "title": "Authority of The Nudge Institute's signatory",
+        "detail": "The contract does not say who signs for the company or under what authority. Its Board acts or delegates (AoA art. 30 and 35), so cite the resolution or delegation.",
+        "severity": "confirm",
         "status": "warning",
-        "reference": "Income-tax Act (1961 Act s.12A/12AB and s.80G, Form 10BE; carried into the Income-tax Act, 2025 from 1 April 2026)",
-        "recommendation": "State the recipient's 12A/12AB and 80G registration numbers and when the donation receipt (Form 10BE or its successor) will be issued."
-      },
-      {
-        "id": "legal-stamp-duty",
-        "ruleKey": "legal:stamp-duty",
-        "check": "legal",
-        "category": "Stamp duty & execution",
-        "title": "Stamp duty",
-        "detail": "Stamp duty is not mentioned.",
-        "severity": "low",
-        "status": "warning",
-        "reference": "Indian Stamp Act, 1899, s.35 and state stamp acts: an unstamped agreement is not admissible in evidence until duty and penalty are paid",
-        "recommendation": "Execute the agreement on stamp paper or e-stamp of the right value for the state of execution, and say which party bears the duty."
+        "reference": "Companies Act, 2013 s.179 (powers of the Board); AoA art. 30 (delegation to committees) and art. 35 (CEO, manager and other officers appointed by the Board)",
+        "recommendation": "Name the company's signatory and their authority (Board resolution or delegation of powers), and keep a copy with the signed contract."
       },
       {
         "id": "bp-wording-1",
@@ -450,6 +461,24 @@
     },
     "ai": {
       "status": "off"
+    },
+    "deal": {
+      "entity": "The/Nudge",
+      "role": null,
+      "paper": {
+        "kind": "ours",
+        "label": "Our template \"Invented NDA template\" (62% similar). Review for consistency and gaps.",
+        "templateId": "fixture-repo-1",
+        "templateTitle": "Invented NDA template",
+        "similarity": 0.62
+      },
+      "funds": [
+        {
+          "key": "donation",
+          "label": "Domestic donation"
+        }
+      ],
+      "escalate": []
     }
   }
 }

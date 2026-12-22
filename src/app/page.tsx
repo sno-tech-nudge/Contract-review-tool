@@ -4,7 +4,7 @@ import { prisma } from "@/lib/db";
 import { contractTypeLabel } from "@/lib/contracts/types";
 import { entityLabel } from "@/lib/contracts/entities";
 import { LEGAL_RULES } from "@/lib/checks/legal/rules";
-import type { ReviewResult } from "@/lib/review/types";
+import { readResult, type ReviewResult } from "@/lib/review/types";
 import { ReviewUpload } from "@/components/ReviewUpload";
 import { RiskPill, formatDate } from "@/components/ui";
 import { blobEnabled } from "@/lib/storage";
@@ -139,7 +139,7 @@ export default async function Home() {
             </thead>
             <tbody>
               {reviews.map((r) => {
-                const result = JSON.parse(r.resultJson) as ReviewResult;
+                const result = readResult(r.resultJson);
                 const issues = result.findings?.filter((f) => f.status === "issue").length ?? 0;
                 return (
                   <tr key={r.id}>

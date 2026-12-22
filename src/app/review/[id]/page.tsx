@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { aiEnabled } from "@/lib/ai/provider";
 import { LAWS } from "@/lib/checks/legal/rules";
-import type { ReviewResult } from "@/lib/review/types";
+import { readResult, type ReviewResult } from "@/lib/review/types";
 import { ReviewWorkspace } from "@/components/review/ReviewWorkspace";
 import { ReviewProgress } from "@/components/review/ReviewProgress";
 import type { FindingFeedbackState } from "@/components/review/FindingCard";
@@ -36,7 +36,7 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
   return (
     <ReviewWorkspace
       review={{ id: review.id, createdAt: review.createdAt.toISOString(), riskScore: review.riskScore }}
-      result={JSON.parse(review.resultJson) as ReviewResult}
+      result={readResult(review.resultJson)}
       document={{ id: d.id, title: d.title, fileName: d.fileName, mimeType: d.mimeType, pageCount: d.pageCount, scanned: d.textSource === "ocr", text: d.mimeType === "text/plain" ? d.text : "" }}
       aiAvailable={aiEnabled()}
       lawDescriptions={lawDescriptions}

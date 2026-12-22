@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Copy, Pencil, Power, Trash2 } from "lucide-react";
 import { CLAUSE_CATEGORIES, CONTRACT_TYPES, CONTRACT_TYPE_KEYS, categoryLabel, contractTypeLabel } from "@/lib/contracts/types";
 import { ENTITIES, ENTITY_KEYS, entityLabel } from "@/lib/contracts/entities";
-import { SEVERITY_LABEL } from "@/lib/review/types";
+import { PICKABLE_SEVERITIES, SEVERITY_LABEL } from "@/lib/review/types";
 import { useToast } from "@/components/Toast";
 
 // Clauses the team adds to the clause library: what they are, how to
@@ -26,7 +26,7 @@ export type CustomClauseView = {
 };
 
 const KINDS = CONTRACT_TYPE_KEYS.filter((k) => k !== "other");
-const SEVERITIES = ["critical", "high", "medium", "low"] as const;
+const SEVERITIES = PICKABLE_SEVERITIES;
 
 export const EMPTY_CLAUSE: Omit<CustomClauseView, "id" | "createdBy"> = {
   name: "",
@@ -37,7 +37,7 @@ export const EMPTY_CLAUSE: Omit<CustomClauseView, "id" | "createdBy"> = {
   contractTypes: [],
   entities: [],
   required: true,
-  severity: "medium",
+  severity: "important",
   enabled: true,
 };
 
