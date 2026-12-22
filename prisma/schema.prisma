@@ -212,10 +212,33 @@ model LibraryClause {
   source       String   @default("") // file it was imported from
   position     Int      @default(0)
   edited       Boolean  @default(false) // a person changed its type or contract types; imports keep their choice
+  // approved | draft (new wording to approve) | reference (needs changes) | not_for_use;
+  // only approved and draft versions are offered as wording
+  status       String    @default("reference")
+  approvedBy   String    @default("")
+  approvedOn   DateTime?
+  reviewNote   String    @default("") // the reviewer's note: what to change, or why it is not for our use
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
   @@index([clauseType])
+}
+
+// A legal reviewer's view of one clause wording, wherever it appears (library
+// version, starter wording, a clause from a past contract), keyed by its text.
+// Imported from a reviewed copy of the clause library download.
+model ClauseReview {
+  id         String   @id @default(cuid())
+  textKey    String   @unique // hash of the wording's letters and digits
+  view       String   @default("") // use | change | not_for_use | update (update if reused)
+  severity   String   @default("") // the review's severity: critical | important | drafting | clarification
+  note       String   @default("") // the legal reviewer's comment
+  issues     String   @default("") // other review comments on the row
+  reviewer   String   @default("")
+  reviewedOn DateTime?
+  source     String   @default("") // the file it was imported from
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
 }
 
 // People who sign in. Passwords are scrypt hashes; a new person sets theirs

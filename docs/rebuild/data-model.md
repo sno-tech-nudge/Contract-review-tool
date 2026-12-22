@@ -25,12 +25,15 @@ Paths are relative to the repository root.
 | boilerplate | `src/lib/checks/boilerplate.ts` |
 | business | `src/lib/checks/business.ts` |
 | facts | `src/lib/checks/facts.ts`, `src/lib/checks/facts-detect.ts` |
-| legal | `src/lib/checks/legal/index.ts`, `rules.ts`, `aic.ts` |
+| legal | `src/lib/checks/legal/index.ts`, `rules.ts`, `aic.ts`, `nudge.ts`, `approach.ts`, `position.ts`, `checklists.ts` |
 | learning | `src/lib/learning/index.ts` |
 | calibration | `src/lib/learning/calibration.ts` |
 | accuracy | `src/lib/learning/accuracy.ts` |
 | events | `src/lib/learning/events.ts` |
 | library | `src/lib/library/index.ts` |
+| review-import | `src/lib/library/review-import.ts` (a legal reviewer's .xlsx; `importClauseReview`, `setLibraryStatus`) |
+| review-text | `src/lib/library/review-text.ts` (statuses, views, masking, `clauseTextKey`; pure) |
+| load | `src/lib/library/load.ts` (`loadLibrary`: the clause library page and its CSV download) |
 | custom | `src/lib/library/custom.ts`, `custom-input.ts` |
 | embeddings | `src/lib/embeddings/index.ts` |
 | users | `src/lib/users.ts` |
@@ -50,10 +53,12 @@ Review   1 ──< FindingFeedback   (FindingFeedback.reviewId, nullable, onDele
 Review   1 ──< MissedIssue       (MissedIssue.reviewId, nullable, onDelete: SetNull)
 
 No foreign keys: BusinessRule, LegalRuleSetting, Meta, RuleOverride, TrainingExample,
-LearningEvent, LibraryClause, User, CustomClause, Embedding, RegisterEntry.
+LearningEvent, LibraryClause, ClauseReview, User, CustomClause, Embedding, RegisterEntry.
 Logical references without a foreign key:
   FindingFeedback.userId, MissedIssue.userId    → User.id
   TrainingExample.sourceId                       → Document.id, Clause.id or "library:" + LibraryClause.id
+  ClauseReview.textKey                           → clauseTextKey(wording) of a LibraryClause, a starter wording
+                                                   (MODEL_CLAUSES) or a repository Clause; matched at read time, never stored on them
   LegalRuleSetting.ruleId                        → a legal rule id defined in code
   FindingFeedback.ruleKey, RuleOverride.ruleKey  → a rule key (see "Identifiers")
   FindingFeedback.findingId                      → Finding.id inside Review.resultJson
@@ -160,7 +165,7 @@ The team's settings for a built-in legal or entity rule: switched off, a differe
 
 | Column | Type | Default | Meaning and allowed values | Written | Read |
 | --- | --- | --- | --- | --- | --- |
-| `ruleId` | text | none | Primary key. A legal rule id from `LEGAL_RULES` (`src/lib/checks/legal/rules.ts`, `aic.ts`, `nudge.ts` and `approach.ts`), for example `fcra-account`, `aic-signatory`, `nudge-objects`. The route refuses unknown ids | `PATCH /api/rules/legal/[id]` (upsert) | legal (`loadLegalSettings`), `/rules`, Ask |
+| `ruleId` | text | none | Primary key. A legal rule id from `LEGAL_RULES` (`src/lib/checks/legal/rules.ts`, `aic.ts`, `nudge.ts`, `approach.ts`, `position.ts` and `checklists.ts`), for example `fcra-account`, `aic-signatory`, `nudge-objects`. The route refuses unknown ids | `PATCH /api/rules/legal/[id]` (upsert) | legal (`loadLegalSettings`), `/rules`, Ask |
 | `enabled` | boolean | `true` | | as above | as above |
 | `severity` | text | `''` | `critical`, `important`, `drafting`, `confirm` or `info` when the team changed it (the form offers the first four); `''` = the rule's own severity (saving the rule's own value stores `''`). Read with `normSeverity`, so an old `high`, `medium` or `low` still works. Added in migration 0011; old values rewritten by 0014 | as above | as above |
 | `exceptions` | text | `'[]'` | JSON array of `Condition` (same shape as `BusinessRule.exceptions`): when the rule does not apply. Added in migration 0011 | as above | as above |
@@ -265,27 +270,51 @@ Index `LearningEvent_createdAt_idx` on `(createdAt)`.
 
 ### LibraryClause
 
-Standard clauses imported from the team's clause-library PDF exports: a standard version and alternatives per topic.
+Standard clauses imported from the team's clause-library PDF exports (a standard version and alternatives per topic), and draft clauses a legal reviewer proposed in a reviewed copy of the library download. Every version carries a review status: only `approved` and `draft` versions are ever offered as suggested wording; the others are kept to recognise clauses and to compare wording (review-engine.md 11.1).
 
 | Column | Type | Default | Meaning and allowed values | Written | Read |
 | --- | --- | --- | --- | --- | --- |
-| `id` | text | cuid | Primary key; `library:<id>` is its training example's `sourceId` | library (`importLibrary`) | engine (via `loadLibrary`), `/library`, `/api/library/[id]` |
-| `key` | text | none | Unique import key so re-importing updates instead of duplicating; see "Identifiers" | library | library (upsert lookup) |
-| `topic` | text | none | Topic heading from the export | library | boilerplate (finding text, choosing an alternative version of the same topic), `/library` |
-| `clauseType` | text | none | Clause type key, from `interpretClause` or a person's correction | library; `PATCH /api/library/[id]` | boilerplate, `/library`, training example |
-| `variant` | text | none | `standard` or `alternative` | library | boilerplate (prefers the standard version), `/library` |
-| `label` | text | none | The version's name, which says where or when it applies | library | boilerplate, `/library`, key |
-| `title` | text | `''` | The clause's own heading within the version | library | embeddings (`title + " " + text`), `/library`, training example |
-| `text` | text | none | The standard wording | library | boilerplate (comparison, suggested wording), embeddings, `/library` |
-| `validFor` | text | `''` | Semicolon-joined contract type keys the version is meant for; empty = any | library; `PATCH /api/library/[id]` | boilerplate (wrong-context findings), `/library` |
-| `jurisdiction` | text | `''` | `us` when the wording rests on US law, else `''` | library | boilerplate (US-law findings; never offered as wording), `/library` |
-| `source` | text | `''` | File name it was imported from | library | `/library` |
-| `position` | integer | `0` | Global display order: the table's row count at import start, incremented per new row | library | `loadLibrary`, `/library` ordering |
-| `edited` | boolean | `false` | A person corrected its type or contract types; later imports keep the person's choice | `PATCH /api/library/[id]` | library (import), `/library` |
+| `id` | text | cuid | Primary key; `library:<id>` is its training example's `sourceId` | library (`importLibrary`), review-import (draft additions) | engine (via `loadLibrary`), `/library`, `/api/library/[id]` |
+| `key` | text | none | Unique import key so re-importing updates instead of duplicating; `review\|<slug(name)>` for a reviewer's draft addition; see "Identifiers" | library, review-import | library and review-import (upsert lookup) |
+| `topic` | text | none | Topic heading from the export (for a draft addition, the clause name from the review) | library, review-import | boilerplate (finding text, choosing an alternative version of the same topic, `pickSuggestion`'s whole-clause filter), `/library` |
+| `clauseType` | text | none | Clause type key, from `interpretClause` or a person's correction | library, review-import; `PATCH /api/library/[id]` | boilerplate, `/library`, training example |
+| `variant` | text | none | `standard` or `alternative` (draft additions are `standard`) | library, review-import | boilerplate (prefers the standard version), `/library` |
+| `label` | text | none | The version's name, which says where or when it applies (draft additions: the review's "Use in" cell, else `Any contract`) | library, review-import | boilerplate, `/library`, key |
+| `title` | text | `''` | The clause's own heading within the version | library, review-import | embeddings (`title + " " + text`), `/library`, training example |
+| `text` | text | none | The standard wording | library, review-import | boilerplate (comparison; suggested wording only when `status` is `approved` or `draft`), embeddings, `/library`, text key (`clauseTextKey(displayClauseText(text))`) |
+| `validFor` | text | `''` | Semicolon-joined contract type keys the version is meant for; empty = any | library, review-import; `PATCH /api/library/[id]` | boilerplate (wrong-context findings), `/library` |
+| `jurisdiction` | text | `''` | `us` when the wording rests on US law, else `''`. A legal review import also sets `us` when the reviewed row's review comments mention US law | library, review-import | boilerplate (US-law findings; never offered as wording), `/library` |
+| `source` | text | `''` | File name it was imported from (the .xlsx for a draft addition) | library, review-import | `/library` |
+| `position` | integer | `0` | Global display order: the table's row count at import start, incremented per new row | library, review-import | `loadLibrary`, `/library` ordering |
+| `edited` | boolean | `false` | A person corrected its type or contract types; later imports keep the person's choice | `PATCH /api/library/[id]` | library (import), review-import (draft re-import), `/library` |
+| `status` | text | `'reference'` | `approved` (offered first as wording), `draft` (a reviewer's new wording, not yet approved; offered after approved and past-contract wording, marked as a draft), `reference` (imported, or needs changes; never offered), `not_for_use` (unsuitable for us; never offered, and a contract that follows it is flagged). Labels and meanings in `K.clauseLibraryReview.statuses` and `statusMeaning`. A PDF import never changes it (new rows start as `reference`) | review-import (`importClauseReview`: from the reviewer's view; `draft` on new additions), `PATCH /api/library/[id]` with `status` (`setLibraryStatus`) | boilerplate (`offerable`, `fits`, reused-wording finding), `/library` (badge, Approve button, status select), CSV download |
+| `approvedBy` | text | `''` | Who approved it: the reviewer named in the review sheet's comment column header (else the importing person's name), or the person who approved it on the page. `''` unless `status = approved` | review-import, `PATCH /api/library/[id]` | `/library`, CSV download |
+| `approvedOn` | timestamp | null | When it was approved; null unless `status = approved` | review-import, `PATCH /api/library/[id]` | `/library` and CSV download (as `YYYY-MM-DD`) |
+| `reviewNote` | text | `''` | The legal reviewer's note: what to change, or why it is not for our use. For a draft addition, `Why: <why> Priority: <priority>` from the review's "Clauses to add" sheet (either part omitted when empty) | review-import | boilerplate (suggestion note, reused-wording finding), `/library`, CSV download |
 | `createdAt` | timestamp | now | | Prisma | not read |
 | `updatedAt` | timestamp | set by Prisma | | Prisma | not read |
 
 Unique `LibraryClause_key_key` on `(key)`. Index `LibraryClause_clauseType_idx` on `(clauseType)`.
+
+### ClauseReview
+
+A legal reviewer's view of one clause wording, wherever it appears: a library version, a starter wording, or a clause from a past contract. Keyed by the wording itself (`textKey`), not by any row, so the same view follows the wording into the library page, the CSV download and every review. Imported from a reviewed copy of the clause library download (.xlsx); the workbook itself is not stored. Rows are never deleted by the app; a later import of the same wording overwrites the row.
+
+| Column | Type | Default | Meaning and allowed values | Written | Read |
+| --- | --- | --- | --- | --- | --- |
+| `id` | text | cuid | Primary key | review-import | not read |
+| `textKey` | text | none | `clauseTextKey(wording)`, unique; see "Other keys" under "Identifiers" | review-import (upsert key) | run (`runReview`), load (`loadLibrary`) |
+| `view` | text | `''` | `use` ("Use as is"), `change` ("Use with changes"), `not_for_use` ("Not for our use"), `update` ("Update if reused"), or `''` when the row had no view. Read from the view cell by `readView` (`K.clauseLibraryReview.reviewerViews`) | review-import | run (rows with `view` other than `use` only), boilerplate (reused-wording finding, suggestion note), load (badge text on `/library` and in the CSV) |
+| `severity` | text | `''` | The review's severity cell, lower-cased (the reviewer's scale: critical, important, drafting, clarification); free text, not validated | review-import | not read (export only) |
+| `note` | text | `''` | The legal reviewer's comment on the wording | review-import | boilerplate (suggestion note and finding detail, only when `view` is set and not `use`), load (`/library`, CSV "Legal review note") |
+| `issues` | text | `''` | Other review comments on the row (a "Review comments" column) | review-import | not read after import (the import itself reads the sheet cell to flag US law) |
+| `reviewer` | text | `''` | The name in brackets in the comment column's header (else the view or review comments header) | review-import | run, load (carried but not shown) |
+| `reviewedOn` | timestamp | null | When the import ran | review-import | not read |
+| `source` | text | `''` | The .xlsx file name | review-import | not read |
+| `createdAt` | timestamp | now | | Prisma | not read |
+| `updatedAt` | timestamp | set by Prisma | | Prisma | not read |
+
+Unique `ClauseReview_textKey_key` on `(textKey)`.
 
 ### User
 
@@ -479,7 +508,7 @@ type ClauseMatch = {
     topic: string; label: string; variant: string;
     similarity: number;        // 2 decimals
     validFor: string[];        // contract type keys
-    fits: boolean;             // meant for this contract type and not US law
+    fits: boolean;             // meant for this contract type, not US law, and not marked not_for_use
   };
 };
 
@@ -497,7 +526,10 @@ type Finding = {
   page?: number;               // 1-based
   recommendation?: string;
   reference?: string;          // statutory or source reference (legal findings)
-  suggestion?: { text: string; source: string; documentId?: string }; // wording to copy; documentId when from a repository contract
+  suggestion?: { text: string; source: string; documentId?: string; note?: string };
+                               // wording to copy; documentId when from a repository contract (its personal and bank
+                               // details masked); note: the legal reviewer's note on that wording, when there is one
+                               // (absent on reviews saved before the clause library review)
   ruleKey?: string;            // see "Identifiers"; absent only on findings saved before rule keys existed
   learning?: {                 // set when calibration changed the finding
     effect: "muted" | "downgraded" | "promoted";
@@ -575,7 +607,7 @@ A rebuild that keeps this model can reuse the cached rows as they are. Changing 
 | --- | --- |
 | Delete a review (`DELETE /api/reviews/[id]`) | Deletes its `Document`; cascades to the document's `Clause` rows and the `Review`; `FindingFeedback.reviewId` and `MissedIssue.reviewId` become null; the stored file is deleted. Training examples with `sourceId` = the document id stay |
 | Delete a repository document (`DELETE /api/repository/[id]`) | Deletes the `Document` and its `Clause` rows; the stored file is deleted. Training examples for the document and its clauses stay |
-| Delete a library clause (`DELETE /api/library/[id]`) | Deletes its `library:<id>` training example, then the row |
+| Delete a library clause (`DELETE /api/library/[id]`) | Deletes its `library:<id>` training example, then the row. A `ClauseReview` for the same wording stays (it is keyed by text, not by the row) |
 | Delete a business rule or custom clause | Row deleted. Votes and overrides keyed `biz:<id>` or `custom:<id>` stay, orphaned |
 | Switch a user off | `active = false`; nothing is deleted; there is no route that deletes users |
 
@@ -610,6 +642,8 @@ No other cascades exist. All foreign keys update on cascade.
 | LibraryClause | primary key | `id` |
 | LibraryClause | unique `LibraryClause_key_key` | `key` |
 | LibraryClause | `LibraryClause_clauseType_idx` | `clauseType` |
+| ClauseReview | primary key | `id` |
+| ClauseReview | unique `ClauseReview_textKey_key` | `textKey` |
 | User | primary key | `id` |
 | User | unique `User_email_key` | `email` |
 | CustomClause | primary key | `id` |
@@ -637,6 +671,7 @@ In `prisma/migrations/`, applied in order by `prisma migrate deploy` during ever
 | `0012_contract_register` | `RegisterEntry` with an index on `source` |
 | `0013_status_and_expiry` | `Document.status`, `expiresOn`, `expirySource`, `expiryQuote` (text, default `''`), `expiryPage` (integer, default 0); `RegisterEntry.expiresOn` (text, default `''`). Data: non-template repository documents → `status = 'signed'`; register `active` and `ended` → `signed` (an `ended` row gets "Ended" added to its remarks unless they already say ended, closed, expired or terminated), `pending` → `signing` |
 | `0014_review_severities` | data and defaults only: severities move to the scale of the team's legal review approach. `BusinessRule.severity`, `LegalRuleSetting.severity`, `MissedIssue.severity` and `CustomClause.severity`: `high` and `medium` → `important`, `low` → `drafting` (other values kept). `Review.resultJson`: every `"severity":"high"` or `"medium"` and every `"originalSeverity":"high"` or `"medium"` → `"important"`, `"low"` → `"drafting"` (a regular-expression rewrite of the JSON text, only on rows that contain one). Defaults of `BusinessRule.severity`, `MissedIssue.severity` and `CustomClause.severity` → `'important'` |
+| `0015_library_review` | `LibraryClause.status` (text, default `'reference'`), `approvedBy` (text, default `''`), `approvedOn` (timestamp, nullable), `reviewNote` (text, default `''`); `ClauseReview` with a unique index on `textKey`. Every library version that existed before takes the default `reference`, so none is offered as wording until it is approved (by a legal review import or on the page) |
 
 ## Identifiers that must survive a migration
 
@@ -646,13 +681,14 @@ In `prisma/migrations/`, applied in order by `prisma migrate deploy` during ever
 
 | Rule key | Produced by | Variable part |
 | --- | --- | --- |
-| `legal:<ruleId>` | `runLegalCheck` (`src/lib/checks/legal/index.ts`) | A legal rule id: the 34 in `rules.ts` (for example `fcra-account`, `csr-unspent`, `dpdp-consent`, `stamp-duty`, `posh`) the 12 in `aic.ts` (for example `aic-signatory`, `aic-equity`), the 15 in `nudge.ts` (for example `nudge-objects`, `nudge-brand-use`) and the 15 in `approach.ts` (for example `exec-esign-property`, `related-party`, `us-expressions`). Full list in `knowledge.json` (`legalRules[].id`) |
+| `legal:<ruleId>` | `runLegalCheck` (`src/lib/checks/legal/index.ts`) | A legal rule id: the 34 in `rules.ts` (for example `fcra-account`, `csr-unspent`, `dpdp-consent`, `stamp-duty`, `posh`) the 12 in `aic.ts` (for example `aic-signatory`, `aic-equity`), the 15 in `nudge.ts` (for example `nudge-objects`, `nudge-brand-use`), the 15 in `approach.ts` (for example `exec-esign-property`, `related-party`, `us-expressions`), the 21 in `position.ts` (for example `risk-indemnity-side`, `nfp-donor-flow-down`, `drafting-severability`) and the 7 in `checklists.ts` (`checklist-nda`, `checklist-service`, `checklist-lease`, `checklist-grant-receiving`, `checklist-grant-giving`, `checklist-mou`, `checklist-employment`): 104 in all. Full list in `knowledge.json` (`legalRules[].id`) |
 | `bp:missing:<clauseType>` | boilerplate, missing expected clause | clause type key |
 | `bp:wording:<clauseType>` | boilerplate, wording compared with standard (pass or warning) | clause type key of the contract's clause |
 | `bp:unfamiliar` | boilerplate, clause unlike anything in the repository or library | none |
 | `bp:one-sided:<slug>` | boilerplate, one-sided term | slug of the term's title: `unlimited-liability`, `indemnity-extends-to-indirect-or-consequential-losses`, `termination-at-will-or-without-notice`, `one-party-can-change-the-terms-alone`, `pre-existing-intellectual-property-may-be-transferred`, `full-refund-of-funds-including-spent-amounts`, `clawback-right` |
 | `lib:us-law:<clauseType>` | boilerplate, clause relies on US law | clause type key |
 | `lib:context:<clauseType>` | boilerplate, library version meant for another kind of contract | clause type key |
+| `lib:review:<view>` | boilerplate, a clause that reuses wording the legal review marked (review-engine.md 11.5, step 7a) | `not_for_use`, `change` or `update` (never `use`); not the clause type |
 | `custom:<CustomClause.id>` | `runCustomClauseCheck` (`src/lib/library/custom.ts`) | custom clause id |
 | `biz:<BusinessRule.id>` | `runBusinessCheck` (`src/lib/checks/business.ts`) | business rule id |
 | `register:entity`, `register:nature`, `register:donor` | `runRegisterCheck` (`src/lib/checks/register.ts`) | none |
@@ -673,6 +709,7 @@ Feedback is stored per `(reviewId, findingId)`, and the review page matches vote
 | `bp-wording-<position>` | `bp:wording:<clauseType>` | `position` is the clause's 0-based position in the segmentation |
 | `lib-us-law-<position>` | `lib:us-law:<clauseType>` | as above |
 | `lib-context-<position>` | `lib:context:<clauseType>` | as above |
+| `lib-review-<position>` | `lib:review:<view>` | as above |
 | `bp-unfamiliar-<position>` | `bp:unfamiliar` | as above |
 | `bp-onesided-<slug>` | `bp:one-sided:<slug>` | one per term (note: no hyphen between "one" and "sided" in the id) |
 | `custom-<CustomClause.id>` | `custom:<id>` | one per custom clause |
@@ -697,7 +734,8 @@ Relabelling the same source replaces the example (upsert on `(kind, sourceId)`).
 
 ### Other keys
 
-- **`LibraryClause.key`**: `<slug(topic)>|<variant>|<slug(label)>`, where `slug` lower-cases, replaces each run of non-alphanumerics with `-`, trims `-` and cuts to 80 characters. If the same key occurs twice in one import, `-2`, `-3`, ... is appended to the label part. Re-importing the same file in the same order therefore updates the same rows.
+- **`LibraryClause.key`**: `<slug(topic)>|<variant>|<slug(label)>`, where `slug` lower-cases, replaces each run of non-alphanumerics with `-`, trims `-` and cuts to 80 characters. If the same key occurs twice in one import, `-2`, `-3`, ... is appended to the label part. Re-importing the same file in the same order therefore updates the same rows. Draft clauses added by a legal review import use `review|<slug(clause name)>` instead, so importing the same review again updates them.
+- **`ClauseReview.textKey`** (`clauseTextKey(text)` in `src/lib/library/review-text.ts`): the wording is masked (`maskPersonalData`, review-engine.md 11.1), lower-cased and reduced to its letters and digits (`[^a-z0-9]+` removed). Two 32-bit hashes are run over the character codes of that string: `a` starts at `0x811c9dc5`, `b` at `0x01000193 XOR length`; for each code `c`, `a = (Math.imul(a ^ c, 0x01000193)) >>> 0` and `b = (Math.imul(b ^ c, 0x5bd1e995)) >>> 0`. The key is `a` then `b`, each as 8 lower-case hex digits (16 characters). The same wording gets the same key whatever its line breaks, punctuation or masking, so a rebuild must compute it identically or every stored review view is lost. Which text is hashed: for a library version `displayClauseText(text)`; for a repository clause `maskPersonalData(unwrapLines(text))`; for starter wording the `MODEL_CLAUSES` text; on import, the reviewed sheet's "Full text" cell (which is what the CSV download wrote for each of those).
 - **`LegalRuleSetting.ruleId`**: the legal rule ids above, without the `legal:` prefix.
 - **`RuleOverride.contractType`**: a contract type key or `*`.
 - **`Meta.key`**: `starter-business-rules`.
@@ -713,3 +751,5 @@ The full lists, labels and keyword signals are in `knowledge.json`. Keys only:
 - Entities: `nudge`, `delta`, `spark`, `ntpl`, `usa` (and `''` for not set). `delta` is labelled "AIC delta": the*delta is run by AIC NCore, whose constitution checks apply to it. `ntpl` is NTPL (Nudge Technologies) and `usa` The Nudge Foundation USA; neither has a constitution profile.
 - Severities: `critical`, `important`, `drafting`, `confirm`, `info` (before December 2026: `critical`, `high`, `medium`, `low`, `info`; see migration 0014).
 - Roles: `admin`, `legal`, `member`.
+- Library statuses (`LibraryClause.status`): `approved`, `draft`, `reference` (default), `not_for_use`.
+- Reviewer views (`ClauseReview.view`): `use`, `change`, `not_for_use`, `update`, or `''`.

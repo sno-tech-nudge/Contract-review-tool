@@ -1,5 +1,5 @@
 {
-  "riskScore": 85,
+  "riskScore": 88,
   "result": {
     "contractType": "grant",
     "entity": "nudge",
@@ -10,7 +10,7 @@
     "detectedType": "grant",
     "detectedConfidence": 0.98,
     "detectedLearned": false,
-    "summary": "Grant agreement, worth USD 250,000. 17 issues found, 1 of them critical (to fix before signing). Start with: payment into the FCRA account at SBI, New Delhi; no dispute resolution clause; no scope & deliverables clause.",
+    "summary": "Grant agreement, worth USD 250,000. 18 issues found, 1 of them critical (to fix before signing). Start with: payment into the FCRA account at SBI, New Delhi; no dispute resolution clause; no scope & deliverables clause.",
     "summarySource": "rules",
     "keyTerms": [
       {
@@ -218,6 +218,20 @@
         "recommendation": "Make the contract governed by the laws of India."
       },
       {
+        "id": "legal-risk-indemnity-side",
+        "ruleKey": "legal:risk-indemnity-side",
+        "check": "legal",
+        "category": "Risk from our side",
+        "title": "Who gives the indemnity",
+        "detail": "Only we give an indemnity; the counterparty gives none.",
+        "severity": "important",
+        "status": "issue",
+        "quote": "Indemnity The Grantee shall indemnify the Grantor against any loss arising from the Grantee's breach of this Agreement.",
+        "page": 2,
+        "reference": "Indian Contract Act, 1872, ss.124-125 (contracts of indemnity). Legal review approach, step 5: an indemnity should run from the party that controls the risk, and we should not give one we cannot control",
+        "recommendation": "Make the indemnity mutual, or limit ours to losses caused by our breach, negligence or wilful misconduct, and keep it within the liability cap."
+      },
+      {
         "id": "bp-missing-notices",
         "ruleKey": "bp:missing:notices",
         "check": "boilerplate",
@@ -362,6 +376,56 @@
         "recommendation": "Add a mutual anti-bribery and anti-corruption clause."
       },
       {
+        "id": "legal-risk-liability-cap",
+        "ruleKey": "legal:risk-liability-cap",
+        "check": "legal",
+        "category": "Risk from our side",
+        "title": "Whose liability is capped",
+        "detail": "There is no cap on liability, and we are the party doing the work or receiving the funds, so our exposure is unlimited.",
+        "severity": "important",
+        "status": "warning",
+        "quote": "Indemnity The Grantee shall indemnify the Grantor against any loss arising from the Grantee's breach of this Agreement.",
+        "page": 2,
+        "reference": "Indian Contract Act, 1872, s.73 (compensation for loss caused by breach). Legal review approach, step 5: watch for our liability uncapped while theirs is capped",
+        "recommendation": "Ask for a mutual cap (commonly the fees or grant amount paid or payable in the previous 12 months), with carve-outs for fraud, wilful misconduct and death or personal injury."
+      },
+      {
+        "id": "legal-checklist-grant-receiving",
+        "ruleKey": "legal:checklist-grant-receiving",
+        "check": "legal",
+        "category": "Contract type checklist",
+        "title": "Grant or CSR checklist (we receive the funds)",
+        "detail": "Not found: flexibility to move budget between heads; FCRA compliance; branding; IP and data in programme outputs. Essential: FCRA compliance.",
+        "severity": "important",
+        "status": "warning",
+        "reference": "Legal review approach, section 10: what each kind of contract should cover",
+        "recommendation": "Add the missing terms, or confirm they are covered elsewhere (an annexure or a master agreement)."
+      },
+      {
+        "id": "legal-risk-exit-consequences",
+        "ruleKey": "legal:risk-exit-consequences",
+        "check": "legal",
+        "category": "Risk from our side",
+        "title": "What happens on exit",
+        "detail": "On termination the contract does not say: return or deletion of data and materials.",
+        "severity": "drafting",
+        "status": "warning",
+        "reference": "Legal review approach, step 5: on exit, check payment for work done, return of data and materials, and transition",
+        "recommendation": "Add what happens on termination: payment for work done up to the date (or refund of unspent funds), return or deletion of our data and materials, and handover."
+      },
+      {
+        "id": "legal-nfp-conflict-of-interest",
+        "ruleKey": "legal:nfp-conflict-of-interest",
+        "check": "legal",
+        "category": "Anti-corruption & sanctions",
+        "title": "Conflict of interest",
+        "detail": "There is no conflict-of-interest declaration.",
+        "severity": "drafting",
+        "status": "warning",
+        "reference": "Legal review approach, step 6: sanctions, anti-bribery and conflict-of-interest checks in proportion to the deal; Companies Act, 2013, s.188 for dealings with related parties",
+        "recommendation": "Add a declaration that no director, officer or employee of either party (or their relative) has an interest in the agreement except as disclosed, and a duty to disclose conflicts that arise."
+      },
+      {
         "id": "legal-nudge-signatory",
         "ruleKey": "legal:nudge-signatory",
         "check": "legal",
@@ -372,6 +436,20 @@
         "status": "warning",
         "reference": "Companies Act, 2013 s.179 (powers of the Board); AoA art. 30 (delegation to committees) and art. 35 (CEO, manager and other officers appointed by the Board)",
         "recommendation": "Name the company's signatory and their authority (Board resolution or delegation of powers), and keep a copy with the signed contract."
+      },
+      {
+        "id": "legal-risk-termination-exit",
+        "ruleKey": "legal:risk-termination-exit",
+        "check": "legal",
+        "category": "Risk from our side",
+        "title": "Exit rights",
+        "detail": "Neither party can terminate for convenience, so we can only leave for breach. There is no cure period before termination for breach.",
+        "severity": "confirm",
+        "status": "warning",
+        "quote": "Termination Either party may end this Agreement with sixty days' written notice.",
+        "page": 2,
+        "reference": "Legal review approach, step 5: termination and exit rights, notice and cure periods should be balanced, or in our favour",
+        "recommendation": "Ask for the same right to terminate on notice, and a cure period (commonly 15 to 30 days) before termination for a remediable breach."
       },
       {
         "id": "legal-fcra-no-transfer",
@@ -555,7 +633,7 @@
       "basisCount": 0
     },
     "checksRun": {
-      "legalRules": 18,
+      "legalRules": 24,
       "businessRules": 3,
       "repositoryDocs": 0,
       "libraryClauses": 0

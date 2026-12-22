@@ -1,5 +1,5 @@
 {
-  "riskScore": 46,
+  "riskScore": 48,
   "result": {
     "contractType": "mou",
     "entity": "nudge",
@@ -223,6 +223,18 @@
         "recommendation": "Name the company \"The Nudge Institute\" in the parties clause and signature block, adding \"(formerly Nudge LifeSkills Foundation)\" where records still carry the old name."
       },
       {
+        "id": "legal-checklist-mou",
+        "ruleKey": "legal:checklist-mou",
+        "check": "legal",
+        "category": "Contract type checklist",
+        "title": "MoU checklist",
+        "detail": "Not found: whether it is intended to be binding. Essential: whether it is intended to be binding.",
+        "severity": "important",
+        "status": "warning",
+        "reference": "Legal review approach, section 10: what each kind of contract should cover",
+        "recommendation": "Add the missing terms, or confirm they are covered elsewhere (an annexure or a master agreement)."
+      },
+      {
         "id": "register-donor",
         "ruleKey": "register:donor",
         "check": "business",
@@ -424,7 +436,7 @@
       "basisCount": 0
     },
     "checksRun": {
-      "legalRules": 13,
+      "legalRules": 14,
       "businessRules": 3,
       "repositoryDocs": 0,
       "libraryClauses": 0

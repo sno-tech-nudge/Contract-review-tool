@@ -3,7 +3,8 @@ import { entityLabel } from "../contracts/entities";
 import { MODEL_CLAUSES, MODEL_CLAUSE_SOURCE } from "../checks/model-clauses";
 import { validForPhrase } from "./interpret";
 import { scopePhrase } from "./custom";
-import type { LibraryData } from "./load";
+import type { LibraryData, ReviewTag } from "./load";
+import { LIBRARY_STATUS_LABEL, type LibraryStatus } from "./review-text";
 
 // The clause library as one CSV: every clause with its full wording, where it
 // applies and its exceptions. Pure: the route loads the data (loadLibrary).
@@ -20,12 +21,19 @@ export const LIBRARY_CSV_COLUMNS = [
   "Notes",
   "Full text",
   "Source",
+  "Status",
+  "Approved by",
+  "Approved on",
+  "Legal review",
+  "Legal review note",
 ] as const;
 type Row = Record<(typeof LIBRARY_CSV_COLUMNS)[number], string>;
 
 const typeOrder = CLAUSE_CATEGORIES.flatMap((c) => c.types as readonly string[]);
 const categoryOf = (clauseType: string) => CLAUSE_CATEGORIES.find((c) => (c.types as readonly string[]).includes(clauseType))?.key ?? "";
-const KIND_ORDER = ["Approved: standard", "Approved: alternative", "Team clause", "Starter wording", "From a contract"];
+const KIND_ORDER = ["Library: standard", "Library: alternative", "Team clause", "Starter wording", "From a contract"];
+const reviewCells = (r: ReviewTag | null | undefined) => ({ "Legal review": r?.view ?? "", "Legal review note": r?.note ?? "" });
+const unreviewed = { Status: "", "Approved by": "", "Approved on": "" };
 const sentence = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 export function libraryRows(data: LibraryData): Row[] {
@@ -43,7 +51,7 @@ export function libraryRows(data: LibraryData): Row[] {
     const siblings = byTopic.get(s.topic) ?? [];
     const alternatives = siblings.filter((x) => x.variant !== "standard");
     const hasStandard = siblings.some((x) => x.variant === "standard");
-    const kind = s.variant === "standard" ? "Approved: standard" : "Approved: alternative";
+    const kind = s.variant === "standard" ? "Library: standard" : "Library: alternative";
     const exceptions =
       s.variant === "standard"
         ? alternatives.length
@@ -63,6 +71,11 @@ export function libraryRows(data: LibraryData): Row[] {
       Notes: notes.filter(Boolean).join(". "),
       "Full text": s.text,
       Source: s.source,
+      Status: LIBRARY_STATUS_LABEL[s.status as LibraryStatus] ?? s.status,
+      "Approved by": s.approvedBy,
+      "Approved on": s.approvedOn,
+      "Legal review": "",
+      "Legal review note": s.reviewNote,
       order: at(s.clauseType, kind, i),
     });
   });
@@ -86,6 +99,8 @@ export function libraryRows(data: LibraryData): Row[] {
       Notes: [c.description ? `Must cover: ${c.description}` : "", c.required ? `Missing it is a ${c.severity} issue` : "", c.phrases.length ? `Recognised by: ${c.phrases.join("; ")}` : ""].filter(Boolean).join(". "),
       "Full text": c.standardText,
       Source: c.createdBy ? `Added by ${c.createdBy}` : "Added by the team",
+      ...unreviewed,
+      ...reviewCells(null),
       order: [cat < 0 ? CLAUSE_CATEGORIES.length : cat, typeOrder.length, KIND_ORDER.indexOf("Team clause"), i],
     });
   });
@@ -105,6 +120,8 @@ export function libraryRows(data: LibraryData): Row[] {
       Notes: "Used as the suggested wording until the library or repository has an approved version",
       "Full text": text,
       Source: MODEL_CLAUSE_SOURCE,
+      ...unreviewed,
+      ...reviewCells(data.starters[clauseType]),
       order: at(clauseType, "Starter wording"),
     });
   }
@@ -124,6 +141,8 @@ export function libraryRows(data: LibraryData): Row[] {
       Notes: doc.isTemplate ? "From an approved template" : "",
       "Full text": c.text,
       Source: `${doc.title}, p.${c.page}`,
+      ...unreviewed,
+      ...reviewCells(c.review),
       order: at(c.clauseType, "From a contract", i),
     });
   });

@@ -121,6 +121,7 @@ export function FindingCard({ finding: f, active, open, onToggle, onLocate, show
                 </button>
               </div>
               <p className="suggest__text">{f.suggestion.text}</p>
+              {f.suggestion.note && <p className="suggest__note">{f.suggestion.note}</p>}
             </div>
           )}
 

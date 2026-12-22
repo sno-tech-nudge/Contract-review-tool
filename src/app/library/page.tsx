@@ -7,6 +7,6 @@ export const dynamic = "force-dynamic";
 export const metadata = { title: "Clause library · Contract review" };
 
 export default async function LibraryPage() {
-  const [{ clauses, standards, customs }, me] = await Promise.all([loadLibrary(), currentUser()]);
-  return <ClauseLibrary clauses={clauses} standards={standards} customs={customs} canEdit={me?.role !== "member"} directUpload={blobEnabled()} />;
+  const [{ clauses, standards, customs, starters }, me] = await Promise.all([loadLibrary(), currentUser()]);
+  return <ClauseLibrary clauses={clauses} standards={standards} customs={customs} starters={starters} canEdit={me?.role !== "member"} directUpload={blobEnabled()} />;
 }

@@ -1,5 +1,5 @@
 {
-  "riskScore": 84,
+  "riskScore": 90,
   "result": {
     "contractType": "service",
     "entity": "nudge",
@@ -14,7 +14,7 @@
     "detectedType": "service",
     "detectedConfidence": 0.98,
     "detectedLearned": false,
-    "summary": "Service / vendor agreement, worth ₹12 lakh. 16 issues found, 1 of them critical (to fix before signing). Start with: unlimited liability; no dispute resolution clause; no execution & signatures clause.",
+    "summary": "Service / vendor agreement, worth ₹12 lakh. 19 issues found, 1 of them critical (to fix before signing). Start with: unlimited liability; no dispute resolution clause; no execution & signatures clause.",
     "summarySource": "rules",
     "keyTerms": [
       {
@@ -195,6 +195,48 @@
         "recommendation": "Add a survival clause covering confidentiality, indemnity."
       },
       {
+        "id": "legal-risk-indemnity-side",
+        "ruleKey": "legal:risk-indemnity-side",
+        "check": "legal",
+        "category": "Risk from our side",
+        "title": "Who gives the indemnity",
+        "detail": "Only we give an indemnity; the counterparty gives none.",
+        "severity": "important",
+        "status": "issue",
+        "quote": "Indemnity The Client shall indemnify the Vendor against all claims of any kind.",
+        "page": 2,
+        "reference": "Indian Contract Act, 1872, ss.124-125 (contracts of indemnity). Legal review approach, step 5: an indemnity should run from the party that controls the risk, and we should not give one we cannot control",
+        "recommendation": "Make the indemnity mutual, or limit ours to losses caused by our breach, negligence or wilful misconduct, and keep it within the liability cap."
+      },
+      {
+        "id": "legal-risk-liability-cap",
+        "ruleKey": "legal:risk-liability-cap",
+        "check": "legal",
+        "category": "Risk from our side",
+        "title": "Whose liability is capped",
+        "detail": "The cap protects only the counterparty: their liability is capped while ours is not.",
+        "severity": "important",
+        "status": "issue",
+        "quote": "The Vendor's liability shall not exceed the fees paid.",
+        "page": 1,
+        "reference": "Indian Contract Act, 1872, s.73 (compensation for loss caused by breach). Legal review approach, step 5: watch for our liability uncapped while theirs is capped",
+        "recommendation": "Ask for a mutual cap (commonly the fees or grant amount paid or payable in the previous 12 months), with carve-outs for fraud, wilful misconduct and death or personal injury."
+      },
+      {
+        "id": "legal-risk-termination-exit",
+        "ruleKey": "legal:risk-termination-exit",
+        "check": "legal",
+        "category": "Risk from our side",
+        "title": "Exit rights",
+        "detail": "Only the counterparty can terminate on notice without cause; we cannot.",
+        "severity": "important",
+        "status": "issue",
+        "quote": "Termination The Vendor may terminate this Agreement at any time without notice.",
+        "page": 2,
+        "reference": "Legal review approach, step 5: termination and exit rights, notice and cure periods should be balanced, or in our favour",
+        "recommendation": "Ask for the same right to terminate on notice, and a cure period (commonly 15 to 30 days) before termination for a remediable breach."
+      },
+      {
         "id": "biz-starter-1",
         "ruleKey": "biz:starter-1",
         "check": "business",
@@ -338,6 +380,70 @@
         "recommendation": "Add a mutual anti-bribery and anti-corruption clause."
       },
       {
+        "id": "legal-risk-pay-for-acceptance",
+        "ruleKey": "legal:risk-pay-for-acceptance",
+        "check": "legal",
+        "category": "Risk from our side",
+        "title": "Payment for accepted work",
+        "detail": "Payment is not tied to acceptance of deliverables, milestones or reports.",
+        "severity": "important",
+        "status": "warning",
+        "quote": "Fees and payment The Client shall pay the Vendor a total fee of Rs. 12,00,000.",
+        "page": 1,
+        "reference": "Legal review approach, step 5: we pay only for accepted deliverables, on stated timelines",
+        "recommendation": "Tie each payment to accepted deliverables or milestones (for grants, to reports and utilisation), and keep advances small."
+      },
+      {
+        "id": "legal-checklist-service",
+        "ruleKey": "legal:checklist-service",
+        "check": "legal",
+        "category": "Contract type checklist",
+        "title": "Service, vendor or consultancy checklist",
+        "detail": "Not found: acceptance of deliverables; a GST invoice and TDS; KPIs with stated deductions; sub-contracting; assignment of IP in the work; insurance; a right of set-off. Essential: acceptance of deliverables; assignment of IP in the work.",
+        "severity": "important",
+        "status": "warning",
+        "reference": "Legal review approach, section 10: what each kind of contract should cover",
+        "recommendation": "Add the missing terms, or confirm they are covered elsewhere (an annexure or a master agreement)."
+      },
+      {
+        "id": "legal-risk-cap-carve-outs",
+        "ruleKey": "legal:risk-cap-carve-outs",
+        "check": "legal",
+        "category": "Risk from our side",
+        "title": "Carve-outs from the counterparty's cap",
+        "detail": "The cap protecting the counterparty has no carve-out for fraud, wilful misconduct, death or personal injury, or confidentiality and data breaches.",
+        "severity": "drafting",
+        "status": "warning",
+        "quote": "The Vendor's liability shall not exceed the fees paid.",
+        "page": 1,
+        "reference": "Legal review approach, step 5: a cap should not protect fraud, wilful misconduct, death or personal injury, or a breach of confidentiality or data protection by the party holding our information",
+        "recommendation": "Add: the cap does not apply to fraud, wilful misconduct or gross negligence, death or personal injury, or a breach of confidentiality or data protection."
+      },
+      {
+        "id": "legal-risk-exit-consequences",
+        "ruleKey": "legal:risk-exit-consequences",
+        "check": "legal",
+        "category": "Risk from our side",
+        "title": "What happens on exit",
+        "detail": "On termination the contract does not say: payment for work done to the date of termination; return or deletion of data and materials; handover to us or a new provider.",
+        "severity": "drafting",
+        "status": "warning",
+        "reference": "Legal review approach, step 5: on exit, check payment for work done, return of data and materials, and transition",
+        "recommendation": "Add what happens on termination: payment for work done up to the date (or refund of unspent funds), return or deletion of our data and materials, and handover."
+      },
+      {
+        "id": "legal-nfp-conflict-of-interest",
+        "ruleKey": "legal:nfp-conflict-of-interest",
+        "check": "legal",
+        "category": "Anti-corruption & sanctions",
+        "title": "Conflict of interest",
+        "detail": "There is no conflict-of-interest declaration.",
+        "severity": "drafting",
+        "status": "warning",
+        "reference": "Legal review approach, step 6: sanctions, anti-bribery and conflict-of-interest checks in proportion to the deal; Companies Act, 2013, s.188 for dealings with related parties",
+        "recommendation": "Add a declaration that no director, officer or employee of either party (or their relative) has an interest in the agreement except as disclosed, and a duty to disclose conflicts that arise."
+      },
+      {
         "id": "legal-nudge-signatory",
         "ruleKey": "legal:nudge-signatory",
         "check": "legal",
@@ -348,6 +454,20 @@
         "status": "warning",
         "reference": "Companies Act, 2013 s.179 (powers of the Board); AoA art. 30 (delegation to committees) and art. 35 (CEO, manager and other officers appointed by the Board)",
         "recommendation": "Name the company's signatory and their authority (Board resolution or delegation of powers), and keep a copy with the signed contract."
+      },
+      {
+        "id": "legal-risk-msme-payment",
+        "ruleKey": "legal:risk-msme-payment",
+        "check": "legal",
+        "category": "Risk from our side",
+        "title": "Payment period for a micro or small enterprise",
+        "detail": "The payment period is 60 days. If the supplier is a registered micro or small enterprise, payment must be within 45 days.",
+        "severity": "confirm",
+        "status": "warning",
+        "quote": "Invoices are payable within 60 days of receipt. 3.",
+        "page": 1,
+        "reference": "Micro, Small and Medium Enterprises Development Act, 2006, ss.15-16: a buyer must pay a micro or small enterprise supplier within the agreed period, not exceeding 45 days from acceptance, or pay compound interest at three times the bank rate notified by the RBI",
+        "recommendation": "Pay within the agreed period, not more than 45 days from acceptance, and record the vendor's Udyam registration number."
       },
       {
         "id": "legal-law-governing",
@@ -420,6 +540,19 @@
         "severity": "info",
         "status": "pass",
         "reference": "MoA cl. 5: income applied only to the objects; no dividend, bonus or profit to members; members paid only expenses, reasonable interest or rent, or prudent pay for services actually rendered. Companies Act, 2013 s.8(1)(c)"
+      },
+      {
+        "id": "legal-risk-one-way-confidentiality",
+        "ruleKey": "legal:risk-one-way-confidentiality",
+        "check": "legal",
+        "category": "Risk from our side",
+        "title": "Confidentiality binding only us",
+        "detail": "The counterparty is bound to keep our information confidential.",
+        "severity": "info",
+        "status": "pass",
+        "quote": "Confidentiality The Vendor shall keep the Client's information confidential.",
+        "page": 2,
+        "reference": "Legal review approach, step 5: who confidentiality favours"
       },
       {
         "id": "biz-starter-3",
@@ -498,7 +631,7 @@
       "basisCount": 0
     },
     "checksRun": {
-      "legalRules": 13,
+      "legalRules": 23,
       "businessRules": 3,
       "repositoryDocs": 0,
       "libraryClauses": 0

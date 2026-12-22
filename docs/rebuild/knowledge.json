@@ -1721,6 +1721,26 @@
       "key": "ENTITY",
       "label": "Entity constitution",
       "description": "The contracting entity's own Memorandum and Articles of Association, and s.8 of the Companies Act, 2013"
+    },
+    {
+      "key": "RISK",
+      "label": "Risk from our side",
+      "description": "Who each key term favours, read from our role in the deal (legal review approach, step 5)"
+    },
+    {
+      "key": "NONPROFIT",
+      "label": "Not-for-profit lens",
+      "description": "Donor flow-down, reporting, neutrality, records and beneficiaries (legal review approach, step 6)"
+    },
+    {
+      "key": "DRAFTING",
+      "label": "Drafting accuracy",
+      "description": "Names of Acts and wording errors the legal review found in our templates"
+    },
+    {
+      "key": "CHECKLIST",
+      "label": "Contract type checklist",
+      "description": "What each kind of contract should cover (legal review approach, section 10)"
     }
   ],
   "legalRules": [
@@ -1731,7 +1751,7 @@
       "title": "FCRA registration number",
       "reference": "FCRA 2010, s.11: foreign contribution may only be accepted with registration or prior permission",
       "severity": "important",
-      "appliesWhen": "Foreign funding signals (foreign currency, overseas funder, FCRA)",
+      "appliesWhen": "Foreign funding signals (foreign currency, overseas funder, FCRA); not when we pay the money (grantor, service recipient, lessee)",
       "entity": null,
       "checks": null,
       "recommendation": "Record the recipient's FCRA registration number (or prior permission reference) and its validity in the parties or representations clause."
@@ -1743,7 +1763,7 @@
       "title": "Payment into the FCRA account at SBI, New Delhi",
       "reference": "FCRA 2010, s.17 (as amended 2020): foreign contribution must first be received in the designated FCRA account at SBI, New Delhi Main Branch",
       "severity": "critical",
-      "appliesWhen": "Foreign funding signals",
+      "appliesWhen": "Foreign funding signals; not when we pay the money (grantor, service recipient, lessee)",
       "entity": null,
       "checks": null,
       "recommendation": "Specify that all payments will be made only to the recipient's designated FCRA account at State Bank of India, New Delhi Main Branch, and include those bank details."
@@ -1767,7 +1787,7 @@
       "title": "Administrative costs within 20%",
       "reference": "FCRA 2010, s.8(1)(b): administrative expenses from foreign contribution are capped at 20% of the contribution received in the year",
       "severity": "important",
-      "appliesWhen": "Foreign funding signals",
+      "appliesWhen": "Foreign funding signals; not when we pay the money (grantor, service recipient, lessee)",
       "entity": null,
       "checks": null,
       "recommendation": "Keep administrative and overhead costs funded by this grant at or below 20%, and say so in the budget clause."
@@ -1779,7 +1799,7 @@
       "title": "Use of funds limited to the purpose",
       "reference": "FCRA 2010, s.8(1)(a): foreign contribution must be used only for the purpose for which it was received",
       "severity": "important",
-      "appliesWhen": "Foreign funding signals",
+      "appliesWhen": "Foreign funding signals; not when we pay the money (grantor, service recipient, lessee)",
       "entity": null,
       "checks": null,
       "recommendation": "State that the funds will be used solely for the project and the purposes for which the recipient is registered under FCRA."
@@ -2635,6 +2655,342 @@
       "entity": null,
       "checks": null,
       "recommendation": "Use Indian equivalents, e.g. \"registered post acknowledgement due, speed post or courier\", and Indian-law warranty and costs wording."
+    },
+    {
+      "id": "risk-indemnity-side",
+      "ruleKey": "legal:risk-indemnity-side",
+      "law": "RISK",
+      "title": "Who gives the indemnity",
+      "reference": "Indian Contract Act, 1872, ss.124-125 (contracts of indemnity). Legal review approach, step 5: an indemnity should run from the party that controls the risk, and we should not give one we cannot control",
+      "severity": "important",
+      "appliesWhen": "Contracts with an indemnity, when our side of the deal is known",
+      "entity": null,
+      "checks": "Passes when the indemnity is mutual or runs from the counterparty to us. Flags an indemnity only we give, and one we give for any loss however caused.",
+      "recommendation": "Make the indemnity mutual, or limit ours to losses caused by our breach, negligence or wilful misconduct, and keep it within the liability cap."
+    },
+    {
+      "id": "risk-liability-cap",
+      "ruleKey": "legal:risk-liability-cap",
+      "law": "RISK",
+      "title": "Whose liability is capped",
+      "reference": "Indian Contract Act, 1872, s.73 (compensation for loss caused by breach). Legal review approach, step 5: watch for our liability uncapped while theirs is capped",
+      "severity": "important",
+      "appliesWhen": "Contracts with an indemnity or liability terms, when our side of the deal is known",
+      "entity": null,
+      "checks": "Passes when liability is capped for both parties, or theirs is uncapped while ours is capped. Flags a cap that protects only the counterparty, and no cap at all where we are the party carrying the risk.",
+      "recommendation": "Ask for a mutual cap (commonly the fees or grant amount paid or payable in the previous 12 months), with carve-outs for fraud, wilful misconduct and death or personal injury."
+    },
+    {
+      "id": "risk-cap-carve-outs",
+      "ruleKey": "legal:risk-cap-carve-outs",
+      "law": "RISK",
+      "title": "Carve-outs from the counterparty's cap",
+      "reference": "Legal review approach, step 5: a cap should not protect fraud, wilful misconduct, death or personal injury, or a breach of confidentiality or data protection by the party holding our information",
+      "severity": "drafting",
+      "appliesWhen": "Contracts that cap the counterparty's liability, when we pay or share information",
+      "entity": null,
+      "checks": "Flags a cap protecting the counterparty that does not carve out fraud, wilful misconduct, death or personal injury, or confidentiality and data breaches.",
+      "recommendation": "Add: the cap does not apply to fraud, wilful misconduct or gross negligence, death or personal injury, or a breach of confidentiality or data protection."
+    },
+    {
+      "id": "risk-death-injury-exclusion",
+      "ruleKey": "legal:risk-death-injury-exclusion",
+      "law": "RISK",
+      "title": "Exclusion of liability for death or injury",
+      "reference": "Indian Contract Act, 1872, s.23: a term opposed to public policy is void, and an exclusion of liability for death or personal injury caused by negligence is unlikely to be enforced. Legal review approach, step 6: safety of participants comes first",
+      "severity": "important",
+      "appliesWhen": "Contracts that exclude liability for death, personal injury or loss of life or limb",
+      "entity": null,
+      "checks": "Flags wording that excludes liability for death or personal injury. Carve-outs that keep such liability are fine.",
+      "recommendation": "Remove the exclusion, or limit it to injury not caused by the excluding party's negligence or breach; for programmes with participants, make safety duties and insurance explicit."
+    },
+    {
+      "id": "risk-termination-exit",
+      "ruleKey": "legal:risk-termination-exit",
+      "law": "RISK",
+      "title": "Exit rights",
+      "reference": "Legal review approach, step 5: termination and exit rights, notice and cure periods should be balanced, or in our favour",
+      "severity": "important",
+      "appliesWhen": "Contracts with a termination clause, when our side of the deal is known",
+      "entity": null,
+      "checks": "Passes when both parties (or we alone) can terminate for convenience. Flags a right to terminate for convenience that only the counterparty has, and termination for breach without a cure period.",
+      "recommendation": "Ask for the same right to terminate on notice, and a cure period (commonly 15 to 30 days) before termination for a remediable breach."
+    },
+    {
+      "id": "risk-exit-consequences",
+      "ruleKey": "legal:risk-exit-consequences",
+      "law": "RISK",
+      "title": "What happens on exit",
+      "reference": "Legal review approach, step 5: on exit, check payment for work done, return of data and materials, and transition",
+      "severity": "drafting",
+      "appliesWhen": "Contracts with a termination clause, when our side of the deal is known",
+      "entity": null,
+      "checks": "Looks for payment (or refund) on termination, return or deletion of data and materials, and, where we buy services, transition to a new provider.",
+      "recommendation": "Add what happens on termination: payment for work done up to the date (or refund of unspent funds), return or deletion of our data and materials, and handover."
+    },
+    {
+      "id": "risk-set-off",
+      "ruleKey": "legal:risk-set-off",
+      "law": "RISK",
+      "title": "Set-off against what we are owed",
+      "reference": "Legal review approach, step 5: indemnity triggers, insurance and set-off",
+      "severity": "important",
+      "appliesWhen": "Contracts with a right of set-off or deduction, when we are the party being paid",
+      "entity": null,
+      "checks": "Flags a right for the counterparty to set off or withhold amounts from what it owes us.",
+      "recommendation": "Limit set-off to amounts that are agreed or finally determined as due, with notice and reasons."
+    },
+    {
+      "id": "risk-pay-for-acceptance",
+      "ruleKey": "legal:risk-pay-for-acceptance",
+      "law": "RISK",
+      "title": "Payment for accepted work",
+      "reference": "Legal review approach, step 5: we pay only for accepted deliverables, on stated timelines",
+      "severity": "important",
+      "appliesWhen": "Service and consultancy contracts and grants we pay for",
+      "entity": null,
+      "checks": "Passes when payment follows acceptance, milestones, reports or a utilisation certificate. Flags payment not tied to any of these, and advances of half or more.",
+      "recommendation": "Tie each payment to accepted deliverables or milestones (for grants, to reports and utilisation), and keep advances small."
+    },
+    {
+      "id": "risk-msme-payment",
+      "ruleKey": "legal:risk-msme-payment",
+      "law": "RISK",
+      "title": "Payment period for a micro or small enterprise",
+      "reference": "Micro, Small and Medium Enterprises Development Act, 2006, ss.15-16: a buyer must pay a micro or small enterprise supplier within the agreed period, not exceeding 45 days from acceptance, or pay compound interest at three times the bank rate notified by the RBI",
+      "severity": "important",
+      "appliesWhen": "Contracts where we buy services or goods and the payment period exceeds 45 days, or the supplier is an MSME",
+      "entity": null,
+      "checks": "Flags a payment period over 45 days where the supplier is a registered micro or small enterprise, and asks to confirm the supplier's status where the period exceeds 45 days.",
+      "recommendation": "Pay within the agreed period, not more than 45 days from acceptance, and record the vendor's Udyam registration number."
+    },
+    {
+      "id": "risk-deposit-refund",
+      "ruleKey": "legal:risk-deposit-refund",
+      "law": "RISK",
+      "title": "Refund of the security deposit",
+      "reference": "Legal review approach, step 5: deposit refunds, with a timeline and interest for delay",
+      "severity": "important",
+      "appliesWhen": "Leases and licences where we pay a security deposit",
+      "entity": null,
+      "checks": "Passes when the deposit is refundable within a stated time. Flags a deposit with no refund timeline.",
+      "recommendation": "State that the deposit is refunded within a fixed period (e.g. 30 days) of handing back the premises, with interest for late refund, and that the lessee may stop paying rent for the last months against it if it is not refunded."
+    },
+    {
+      "id": "risk-one-way-confidentiality",
+      "ruleKey": "legal:risk-one-way-confidentiality",
+      "law": "RISK",
+      "title": "Confidentiality binding only us",
+      "reference": "Legal review approach, step 5: who confidentiality favours",
+      "severity": "important",
+      "appliesWhen": "Contracts other than NDAs where we only receive information, when our side is known",
+      "entity": null,
+      "checks": "Flags confidentiality duties that bind only us when we also share information (programme, beneficiary or donor information).",
+      "recommendation": "Make the confidentiality obligations mutual."
+    },
+    {
+      "id": "risk-outcome-promise",
+      "ruleKey": "legal:risk-outcome-promise",
+      "law": "RISK",
+      "title": "Promises of outcomes we do not control",
+      "reference": "Legal review approach, step 5: representations we give should be ones we can verify and deliver",
+      "severity": "important",
+      "appliesWhen": "Contracts where we do the work or receive the funds",
+      "entity": null,
+      "checks": "Flags wording in which we guarantee or warrant results, outcomes, impact or targets.",
+      "recommendation": "Commit to activities and best efforts, and treat outcomes and targets as indicative, reported on rather than guaranteed."
+    },
+    {
+      "id": "nfp-donor-flow-down",
+      "ruleKey": "legal:nfp-donor-flow-down",
+      "law": "NONPROFIT",
+      "title": "Donor conditions and funding contingency",
+      "reference": "Legal review approach, step 6: donor flow-down (reporting, audit, use of funds, branding, data, refunds), and payment conditional on our own funding",
+      "severity": "important",
+      "appliesWhen": "Contracts in which we pass on or spend donor money",
+      "entity": null,
+      "checks": "When the contract says it is funded by a donor, looks for the donor's conditions flowing down to the counterparty and for our payments being conditional on receiving the donor's funds.",
+      "recommendation": "Add that the donor's conditions in an annexure bind the counterparty as if set out in full (including audit and reporting rights for the donor), and that our payments depend on receiving the donor's funds."
+    },
+    {
+      "id": "nfp-reporting-not-blocked",
+      "ruleKey": "legal:nfp-reporting-not-blocked",
+      "law": "NONPROFIT",
+      "title": "Impact reporting and publicity not blocked",
+      "reference": "Legal review approach, step 6: impact reporting and publicity must not be blocked; we report our grants and partnerships in statutory filings and to donors",
+      "severity": "important",
+      "appliesWhen": "Contracts that restrict us from using the counterparty's name or disclosing the agreement",
+      "entity": null,
+      "checks": "Flags a restriction on naming the counterparty or disclosing the agreement that binds us and has no exception for disclosures required by law or for statutory and donor reporting.",
+      "recommendation": "Add an exception for disclosures required by law and for statutory and donor reporting (annual report, website, FCRA and CSR filings, reports to funders)."
+    },
+    {
+      "id": "nfp-neutrality-wording",
+      "ruleKey": "legal:nfp-neutrality-wording",
+      "law": "NONPROFIT",
+      "title": "Political and religious neutrality wording",
+      "reference": "Legal review approach, step 6: neutrality should restrict use of the funds, not ban affiliation. Foreign Contribution (Regulation) Act, 2010, s.3 (political parties and others may not accept foreign contribution); Companies (CSR Policy) Rules, 2014, rule 2(1)(d) (contributions to political parties are not CSR)",
+      "severity": "drafting",
+      "appliesWhen": "Contracts with political or religious neutrality wording",
+      "entity": null,
+      "checks": "Flags wording that bans political or religious affiliation or association rather than restricting the use of funds and services for political or religious activity.",
+      "recommendation": "Reword as: no part of the funds or services shall be used for political activity, election campaigns, contributions to a political party or candidate, or religious conversion or propagation."
+    },
+    {
+      "id": "nfp-safeguarding-reporting",
+      "ruleKey": "legal:nfp-safeguarding-reporting",
+      "law": "SAFEGUARDING",
+      "title": "Reporting of child safeguarding incidents",
+      "reference": "Protection of Children from Sexual Offences Act, 2012, ss.19-21: anyone who knows of an offence must report it to the Special Juvenile Police Unit or local police, and failure to report is an offence",
+      "severity": "important",
+      "appliesWhen": "Programmes with children that have safeguarding terms",
+      "entity": null,
+      "checks": "Passes when the safeguarding terms require reporting to the police or Special Juvenile Police Unit (and to us). Flags safeguarding terms without a reporting duty.",
+      "recommendation": "Add: report any safeguarding concern to the police or Special Juvenile Police Unit as the POCSO Act requires, and to us within 24 hours; carry out background checks on personnel working with children."
+    },
+    {
+      "id": "nfp-beneficiary-data-return",
+      "ruleKey": "legal:nfp-beneficiary-data-return",
+      "law": "DPDP",
+      "title": "Return or deletion of beneficiary data",
+      "reference": "Digital Personal Data Protection Act, 2023, s.8(7): personal data must be erased, and processors made to erase it, once the purpose is served, unless the law requires it to be kept",
+      "severity": "important",
+      "appliesWhen": "Contracts involving beneficiaries' or participants' personal data",
+      "entity": null,
+      "checks": "Passes when the contract provides for return or deletion of personal data at the end. Flags beneficiary data with no return or deletion terms.",
+      "recommendation": "Add: at the end of the agreement (or on request) the counterparty returns all personal data to us and deletes its copies, and confirms the deletion in writing."
+    },
+    {
+      "id": "nfp-record-retention",
+      "ruleKey": "legal:nfp-record-retention",
+      "law": "NONPROFIT",
+      "title": "Record-keeping period for grants we give",
+      "reference": "Companies Act, 2013, s.128(5): books of account and supporting papers are kept for at least eight financial years; donors and regulators may audit within that time",
+      "severity": "drafting",
+      "appliesWhen": "Grants we give, when they set a period for keeping records or allowing audit",
+      "entity": null,
+      "checks": "Flags a record-keeping or audit period shorter than our own eight-year period.",
+      "recommendation": "Ask the grantee to keep grant records, and allow audit by us, our auditors, donors and regulators, for eight years."
+    },
+    {
+      "id": "nfp-conflict-of-interest",
+      "ruleKey": "legal:nfp-conflict-of-interest",
+      "law": "ETHICS",
+      "title": "Conflict of interest",
+      "reference": "Legal review approach, step 6: sanctions, anti-bribery and conflict-of-interest checks in proportion to the deal; Companies Act, 2013, s.188 for dealings with related parties",
+      "severity": "drafting",
+      "appliesWhen": "Grants, partnerships, service and consultancy contracts above ₹5 lakh (or of unknown value)",
+      "entity": null,
+      "checks": "Looks for a declaration of conflicts of interest.",
+      "recommendation": "Add a declaration that no director, officer or employee of either party (or their relative) has an interest in the agreement except as disclosed, and a duty to disclose conflicts that arise."
+    },
+    {
+      "id": "drafting-act-names",
+      "ruleKey": "legal:drafting-act-names",
+      "law": "DRAFTING",
+      "title": "Wrong name of an Act or authority",
+      "reference": "Names as enacted: the Foreign Contribution (Regulation) Act, 2010; the Income-tax Act, 1961 and 2025; the Office of Foreign Assets Control (US Treasury)",
+      "severity": "drafting",
+      "appliesWhen": "Contracts that misname an Act or authority",
+      "entity": null,
+      "checks": "Flags names the legal review found wrong in our templates: \"Income Tax Act, 2013\", \"Foreign Contribution Regulation Act\" without \"(Regulation)\", and \"Officer of Foreign Assets Control\".",
+      "recommendation": "Correct the name, with its year."
+    },
+    {
+      "id": "drafting-severability",
+      "ruleKey": "legal:drafting-severability",
+      "law": "DRAFTING",
+      "title": "Severability wording",
+      "reference": "Legal review of our templates: the recurring severability clause says \"rendered only to\" where it means \"limited to\"",
+      "severity": "drafting",
+      "appliesWhen": "Contracts with the recurring severability wording error",
+      "entity": null,
+      "checks": "Flags \"shall be rendered only to such clause\" in the severability clause.",
+      "recommendation": "Reword as: \"the invalidity shall be limited to such clause, and the rest of this Agreement shall remain in full force\"."
+    },
+    {
+      "id": "checklist-nda",
+      "ruleKey": "legal:checklist-nda",
+      "law": "CHECKLIST",
+      "title": "NDA checklist",
+      "reference": "Legal review approach, section 10: what each kind of contract should cover",
+      "severity": "important",
+      "appliesWhen": "Non-disclosure agreements",
+      "entity": null,
+      "checks": "Looks for: whether it is one-way or mutual; the recipient itself bound, not only its representatives; the standard exclusions (public, already known, independently developed, received from a third party); a process for disclosure the law compels; return or destruction of information; survival after termination; a carve-out for interim relief. Important when an essential item is missing, drafting otherwise.",
+      "recommendation": "Add the missing terms, or confirm they are covered elsewhere (an annexure or a master agreement)."
+    },
+    {
+      "id": "checklist-service",
+      "ruleKey": "legal:checklist-service",
+      "law": "CHECKLIST",
+      "title": "Service, vendor or consultancy checklist",
+      "reference": "Legal review approach, section 10: what each kind of contract should cover",
+      "severity": "important",
+      "appliesWhen": "Service and consultancy contracts",
+      "entity": null,
+      "checks": "Looks for: the scope in an annexure we control; acceptance of deliverables; a GST invoice and TDS; KPIs with stated deductions; sub-contracting; personnel and Labour Code compliance; data processing terms; assignment of IP in the work; insurance; a right of set-off. Important when an essential item is missing, drafting otherwise.",
+      "recommendation": "Add the missing terms, or confirm they are covered elsewhere (an annexure or a master agreement)."
+    },
+    {
+      "id": "checklist-lease",
+      "ruleKey": "legal:checklist-lease",
+      "law": "CHECKLIST",
+      "title": "Lease checklist (we are the lessee)",
+      "reference": "Legal review approach, section 10: what each kind of contract should cover",
+      "severity": "important",
+      "appliesWhen": "Leases and licences where we are the lessee or licensee",
+      "entity": null,
+      "checks": "Looks for: registration and stamp duty; the lessor's title; a mortgage NOC or no encumbrance; the permitted use; a lock-in that binds the lessor too; quiet enjoyment; interest on a late deposit refund; repairs, with our right to repair and deduct; GST (reverse charge) and TDS on rent; rent abatement if the premises cannot be used (force majeure); a schedule of fixtures. Important when an essential item is missing, drafting otherwise.",
+      "recommendation": "Add the missing terms, or confirm they are covered elsewhere (an annexure or a master agreement)."
+    },
+    {
+      "id": "checklist-grant-receiving",
+      "ruleKey": "legal:checklist-grant-receiving",
+      "law": "CHECKLIST",
+      "title": "Grant or CSR checklist (we receive the funds)",
+      "reference": "Legal review approach, section 10: what each kind of contract should cover",
+      "severity": "important",
+      "appliesWhen": "Grants, CSR agreements and donations where we receive the funds",
+      "entity": null,
+      "checks": "Looks for: the use of funds; flexibility to move budget between heads; FCRA compliance; CSR compliance; reporting and utilisation certificates; refund of unspent funds; audit rights; branding; termination and wind-down; IP and data in programme outputs. Important when an essential item is missing, drafting otherwise.",
+      "recommendation": "Add the missing terms, or confirm they are covered elsewhere (an annexure or a master agreement)."
+    },
+    {
+      "id": "checklist-grant-giving",
+      "ruleKey": "legal:checklist-grant-giving",
+      "law": "CHECKLIST",
+      "title": "Grant or partnership checklist (we give the funds)",
+      "reference": "Legal review approach, section 10: what each kind of contract should cover",
+      "severity": "important",
+      "appliesWhen": "Grants and partnerships where we give the funds, and partnership agreements",
+      "entity": null,
+      "checks": "Looks for: due diligence of the partner (registrations and representations); FCRA transfer restrictions (or that the funds are domestic); flow-down of donor terms; tranches tied to milestones; reporting; recovery of misused funds; safeguarding. Important when an essential item is missing, drafting otherwise.",
+      "recommendation": "Add the missing terms, or confirm they are covered elsewhere (an annexure or a master agreement)."
+    },
+    {
+      "id": "checklist-mou",
+      "ruleKey": "legal:checklist-mou",
+      "law": "CHECKLIST",
+      "title": "MoU checklist",
+      "reference": "Legal review approach, section 10: what each kind of contract should cover",
+      "severity": "important",
+      "appliesWhen": "Memoranda of understanding",
+      "entity": null,
+      "checks": "Looks for: whether it is intended to be binding; which clauses bind (confidentiality, IP, costs) even if the rest does not; no financial commitments hidden in a non-binding MoU. Important when an essential item is missing, drafting otherwise.",
+      "recommendation": "Add the missing terms, or confirm they are covered elsewhere (an annexure or a master agreement)."
+    },
+    {
+      "id": "checklist-employment",
+      "ruleKey": "legal:checklist-employment",
+      "law": "CHECKLIST",
+      "title": "Employment or fellowship checklist",
+      "reference": "Legal review approach, section 10: what each kind of contract should cover",
+      "severity": "important",
+      "appliesWhen": "Employment and fellowship agreements",
+      "entity": null,
+      "checks": "Looks for: consistency with our HR policy; no post-employment non-compete (generally unenforceable); IP and confidentiality; Labour Code compliance; the notice period; benefits. Important when an essential item is missing, drafting otherwise.",
+      "recommendation": "Add the missing terms, or confirm they are covered elsewhere (an annexure or a master agreement)."
     }
   ],
   "contractStatus": {
@@ -2978,6 +3334,525 @@
       "mou": "Whether it is meant to be binding; which clauses bind even if the rest does not (confidentiality, IP, costs); no financial commitments hidden in a non-binding MoU.",
       "employment": "Consistency with HR policy; post-employment non-compete (generally unenforceable); IP and confidentiality; Labour Code compliance; notice and benefits.",
       "incubation": "What support we give and what the incubatee owes; any equity, revenue share or fee and its basis; use of funds and reporting; IP in what the incubatee builds stays with them unless agreed; confidentiality; exit and wind-down; no promise of further funding."
+    },
+    "riskFromOurSide": {
+      "partyNames": {
+        "service-recipient": "client|customer|service recipient|purchaser|buyer",
+        "service-provider": "service provider|vendor|consultant|contractor|supplier|agency",
+        "lessee": "lessee|licensee|tenant",
+        "lessor": "lessor|licensor|landlord|owner",
+        "grantor": "grantor|donor|funder|sponsor|funding partner",
+        "grantee": "grantee|donee|awardee|implementing (?:agency|partner|organi[sz]ation)|ngo partner|incubatee",
+        "disclosing": "disclosing party|discloser",
+        "receiving": "receiving party|recipient",
+        "mutual": "",
+        "employer": "employer|host(?: organi[sz]ation)?",
+        "partner": ""
+      },
+      "alsoOurs": "our entity's names (NLF for nudge, AIC for delta) and the defined name the contract gives us",
+      "alsoTheirs": "the other party names defined in the first 9000 characters (not 'Agreement', 'Project', 'Representatives' and the like)",
+      "weArePaid": [
+        "service-provider",
+        "grantee",
+        "lessor"
+      ],
+      "wePay": [
+        "service-recipient",
+        "grantor",
+        "lessee"
+      ],
+      "whoseObligation": "a passive 'by the X' inside the matched wording names the party; otherwise the party named last between the start of the sentence (or a ';') and the verb; 'each/either/both/neither party' and 'the parties' mean both; a party name followed by something it owns ('NLF IP', 'the Client's data') does not count"
+    },
+    "checklists": [
+      {
+        "rule": "checklist-nda",
+        "title": "NDA checklist",
+        "appliesWhen": "Non-disclosure agreements",
+        "items": [
+          {
+            "label": "whether it is one-way or mutual",
+            "essential": true,
+            "pattern": "\\bmutual\\b|one[- ]way|each party (?:may|shall|will) (?:disclose|receive)|disclosing party|receiving party",
+            "customTest": false,
+            "onlyWhenRelevant": false
+          },
+          {
+            "label": "the recipient itself bound, not only its representatives",
+            "essential": true,
+            "pattern": "(?:receiving party|recipient)[^.;]{0,60}(?:shall|will|agrees?|undertakes?)[^.;]{0,60}(?:keep|maintain|hold|not (?:to )?disclose|treat)|(?:responsible|liable) for (?:any )?(?:breach|acts?|disclosure)[^.;]{0,80}(?:representatives|employees|advisers|advisors|agents)",
+            "customTest": false,
+            "onlyWhenRelevant": false
+          },
+          {
+            "label": "the standard exclusions (public, already known, independently developed, received from a third party)",
+            "essential": true,
+            "pattern": "public(?:ly)? (?:domain|available|known)|already (?:known|in (?:the )?possession)|independently developed|(?:received|obtained) from a third party",
+            "customTest": false,
+            "onlyWhenRelevant": false
+          },
+          {
+            "label": "a process for disclosure the law compels",
+            "essential": false,
+            "pattern": "required (?:by|under) (?:applicable )?law|court order|compelled|legal process|order of (?:a )?(?:court|governmental|regulatory)",
+            "customTest": false,
+            "onlyWhenRelevant": false
+          },
+          {
+            "label": "return or destruction of information",
+            "essential": false,
+            "pattern": "return[^.;]{0,60}(?:or|and) destroy|destr(?:oy|uction)[^.;]{0,60}(?:copies|information|materials)|return (?:all|any)[^.;]{0,60}(?:information|materials|documents)",
+            "customTest": false,
+            "onlyWhenRelevant": false
+          },
+          {
+            "label": "survival after termination",
+            "essential": true,
+            "pattern": "surviv|(?:obligations?|confidentiality)[^.;]{0,120}(?:\\d+|\\w+) (?:\\(\\d+\\) )?years? (?:from|after|following)",
+            "customTest": false,
+            "onlyWhenRelevant": false
+          },
+          {
+            "label": "a carve-out for interim relief",
+            "essential": false,
+            "pattern": "injunct|interim relief|equitable relief|specific performance",
+            "customTest": false,
+            "onlyWhenRelevant": false
+          }
+        ],
+        "severity": "important when an essential item is missing, otherwise drafting"
+      },
+      {
+        "rule": "checklist-service",
+        "title": "Service, vendor or consultancy checklist",
+        "appliesWhen": "Service and consultancy contracts",
+        "items": [
+          {
+            "label": "the scope in an annexure we control",
+            "essential": true,
+            "pattern": "annexure|schedule [a-z0-9]|statement of work|scope of (?:work|services)",
+            "customTest": false,
+            "onlyWhenRelevant": false
+          },
+          {
+            "label": "acceptance of deliverables",
+            "essential": true,
+            "pattern": "accept(?:ance|ed)|approv(?:al|ed) (?:of|by)[^.;]{0,30}deliverables|to the satisfaction",
+            "customTest": false,
+            "onlyWhenRelevant": false
+          },
+          {
+            "label": "a GST invoice and TDS",
+            "essential": false,
+            "customTest": true,
+            "onlyWhenRelevant": false
+          },
+          {
+            "label": "KPIs with stated deductions",
+            "essential": false,
+            "pattern": "\\bkpis?\\b|key performance|service levels?|\\bsla\\b|performance (?:indicators|standards|metrics)",
+            "customTest": false,
+            "onlyWhenRelevant": false
+          },
+          {
+            "label": "sub-contracting",
+            "essential": false,
+            "pattern": "sub-?contract|subcontract",
+            "customTest": false,
+            "onlyWhenRelevant": false
+          },
+          {
+            "label": "personnel and Labour Code compliance",
+            "essential": false,
+            "pattern": "labou?r (?:codes?|laws?)|code on (?:wages|social security)|provident fund|\\besi\\b|statutory (?:dues|compliances?|contributions)",
+            "customTest": false,
+            "onlyWhenRelevant": true
+          },
+          {
+            "label": "data processing terms",
+            "essential": false,
+            "pattern": "data protection|\\bdpdp\\b|data processing|process(?:ing)? (?:of )?personal data",
+            "customTest": false,
+            "onlyWhenRelevant": true
+          },
+          {
+            "label": "assignment of IP in the work",
+            "essential": true,
+            "pattern": "intellectual property|copyright|work product|ownership of (?:the )?(?:deliverables|work)",
+            "customTest": false,
+            "onlyWhenRelevant": false
+          },
+          {
+            "label": "insurance",
+            "essential": false,
+            "pattern": "insurance",
+            "customTest": false,
+            "onlyWhenRelevant": false
+          },
+          {
+            "label": "a right of set-off",
+            "essential": false,
+            "pattern": "set[- ]?off|deduct[^.;]{0,40}from (?:any )?(?:amounts?|payments?|fees|invoices?)",
+            "customTest": false,
+            "onlyWhenRelevant": false
+          }
+        ],
+        "severity": "important when an essential item is missing, otherwise drafting"
+      },
+      {
+        "rule": "checklist-lease",
+        "title": "Lease checklist (we are the lessee)",
+        "appliesWhen": "Leases and licences where we are the lessee or licensee",
+        "items": [
+          {
+            "label": "registration and stamp duty",
+            "essential": true,
+            "pattern": "regist(?:er|ration)|stamp duty|stamp paper",
+            "customTest": false,
+            "onlyWhenRelevant": false
+          },
+          {
+            "label": "the lessor's title",
+            "essential": true,
+            "pattern": "(?:absolute|lawful|sole) owner|(?:clear|marketable) title|title to the (?:premises|property)|right to (?:let|lease|licen[cs]e)",
+            "customTest": false,
+            "onlyWhenRelevant": false
+          },
+          {
+            "label": "a mortgage NOC or no encumbrance",
+            "essential": false,
+            "pattern": "\\bnoc\\b|no[- ]objection|mortgag|encumbrance",
+            "customTest": false,
+            "onlyWhenRelevant": false
+          },
+          {
+            "label": "the permitted use",
+            "essential": false,
+            "pattern": "permitted use|use (?:the (?:said )?premises|it) (?:only|solely|for)|purpose of (?:running|using|office)|for (?:office|residential|commercial) (?:use|purposes?)",
+            "customTest": false,
+            "onlyWhenRelevant": false
+          },
+          {
+            "label": "a lock-in that binds the lessor too",
+            "essential": true,
+            "pattern": "lock[- ]in[^.;]{0,200}(?:lessor|licensor|landlord|owner|both parties|either party|neither party)",
+            "customTest": false,
+            "onlyWhenRelevant": false
+          },
+          {
+            "label": "quiet enjoyment",
+            "essential": false,
+            "pattern": "quiet(?:ly)? (?:and peaceful(?:ly)? )?enjoy|peaceful(?:ly)? (?:enjoy|possession)|without (?:any )?(?:interruption|disturbance)",
+            "customTest": false,
+            "onlyWhenRelevant": false
+          },
+          {
+            "label": "interest on a late deposit refund",
+            "essential": false,
+            "pattern": "deposit[^.;]{0,200}interest|interest[^.;]{0,120}deposit",
+            "customTest": false,
+            "onlyWhenRelevant": false
+          },
+          {
+            "label": "repairs, with our right to repair and deduct",
+            "essential": false,
+            "pattern": "(?:lessee|licensee|tenant)[^.;]{0,80}(?:may|shall be entitled to|is entitled to)[^.;]{0,60}(?:carry out|undertake|get (?:the same )?done|make)[^.;]{0,60}repairs?[^.;]{0,120}(?:deduct|adjust|recover|set off)",
+            "customTest": false,
+            "onlyWhenRelevant": false
+          },
+          {
+            "label": "GST (reverse charge) and TDS on rent",
+            "essential": false,
+            "customTest": true,
+            "onlyWhenRelevant": false
+          },
+          {
+            "label": "rent abatement if the premises cannot be used (force majeure)",
+            "essential": false,
+            "pattern": "(?:force majeure|untenantable|uninhabitable|unfit for (?:use|occupation))[^.;]{0,200}(?:rent|licen[cs]e fee)[^.;]{0,60}(?:abate|suspend|not (?:be )?payable|waive)|(?:rent|licen[cs]e fee)[^.;]{0,60}(?:abate|suspend|shall not (?:be )?payable)",
+            "customTest": false,
+            "onlyWhenRelevant": false
+          },
+          {
+            "label": "a schedule of fixtures",
+            "essential": false,
+            "pattern": "fixtures|fittings|inventory|list of (?:furniture|items)",
+            "customTest": false,
+            "onlyWhenRelevant": false
+          }
+        ],
+        "severity": "important when an essential item is missing, otherwise drafting"
+      },
+      {
+        "rule": "checklist-grant-receiving",
+        "title": "Grant or CSR checklist (we receive the funds)",
+        "appliesWhen": "Grants, CSR agreements and donations where we receive the funds",
+        "items": [
+          {
+            "label": "the use of funds",
+            "essential": true,
+            "pattern": "utili[sz]e[^.;]{0,40}(?:solely|only|exclusively)|use of (?:the )?(?:funds|grant|contribution)|purpose of the (?:grant|contribution|funds)",
+            "customTest": false,
+            "onlyWhenRelevant": false
+          },
+          {
+            "label": "flexibility to move budget between heads",
+            "essential": false,
+            "pattern": "(?:re-?allocat|variance|deviation|flexib|move)[^.;]{0,80}(?:budget|line items?|heads?)|budget[^.;]{0,80}(?:re-?allocat|variance|deviation|flexib)",
+            "customTest": false,
+            "onlyWhenRelevant": false
+          },
+          {
+            "label": "FCRA compliance",
+            "essential": true,
+            "pattern": "fcra|foreign contribution",
+            "customTest": false,
+            "onlyWhenRelevant": true
+          },
+          {
+            "label": "CSR compliance",
+            "essential": true,
+            "pattern": "\\bcsr\\b|section 135|schedule vii|csr rules",
+            "customTest": false,
+            "onlyWhenRelevant": true
+          },
+          {
+            "label": "reporting and utilisation certificates",
+            "essential": true,
+            "pattern": "utili[sz]ation certificate|\\breports?\\b|reporting",
+            "customTest": false,
+            "onlyWhenRelevant": false
+          },
+          {
+            "label": "refund of unspent funds",
+            "essential": true,
+            "pattern": "unspent|unutili[sz]ed|refund",
+            "customTest": false,
+            "onlyWhenRelevant": false
+          },
+          {
+            "label": "audit rights",
+            "essential": false,
+            "pattern": "\\baudit",
+            "customTest": false,
+            "onlyWhenRelevant": false
+          },
+          {
+            "label": "branding",
+            "essential": false,
+            "pattern": "logo|branding|acknowledg|publicity",
+            "customTest": false,
+            "onlyWhenRelevant": false
+          },
+          {
+            "label": "termination and wind-down",
+            "essential": false,
+            "pattern": "wind[- ]?(?:down|up)|winding|(?:on|upon) (?:the )?termination|consequences of termination|effect of termination",
+            "customTest": false,
+            "onlyWhenRelevant": false
+          },
+          {
+            "label": "IP and data in programme outputs",
+            "essential": false,
+            "pattern": "intellectual property|copyright|ownership of[^.;]{0,40}(?:outputs|materials|data|content|reports)",
+            "customTest": false,
+            "onlyWhenRelevant": false
+          }
+        ],
+        "severity": "important when an essential item is missing, otherwise drafting"
+      },
+      {
+        "rule": "checklist-grant-giving",
+        "title": "Grant or partnership checklist (we give the funds)",
+        "appliesWhen": "Grants and partnerships where we give the funds, and partnership agreements",
+        "items": [
+          {
+            "label": "due diligence of the partner (registrations and representations)",
+            "essential": true,
+            "pattern": "due diligence|represents? and warrants?|\\b12a\\b|\\b80g\\b|csr-?1|registered (?:under|as)|\\bkyc\\b",
+            "customTest": false,
+            "onlyWhenRelevant": false
+          },
+          {
+            "label": "FCRA transfer restrictions (or that the funds are domestic)",
+            "essential": false,
+            "pattern": "fcra|foreign contribution|domestic (?:funds|account|sources?|contribution)",
+            "customTest": false,
+            "onlyWhenRelevant": false
+          },
+          {
+            "label": "flow-down of donor terms",
+            "essential": false,
+            "pattern": "(?:and\\/or|and|or) (?:its|our|their) (?:donors?|funders?)|donor (?:conditions|requirements|terms)|flow[- ]?down|back[- ]to[- ]back",
+            "customTest": false,
+            "onlyWhenRelevant": false
+          },
+          {
+            "label": "tranches tied to milestones",
+            "essential": true,
+            "pattern": "tranches?|instal?ments?|milestones?|subject to (?:the )?(?:receipt|submission) of",
+            "customTest": false,
+            "onlyWhenRelevant": false
+          },
+          {
+            "label": "reporting",
+            "essential": true,
+            "pattern": "\\breports?\\b|reporting",
+            "customTest": false,
+            "onlyWhenRelevant": false
+          },
+          {
+            "label": "recovery of misused funds",
+            "essential": true,
+            "pattern": "misus|misutili|misappropriat|diver(?:t|sion)|recover(?:y)? of",
+            "customTest": false,
+            "onlyWhenRelevant": false
+          },
+          {
+            "label": "safeguarding",
+            "essential": false,
+            "pattern": "safeguard|child protection|pocso|protection of children",
+            "customTest": false,
+            "onlyWhenRelevant": true
+          }
+        ],
+        "severity": "important when an essential item is missing, otherwise drafting"
+      },
+      {
+        "rule": "checklist-mou",
+        "title": "MoU checklist",
+        "appliesWhen": "Memoranda of understanding",
+        "items": [
+          {
+            "label": "whether it is intended to be binding",
+            "essential": true,
+            "pattern": "(?:legally )?(?:non-?)?binding|does not create (?:any )?(?:legal(?:ly)? )?(?:binding )?(?:obligations|relationship)|not (?:intended to be|create) (?:a )?legally",
+            "customTest": false,
+            "onlyWhenRelevant": false
+          },
+          {
+            "label": "which clauses bind (confidentiality, IP, costs) even if the rest does not",
+            "essential": true,
+            "pattern": "(?:following|these|clauses?|provisions?)[^.;]{0,80}(?:shall be|are|will be|remain) (?:legally )?binding|notwithstanding[^.;]{0,80}non-?binding|binding (?:effect|nature) of (?:clauses?|provisions?)",
+            "customTest": false,
+            "onlyWhenRelevant": true
+          },
+          {
+            "label": "no financial commitments hidden in a non-binding MoU",
+            "essential": true,
+            "customTest": true,
+            "onlyWhenRelevant": false
+          }
+        ],
+        "severity": "important when an essential item is missing, otherwise drafting"
+      },
+      {
+        "rule": "checklist-employment",
+        "title": "Employment or fellowship checklist",
+        "appliesWhen": "Employment and fellowship agreements",
+        "items": [
+          {
+            "label": "consistency with our HR policy",
+            "essential": false,
+            "pattern": "hr polic|human resources? polic|policies of the (?:organi[sz]ation|company|institute|foundation)|employee handbook|code of conduct|service rules",
+            "customTest": false,
+            "onlyWhenRelevant": false
+          },
+          {
+            "label": "no post-employment non-compete (generally unenforceable)",
+            "essential": true,
+            "customTest": true,
+            "onlyWhenRelevant": false
+          },
+          {
+            "label": "IP and confidentiality",
+            "essential": true,
+            "customTest": true,
+            "onlyWhenRelevant": false
+          },
+          {
+            "label": "Labour Code compliance",
+            "essential": false,
+            "pattern": "labou?r (?:codes?|laws?)|code on (?:wages|social security)|provident fund|gratuity|\\besi\\b",
+            "customTest": false,
+            "onlyWhenRelevant": false
+          },
+          {
+            "label": "the notice period",
+            "essential": true,
+            "pattern": "notice period|(?:\\d+|\\w+) (?:\\(\\d+\\) )?(?:days?|months?)'?[’]? (?:prior )?(?:written )?notice",
+            "customTest": false,
+            "onlyWhenRelevant": false
+          },
+          {
+            "label": "benefits",
+            "essential": false,
+            "pattern": "benefits?|leave|insurance|provident fund|gratuity",
+            "customTest": false,
+            "onlyWhenRelevant": false
+          }
+        ],
+        "severity": "important when an essential item is missing, otherwise drafting"
+      }
+    ]
+  },
+  "clauseLibraryReview": {
+    "statuses": {
+      "approved": "Approved",
+      "draft": "Draft: to approve",
+      "reference": "Reference: not approved",
+      "not_for_use": "Not for our use"
+    },
+    "statusMeaning": {
+      "approved": "Approved by the legal reviewer. Offered first as suggested wording.",
+      "draft": "New wording proposed by the legal reviewer, not yet approved. Offered after approved and contract wording, marked as a draft.",
+      "reference": "Imported or needing changes. Used to recognise clauses, never offered as wording.",
+      "not_for_use": "The legal reviewer found it unsuitable for us. Used to recognise clauses; a contract that follows it is flagged."
+    },
+    "defaultStatus": "reference: imported clause packs are not approved until a legal reviewer or an admin or legal account approves them",
+    "reviewerViews": {
+      "use": "Use as is",
+      "change": "Use with changes",
+      "not_for_use": "Not for our use",
+      "update": "Update if reused"
+    },
+    "importFormat": "a copy of the clause library download (.xlsx) with a view column ('Use as is', 'Use with changes', 'Not for … use', 'Update if reused') and a comments column whose header names the reviewer in brackets; a sheet with 'Clause' and 'Suggested starter wording' columns adds draft clauses",
+    "viewToStatus": {
+      "Use as is": "approved",
+      "Use with changes": "reference (note kept)",
+      "Not for our use": "not_for_use",
+      "Update if reused": "reference (note kept)"
+    },
+    "textKey": "FNV-style 64-bit hash of the wording's lower-case letters and digits after masking, so the same wording matches across the library, downloads and stored contracts",
+    "mask": {
+      "replacement": "[●]",
+      "patterns": [
+        "[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}",
+        "\\b[A-Z]{4}0[A-Z0-9]{6}\\b",
+        "\\b\\d{2}[A-Z]{5}\\d{4}[A-Z][A-Z\\d]Z[A-Z\\d]\\b",
+        "\\b[A-Z]{5}\\d{4}[A-Z]\\b",
+        "(?:\\+91[\\s-]?)?\\b[6-9]\\d{4}[\\s-]?\\d{5}\\b",
+        "\\b0\\d{2,4}[\\s-]\\d{6,8}\\b",
+        "\\b\\d{9,18}\\b",
+        "(?:INR|Rs\\.?|₹|USD|US\\$|\\$)\\s?\\d[\\d,]*(?:\\.\\d+)?(?:\\s?(?:\\/-|lakhs?|crores?|million|thousand))?",
+        "\\b\\d[\\d,]*(?:\\.\\d+)?\\s?(?:lakhs?|crores?)\\b",
+        "\\b(?:INR|Rupees|Rs\\.?)\\s+(?:[A-Za-z]+[\\s,-]+){1,14}only\\b"
+      ]
+    },
+    "maskedWhere": [
+      "clauses from past contracts on the clause library page",
+      "the clause library download",
+      "wording suggested from past contracts in reviews"
+    ],
+    "suggestionOrder": [
+      "approved template in the repository",
+      "approved library version (one for this kind of contract first)",
+      "our past drafting",
+      "a legal reviewer's draft",
+      "starter wording"
+    ],
+    "reusedWording": {
+      "threshold": 0.8,
+      "rule": "a contract clause this close in words to a library version marked not for our use (important) or needing changes, or to a past contract's clause the reviewer commented on (drafting), gets a finding with the reviewer's note; rule keys lib:review:not_for_use | change | update"
     }
   },
   "contractRegister": {
@@ -3308,7 +4183,8 @@
     "boilerplate": {
       "aligned": 0.55,
       "different": 0.25,
-      "libraryMatch": 0.45
+      "libraryMatch": 0.45,
+      "reusedReviewedWording": 0.8
     },
     "customClauses": {
       "different": 0.3,

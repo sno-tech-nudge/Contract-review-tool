@@ -1,5 +1,5 @@
 {
-  "riskScore": 44,
+  "riskScore": 47,
   "result": {
     "contractType": "nda",
     "entity": "nudge",
@@ -154,6 +154,18 @@
         "status": "warning",
         "reference": "Indian Contract Act, 1872 and the entities' constitutions: signatories need authority (e.g. board resolution) to bind the organisation",
         "recommendation": "Add an execution block with each signatory's name and designation, and a representation that they are duly authorised."
+      },
+      {
+        "id": "legal-checklist-nda",
+        "ruleKey": "legal:checklist-nda",
+        "check": "legal",
+        "category": "Contract type checklist",
+        "title": "NDA checklist",
+        "detail": "Not found: whether it is one-way or mutual; the standard exclusions (public, already known, independently developed, received from a third party); a process for disclosure the law compels; survival after termination; a carve-out for interim relief. Essential: whether it is one-way or mutual; the standard exclusions (public, already known, independently developed, received from a third party); survival after termination.",
+        "severity": "important",
+        "status": "warning",
+        "reference": "Legal review approach, section 10: what each kind of contract should cover",
+        "recommendation": "Add the missing terms, or confirm they are covered elsewhere (an annexure or a master agreement)."
       },
       {
         "id": "bp-wording-5",
@@ -454,7 +466,7 @@
       "basisCount": 1
     },
     "checksRun": {
-      "legalRules": 11,
+      "legalRules": 12,
       "businessRules": 3,
       "repositoryDocs": 1,
       "libraryClauses": 0

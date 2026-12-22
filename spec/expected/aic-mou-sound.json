@@ -1,5 +1,5 @@
 {
-  "riskScore": 48,
+  "riskScore": 50,
   "result": {
     "contractType": "mou",
     "entity": "delta",
@@ -215,6 +215,18 @@
         "recommendation": "Use a present assignment (\"hereby assigns\") of all rights in the work, worldwide and for the full term of protection, rather than only saying the work \"shall vest\"."
       },
       {
+        "id": "legal-checklist-mou",
+        "ruleKey": "legal:checklist-mou",
+        "check": "legal",
+        "category": "Contract type checklist",
+        "title": "MoU checklist",
+        "detail": "Not found: whether it is intended to be binding. Essential: whether it is intended to be binding.",
+        "severity": "important",
+        "status": "warning",
+        "reference": "Legal review approach, section 10: what each kind of contract should cover",
+        "recommendation": "Add the missing terms, or confirm they are covered elsewhere (an annexure or a master agreement)."
+      },
+      {
         "id": "legal-law-governing",
         "ruleKey": "legal:law-governing",
         "check": "legal",
@@ -399,7 +411,7 @@
       "basisCount": 0
     },
     "checksRun": {
-      "legalRules": 14,
+      "legalRules": 15,
       "businessRules": 3,
       "repositoryDocs": 0,
       "libraryClauses": 0

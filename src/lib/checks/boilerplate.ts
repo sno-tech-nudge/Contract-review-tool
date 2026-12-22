@@ -10,6 +10,7 @@ import type { LibraryEntry } from "../library";
 import { displayClauseText } from "../library/parse";
 import { pluralTypeName, splitTypes, usLawReference, validForPhrase } from "../library/interpret";
 import { bestMatch, SAME_CLAUSE, SAME_MEANING, type Semantic } from "../review/semantic";
+import { CLAUSE_VIEW_LABEL, clauseTextKey, LIBRARY_STATUS_LABEL, maskPersonalData, offerable, type ClauseReviewNote, type ClauseView, type LibraryStatus } from "../library/review-text";
 
 export type RepoDocument = {
   id: string;
@@ -44,11 +45,23 @@ export const LIBRARY_MATCH = 0.45;
 
 type LibraryClause = LibraryEntry & { types: ClauseType[]; validTypes: ContractType[]; us: boolean; tokens: string[]; vector: Vector };
 
-const librarySource = (l: LibraryEntry) => `Clause library: ${l.topic} (${l.label}${l.variant === "standard" ? ", standard" : ""})`;
+const librarySource = (l: LibraryEntry) =>
+  `Clause library: ${l.topic} (${l.label}${l.variant === "standard" ? ", standard" : ""}${l.status === "draft" ? ", draft to approve" : ""})`;
+// A contract clause this close in words to reviewed wording reuses it.
+export const REUSED = 0.8;
+type Reviews = Map<string, ClauseReviewNote>;
+const libraryNote = (l: LibraryEntry) => (l.reviewNote ? `${LIBRARY_STATUS_LABEL[l.status as LibraryStatus] ?? "Legal review"}: ${l.reviewNote}` : undefined);
+// the legal reviewer's note on a wording, when it asks for a change
+function reviewNote(reviews: Reviews, text: string): { view: ClauseView; note: string; reviewer: string } | null {
+  const r = reviews.get(clauseTextKey(text));
+  return r && r.view && r.view !== "use" && r.note ? { view: r.view, note: r.note, reviewer: r.reviewer } : null;
+}
+const noteLine = (r: { view: ClauseView; note: string } | null) => (r ? `Legal review (${CLAUSE_VIEW_LABEL[r.view].toLowerCase()}): ${r.note}` : undefined);
 // written for this kind of contract (or for any), whatever its legal system
 const meantFor = (l: LibraryClause, contractType: string) => !l.validTypes.length || l.validTypes.includes(contractType as ContractType);
-// safe to offer as wording for this contract
-const fits = (l: LibraryClause, contractType: string) => !l.us && meantFor(l, contractType);
+// safe to offer as wording for this contract: approved (or a reviewer's
+// draft), not resting on US law, meant for this kind of contract
+const fits = (l: LibraryClause, contractType: string) => offerable(l.status) && !l.us && meantFor(l, contractType);
 
 // The library version to use for this kind of contract: one written for it,
 // else the standard version, else any version that is not limited elsewhere.
@@ -137,28 +150,34 @@ function presentInText(doc: DocText, type: ClauseType): boolean {
   return hits >= 2;
 }
 
-function pickSuggestion(type: ClauseType, repoClauses: RepoClause[], library: LibraryClause[], contractType: string, entity: string, docScores: Map<string, number>) {
+function pickSuggestion(type: ClauseType, repoClauses: RepoClause[], library: LibraryClause[], contractType: string, entity: string, docScores: Map<string, number>, reviews: Reviews) {
   const candidates = repoClauses.filter((c) => c.types[0] === type);
   candidates.sort((a, b) => {
     // our own entity's contracts first: the*delta wording for a the*delta contract
     const rank = (c: RepoClause) => (c.isTemplate ? 2 : 0) + (c.docType === contractType ? 1 : 0) + (entity && c.docEntity === entity ? 1 : 0) + (docScores.get(c.docId) ?? 0);
     return rank(b) - rank(a);
   });
-  const fromRepo = (c: RepoClause) => ({ text: unwrapLines(c.text), source: c.docTitle + (c.isTemplate ? " (approved template)" : ""), documentId: c.docId });
-  const fromLibrary = (l: LibraryClause) => ({ text: displayClauseText(l.text), source: librarySource(l) });
+  const fromRepo = (c: RepoClause) => {
+    // personal and bank details from the signed contract are not passed on
+    const text = maskPersonalData(unwrapLines(c.text));
+    return { text, source: c.docTitle + (c.isTemplate ? " (approved template)" : ""), documentId: c.docId, note: noteLine(reviewNote(reviews, text)) };
+  };
+  const fromLibrary = (l: LibraryClause) => ({ text: displayClauseText(l.text), source: librarySource(l), note: libraryNote(l) });
   // Only library topics that are the clause itself ("Effect of Termination"
   // for termination), not one aspect of it ("Marking" for confidentiality).
   const whole = library.filter((l) => l.types[0] === type && CLAUSE_TYPES[type].heading.some((h) => l.topic.toLowerCase().includes(h)));
-  const lib = libraryChoice(whole, contractType);
-  // An approved template wins, then a library version written for this kind
-  // of contract, then our own past drafting, the starter wording, and last
-  // the library's general version.
+  const approved = libraryChoice(whole.filter((l) => l.status === "approved"), contractType);
+  const draft = libraryChoice(whole.filter((l) => l.status === "draft"), contractType);
+  // An approved template wins, then approved library wording (one written
+  // for this kind of contract first), then our own past drafting, then a
+  // legal reviewer's draft, and last the starter wording.
   if (candidates[0]?.isTemplate) return fromRepo(candidates[0]);
-  if (lib?.validTypes.includes(contractType as ContractType)) return fromLibrary(lib);
+  if (approved) return fromLibrary(approved);
   if (candidates[0]) return fromRepo(candidates[0]);
+  if (draft) return fromLibrary(draft);
   const model = MODEL_CLAUSES[type];
-  if (model) return { text: model, source: MODEL_CLAUSE_SOURCE };
-  return lib ? fromLibrary(lib) : undefined;
+  if (model) return { text: model, source: MODEL_CLAUSE_SOURCE, note: noteLine(reviewNote(reviews, model)) };
+  return undefined;
 }
 
 const cutRun = (run: string) => (run.length > 140 ? `${run.slice(0, 139).trimEnd()}…` : run);
@@ -190,8 +209,11 @@ export function runBoilerplateCheck(input: {
   // meaning vectors, aligned with segments, the repository's clauses (in
   // document then clause order) and the library; null when unavailable
   semantic?: Semantic | null;
+  // a legal reviewer's views of clause wording, by text key
+  clauseReviews?: ClauseReviewNote[];
 }): Pick<ReviewResult, "clauses" | "comparedWith" | "coverage"> & { findings: Finding[] } {
   const { doc, segments, contractType, repository, library: libraryEntries = [], entity = "", semantic = null } = input;
+  const reviews: Reviews = new Map((input.clauseReviews ?? []).map((r) => [r.textKey, r]));
   const findings: Finding[] = [];
   // Ids and rule keys describe what a finding is about, not its order, so
   // feedback stays attached to the right finding across re-runs and reviews.
@@ -287,7 +309,7 @@ export function runBoilerplateCheck(input: {
       severity: IMPORTANCE_SEVERITY[CLAUSE_TYPES[type].importance],
       status: "issue",
       recommendation: "Add the clause, or confirm with the counterparty why it has been left out.",
-      suggestion: pickSuggestion(type, repoClauses, library, contractType, entity, docScores),
+      suggestion: pickSuggestion(type, repoClauses, library, contractType, entity, docScores, reviews),
     });
   }
 
@@ -322,6 +344,7 @@ export function runBoilerplateCheck(input: {
       const m = bestMatch(segVec, semantic.library, (j) => s.types.includes(library[j].types[0]));
       if (m && m.score >= SAME_CLAUSE) [lib, libScore] = [library[m.index], m.score];
     }
+    const repoScore = bestScore;
     // a close library version is a better reference than looser repository drafting
     const libraryIsReference = !!lib && libScore > bestScore;
     if (libraryIsReference) bestScore = libScore;
@@ -331,11 +354,37 @@ export function runBoilerplateCheck(input: {
     const label = clauseTypeLabel(s.type);
     const importance = CLAUSE_TYPES[s.type].importance;
     const reference = libraryIsReference && lib ? librarySource(lib) : best?.docTitle;
+    const bestText = best ? maskPersonalData(unwrapLines(best.text)) : "";
+    // never offer as wording a library version that is not approved
     const referenceSuggestion = libraryIsReference && lib
-      ? { text: displayClauseText(lib.text), source: librarySource(lib) }
+      ? offerable(lib.status) ? { text: displayClauseText(lib.text), source: librarySource(lib), note: libraryNote(lib) } : undefined
       : best
-        ? { text: unwrapLines(best.text), source: best.docTitle + (best.isTemplate ? " (approved template)" : ""), documentId: best.docId }
+        ? { text: bestText, source: best.docTitle + (best.isTemplate ? " (approved template)" : ""), documentId: best.docId, note: noteLine(reviewNote(reviews, bestText)) }
         : undefined;
+
+    // ── Wording a legal reviewer has already looked at ──
+    // The contract reuses library wording or a past contract's clause that
+    // the legal review marked not for our use, or to change when reused.
+    const libFlag = lib && libScore >= REUSED && (lib.status === "not_for_use" || (lib.status === "reference" && lib.reviewNote)) ? lib : null;
+    const repoFlag = best && repoScore >= REUSED ? reviewNote(reviews, bestText) : null;
+    if ((libFlag || repoFlag) && s.type !== "parties" && s.type !== "signatures") {
+      const notForUse = libFlag?.status === "not_for_use" || repoFlag?.view === "not_for_use";
+      const view: ClauseView = libFlag ? (libFlag.status === "not_for_use" ? "not_for_use" : "change") : repoFlag!.view;
+      const where = libFlag
+        ? `the clause library's "${libFlag.topic}" (${libFlag.label}), ${Math.round(libScore * 100)}% the same`
+        : `the clause in "${best!.docTitle}", ${Math.round(repoScore * 100)}% the same`;
+      const note = libFlag ? libFlag.reviewNote : repoFlag!.note;
+      const better = pickSuggestion(s.type, repoClauses.filter((c) => c !== best), library, contractType, entity, docScores, reviews);
+      findings.push({
+        id: `lib-review-${s.position}`, ruleKey: `lib:review:${view}`, check: "boilerplate", category: "Clause library", status: "warning",
+        severity: notForUse ? "important" : "drafting",
+        title: notForUse ? `${label} follows wording marked not for our use` : `${label}: legal review note on this wording`,
+        detail: `This clause reuses ${where}, which the legal review marked "${CLAUSE_VIEW_LABEL[view].toLowerCase()}"${note ? `: ${note}` : "."}`,
+        quote, page: s.page,
+        recommendation: notForUse ? "Replace it with approved wording, or take it out if it does not apply to this contract." : "Apply the reviewer's note before this goes out.",
+        suggestion: notForUse ? better : undefined,
+      });
+    }
 
     // Worded differently, but does it mean the same as standard wording?
     let sameMeaning: { source: string; score: number } | null = null;
@@ -448,7 +497,7 @@ export function runBoilerplateCheck(input: {
       similarity,
       matchedDocument: best && !libraryIsReference ? { id: best.docId, title: best.docTitle } : undefined,
       library: lib
-        ? { topic: lib.topic, label: lib.label, variant: lib.variant, similarity: Math.round(libScore * 100) / 100, validFor: lib.validTypes, fits: meantFor(lib, contractType) && !usRef }
+        ? { topic: lib.topic, label: lib.label, variant: lib.variant, similarity: Math.round(libScore * 100) / 100, validFor: lib.validTypes, fits: meantFor(lib, contractType) && !usRef && lib.status !== "not_for_use" }
         : undefined,
     };
   });

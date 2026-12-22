@@ -1,5 +1,5 @@
 {
-  "riskScore": 83,
+  "riskScore": 85,
   "result": {
     "contractType": "incubation",
     "entity": "delta",
@@ -414,6 +414,44 @@
         "recommendation": "Record the Board resolution authorising the seal, and have two directors and the secretary (or the Board's appointee) sign where it is affixed."
       },
       {
+        "id": "legal-risk-pay-for-acceptance",
+        "ruleKey": "legal:risk-pay-for-acceptance",
+        "check": "legal",
+        "category": "Risk from our side",
+        "title": "Payment for accepted work",
+        "detail": "Payment is not tied to acceptance of deliverables, milestones or reports.",
+        "severity": "important",
+        "status": "warning",
+        "quote": "Payment The Incubatee shall pay a facility fee of Rs. 20,000 per month within 90 days of each invoice.",
+        "page": 1,
+        "reference": "Legal review approach, step 5: we pay only for accepted deliverables, on stated timelines",
+        "recommendation": "Tie each payment to accepted deliverables or milestones (for grants, to reports and utilisation), and keep advances small."
+      },
+      {
+        "id": "legal-checklist-grant-giving",
+        "ruleKey": "legal:checklist-grant-giving",
+        "check": "legal",
+        "category": "Contract type checklist",
+        "title": "Grant or partnership checklist (we give the funds)",
+        "detail": "Not found: due diligence of the partner (registrations and representations); FCRA transfer restrictions (or that the funds are domestic); flow-down of donor terms; tranches tied to milestones; reporting; recovery of misused funds. Essential: due diligence of the partner (registrations and representations); tranches tied to milestones; reporting; recovery of misused funds.",
+        "severity": "important",
+        "status": "warning",
+        "reference": "Legal review approach, section 10: what each kind of contract should cover",
+        "recommendation": "Add the missing terms, or confirm they are covered elsewhere (an annexure or a master agreement)."
+      },
+      {
+        "id": "legal-risk-exit-consequences",
+        "ruleKey": "legal:risk-exit-consequences",
+        "check": "legal",
+        "category": "Risk from our side",
+        "title": "What happens on exit",
+        "detail": "On termination the contract does not say: refund or settlement of funds; return or deletion of data and materials.",
+        "severity": "drafting",
+        "status": "warning",
+        "reference": "Legal review approach, step 5: on exit, check payment for work done, return of data and materials, and transition",
+        "recommendation": "Add what happens on termination: payment for work done up to the date (or refund of unspent funds), return or deletion of our data and materials, and handover."
+      },
+      {
         "id": "legal-aic-signatory",
         "ruleKey": "legal:aic-signatory",
         "check": "legal",
@@ -424,6 +462,20 @@
         "status": "warning",
         "reference": "Companies Act, 2013 s.179 (powers of the Board); AoA art. 30 (delegation to committees) and art. 35 (CEO, manager and other officers appointed by the Board)",
         "recommendation": "Name AIC's signatory and their authority (Board resolution or delegation of powers), and keep a copy of the resolution with the signed contract."
+      },
+      {
+        "id": "legal-risk-termination-exit",
+        "ruleKey": "legal:risk-termination-exit",
+        "check": "legal",
+        "category": "Risk from our side",
+        "title": "Exit rights",
+        "detail": "Neither party can terminate for convenience, so we can only leave for breach.",
+        "severity": "confirm",
+        "status": "warning",
+        "quote": "Term and renewal This Agreement shall automatically renew for successive periods of twelve months unless terminated.",
+        "page": 1,
+        "reference": "Legal review approach, step 5: termination and exit rights, notice and cure periods should be balanced, or in our favour",
+        "recommendation": "Ask for the same right to terminate on notice, and a cure period (commonly 15 to 30 days) before termination for a remediable breach."
       },
       {
         "id": "legal-execution-authority",
@@ -450,6 +502,19 @@
         "quote": "INCUBATION AGREEMENT This Incubation Agreement is made on 1 March 2026 between AIC NCore, a private limited company having its office in Mumbai (\"AIC\"), and Brightleaf Farm Tech Private Limited, a company incorporated under the Companies Act, 2013 (\"Incubatee\").",
         "page": 1,
         "reference": "MoA cl. 3A and 3B (objects: setting up and running the Atal Incubation Centre for technology startups); Companies Act, 2013 s.8(1)"
+      },
+      {
+        "id": "legal-risk-one-way-confidentiality",
+        "ruleKey": "legal:risk-one-way-confidentiality",
+        "check": "legal",
+        "category": "Risk from our side",
+        "title": "Confidentiality binding only us",
+        "detail": "Confidentiality is mutual.",
+        "severity": "info",
+        "status": "pass",
+        "quote": "Confidentiality Each party shall keep the other's confidential information secret during the term of this Agreement.",
+        "page": 2,
+        "reference": "Legal review approach, step 5: who confidentiality favours"
       },
       {
         "id": "biz-starter-3",
@@ -514,7 +579,7 @@
       "basisCount": 0
     },
     "checksRun": {
-      "legalRules": 16,
+      "legalRules": 21,
       "businessRules": 3,
       "repositoryDocs": 0,
       "libraryClauses": 0

@@ -420,6 +420,7 @@ button.term__value:hover { text-decoration-color: var(--brown-700); }
 .suggest__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); padding: var(--space-2) var(--space-3); background: var(--taupe-100); border-bottom: 1px solid var(--rule); font-size: var(--text-xs); color: var(--text-muted); }
 .suggest__head a { color: var(--ink); }
 .suggest__text { padding: var(--space-3); font-family: Georgia, serif; font-size: 13px; line-height: 1.6; color: var(--brown-800); white-space: pre-wrap; max-height: 220px; overflow: auto; margin: 0; max-width: none; }
+.suggest__note { margin: 0; padding: var(--space-2) var(--space-3); border-top: 1px solid var(--rule); font-family: var(--font-italic); font-style: italic; font-size: var(--text-xs); line-height: 1.55; color: var(--brown-700); max-width: none; }
 
 /* learning: feedback on findings */
 .finding--muted { opacity: 0.72; }
@@ -545,6 +546,9 @@ button.term__value:hover { text-decoration-color: var(--brown-700); }
 .std-edit { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-3) var(--space-4); background: var(--taupe-50); border-bottom: 1px solid var(--rule); }
 .std-edit .select { max-width: 320px; }
 .std-edit__actions { display: flex; align-items: center; gap: var(--space-2); }
+/* a legal reviewer's note on wording */
+.review-note { margin: 0; padding: var(--space-2) var(--space-4); font-family: var(--font-italic); font-style: italic; font-size: var(--text-xs); line-height: 1.55; color: var(--brown-700); background: var(--taupe-50); border-top: 1px solid var(--rule); max-width: none; }
+.review-note b { font-family: var(--font-sans); font-style: normal; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; font-size: 10px; margin-right: var(--space-2); }
 
 .acc-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4); }
 .acc-card { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-4); border: 1px solid var(--rule); border-radius: var(--radius-sm); background: var(--surface-card); }

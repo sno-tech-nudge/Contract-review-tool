@@ -1,5 +1,5 @@
 {
-  "riskScore": 75,
+  "riskScore": 76,
   "result": {
     "contractType": "grant",
     "entity": "nudge",
@@ -312,6 +312,30 @@
         "recommendation": "Provide for a sole arbitrator appointed by agreement (failing which under section 11), the seat, the language, and a carve-out for urgent interim relief from the courts."
       },
       {
+        "id": "legal-checklist-grant-receiving",
+        "ruleKey": "legal:checklist-grant-receiving",
+        "check": "legal",
+        "category": "Contract type checklist",
+        "title": "Grant or CSR checklist (we receive the funds)",
+        "detail": "Not found: the use of funds; flexibility to move budget between heads; refund of unspent funds; termination and wind-down; IP and data in programme outputs. Essential: the use of funds; refund of unspent funds.",
+        "severity": "important",
+        "status": "warning",
+        "reference": "Legal review approach, section 10: what each kind of contract should cover",
+        "recommendation": "Add the missing terms, or confirm they are covered elsewhere (an annexure or a master agreement)."
+      },
+      {
+        "id": "legal-nfp-conflict-of-interest",
+        "ruleKey": "legal:nfp-conflict-of-interest",
+        "check": "legal",
+        "category": "Anti-corruption & sanctions",
+        "title": "Conflict of interest",
+        "detail": "There is no conflict-of-interest declaration.",
+        "severity": "drafting",
+        "status": "warning",
+        "reference": "Legal review approach, step 6: sanctions, anti-bribery and conflict-of-interest checks in proportion to the deal; Companies Act, 2013, s.188 for dealings with related parties",
+        "recommendation": "Add a declaration that no director, officer or employee of either party (or their relative) has an interest in the agreement except as disclosed, and a duty to disclose conflicts that arise."
+      },
+      {
         "id": "legal-gst-sponsorship",
         "ruleKey": "legal:gst-sponsorship",
         "check": "legal",
@@ -573,7 +597,7 @@
       "basisCount": 0
     },
     "checksRun": {
-      "legalRules": 18,
+      "legalRules": 20,
       "businessRules": 3,
       "repositoryDocs": 0,
       "libraryClauses": 0

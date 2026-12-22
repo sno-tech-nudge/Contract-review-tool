@@ -2,7 +2,13 @@ import type { ContractType, Severity } from "../../contracts/types";
 import type { DocText, Located } from "../../text/locate";
 import { AIC_RULES } from "./aic";
 import { APPROACH_RULES } from "./approach";
-import { detectRole, type OurRole } from "../../contracts/role";
+import { POSITION_RULES, WE_PAY } from "./position";
+import { CHECKLIST_RULES } from "./checklists";
+import { definedNames, detectRole, type OurRole } from "../../contracts/role";
+import { ENTITIES } from "../../contracts/entities";
+
+// our own names, so a defined name like "NLF Donors" is not taken for the counterparty
+const ENTITY_SIGNALS: Record<string, string[]> = Object.fromEntries(Object.entries(ENTITIES).map(([k, v]) => [k, [...v.signals, ...(k === "nudge" ? ["nlf"] : k === "delta" ? ["aic"] : [])]]));
 import { NUDGE_RULES } from "./nudge";
 
 // Built-in legal checks for Indian non-profits. Each rule decides whether it
@@ -26,7 +32,11 @@ export type LawKey =
   | "FOREIGN"
   | "ETHICS"
   | "SAFEGUARDING"
-  | "ENTITY";
+  | "ENTITY"
+  | "RISK"
+  | "NONPROFIT"
+  | "DRAFTING"
+  | "CHECKLIST";
 
 export const LAWS: Record<LawKey, { label: string; description: string }> = {
   FCRA: { label: "FCRA", description: "Foreign Contribution (Regulation) Act, 2010, as amended in 2020" },
@@ -45,6 +55,10 @@ export const LAWS: Record<LawKey, { label: string; description: string }> = {
   ETHICS: { label: "Anti-corruption & sanctions", description: "Prevention of Corruption Act, 1988 and funder-side requirements" },
   SAFEGUARDING: { label: "Safeguarding & workplace", description: "POCSO Act, 2012 and the POSH Act, 2013" },
   ENTITY: { label: "Entity constitution", description: "The contracting entity's own Memorandum and Articles of Association, and s.8 of the Companies Act, 2013" },
+  RISK: { label: "Risk from our side", description: "Who each key term favours, read from our role in the deal (legal review approach, step 5)" },
+  NONPROFIT: { label: "Not-for-profit lens", description: "Donor flow-down, reporting, neutrality, records and beneficiaries (legal review approach, step 6)" },
+  DRAFTING: { label: "Drafting accuracy", description: "Names of Acts and wording errors the legal review found in our templates" },
+  CHECKLIST: { label: "Contract type checklist", description: "What each kind of contract should cover (legal review approach, section 10)" },
 };
 
 export type RuleContext = {
@@ -60,6 +74,8 @@ export type RuleContext = {
   services: boolean; // fees are paid for services
   branding: Located | null;
   role: OurRole | null; // our side of the deal, from the defined names in the parties clause
+  ourTerm?: string; // the name the contract gives us ("Client", "NLF"), when found
+  theirTerms?: string[]; // the other names the opening defines for parties, when ours is known
   months?: number; // the contract's duration, when known
   value?: number; // the largest rupee amount, when known
 };
@@ -106,6 +122,11 @@ const GRANTISH: ContractType[] = ["grant", "csr", "partnership", "donation", "mo
 const INDIAN_PLACES =
   /india|andhra|arunachal|assam|bihar|chhattisgarh|goa|gujarat|haryana|himachal|jharkhand|karnataka|kerala|madhya|maharashtra|manipur|meghalaya|mizoram|nagaland|odisha|punjab|rajasthan|sikkim|tamil|telangana|tripura|uttar|uttarakhand|bengal|delhi|jammu|ladakh|puducherry|chandigarh/i;
 
+// FCRA duties on receiving money fall on the recipient: when we pay, they are not ours to check
+function wePay(c: RuleContext): boolean {
+  return !!c.role && WE_PAY.includes(c.role);
+}
+
 export const LEGAL_RULES: LegalRule[] = [
   // ───────────── FCRA ─────────────
   {
@@ -114,8 +135,8 @@ export const LEGAL_RULES: LegalRule[] = [
     title: "FCRA registration number",
     reference: "FCRA 2010, s.11: foreign contribution may only be accepted with registration or prior permission",
     severity: "important",
-    appliesWhen: "Foreign funding signals (foreign currency, overseas funder, FCRA)",
-    applies: (c) => !!c.foreign,
+    appliesWhen: "Foreign funding signals (foreign currency, overseas funder, FCRA); not when we pay the money (grantor, service recipient, lessee)",
+    applies: (c) => !!c.foreign && !wePay(c),
     recommendation: "Record the recipient's FCRA registration number (or prior permission reference) and its validity in the parties or representations clause.",
     evaluate: requireWording(/fcra (?:registration|reg\.?|no\.?|number)|registration (?:number|no\.?) under (?:the )?(?:fcra|foreign contribution)|prior permission under|registered under (?:the )?foreign contribution/i,
       "The FCRA registration or prior permission is referenced.",
@@ -127,8 +148,8 @@ export const LEGAL_RULES: LegalRule[] = [
     title: "Payment into the FCRA account at SBI, New Delhi",
     reference: "FCRA 2010, s.17 (as amended 2020): foreign contribution must first be received in the designated FCRA account at SBI, New Delhi Main Branch",
     severity: "critical",
-    appliesWhen: "Foreign funding signals",
-    applies: (c) => !!c.foreign,
+    appliesWhen: "Foreign funding signals; not when we pay the money (grantor, service recipient, lessee)",
+    applies: (c) => !!c.foreign && !wePay(c),
     recommendation: "Specify that all payments will be made only to the recipient's designated FCRA account at State Bank of India, New Delhi Main Branch, and include those bank details.",
     evaluate: requireWording(/new delhi main branch|\bndmb\b|fcra (?:designated )?(?:bank )?account|designated fcra account|state bank of india[^.]{0,60}(?:new delhi|fcra)/i,
       "Payment into the designated FCRA account is specified.",
@@ -156,8 +177,8 @@ export const LEGAL_RULES: LegalRule[] = [
     title: "Administrative costs within 20%",
     reference: "FCRA 2010, s.8(1)(b): administrative expenses from foreign contribution are capped at 20% of the contribution received in the year",
     severity: "important",
-    appliesWhen: "Foreign funding signals",
-    applies: (c) => !!c.foreign,
+    appliesWhen: "Foreign funding signals; not when we pay the money (grantor, service recipient, lessee)",
+    applies: (c) => !!c.foreign && !wePay(c),
     recommendation: "Keep administrative and overhead costs funded by this grant at or below 20%, and say so in the budget clause.",
     evaluate: (c) => {
       const found = percentagesNear(c, /administrative|admin|overheads?|indirect cost/);
@@ -173,8 +194,8 @@ export const LEGAL_RULES: LegalRule[] = [
     title: "Use of funds limited to the purpose",
     reference: "FCRA 2010, s.8(1)(a): foreign contribution must be used only for the purpose for which it was received",
     severity: "important",
-    appliesWhen: "Foreign funding signals",
-    applies: (c) => !!c.foreign,
+    appliesWhen: "Foreign funding signals; not when we pay the money (grantor, service recipient, lessee)",
+    applies: (c) => !!c.foreign && !wePay(c),
     recommendation: "State that the funds will be used solely for the project and the purposes for which the recipient is registered under FCRA.",
     evaluate: requireWording(/(?:utili[sz]e|use|apply|spend)[^.]{0,80}(?:solely|only|exclusively)[^.]{0,40}(?:for|towards)|purpose for which[^.]{0,40}(?:received|granted|registered)/i,
       "Funds are restricted to the stated purpose.",
@@ -584,10 +605,13 @@ export const LEGAL_RULES: LegalRule[] = [
   ...NUDGE_RULES,
   // execution formalities and current law from the team's review approach
   ...APPROACH_RULES,
+  ...POSITION_RULES,
+  ...CHECKLIST_RULES,
 ];
 
 // Signals used to decide which rules apply.
 export function buildContext(doc: DocText, contractType: ContractType, entity = "", facts: { months?: number; value?: number } = {}): RuleContext {
+  const found = detectRole(doc, contractType, entity);
   const foreignMoney = doc.find(
     // a currency only counts next to an amount: scanned stamps and seals
     // produce stray "£" and "€" characters. "Non-FCRA account" means the money
@@ -606,7 +630,9 @@ export function buildContext(doc: DocText, contractType: ContractType, entity = 
     donation: contractType === "donation" || doc.has(/\bdonation\b|\bdonor\b/i),
     services: contractType === "service" || contractType === "consultancy" || doc.has(/professional fees|service fees|consultancy fees|invoice/i),
     branding: doc.find(/logo|branding|publicity|acknowledg(?:e|ement)|press release|use of (?:the )?name/i),
-    role: detectRole(doc, contractType, entity)?.role ?? null,
+    role: found?.role ?? null,
+    ourTerm: found?.term || undefined,
+    theirTerms: found?.term ? definedNames(doc).filter((t) => t.toLowerCase() !== found.term.toLowerCase() && !(entity in ENTITY_SIGNALS && ENTITY_SIGNALS[entity].some((s) => t.toLowerCase().includes(s)))) : undefined,
     months: facts.months,
     value: facts.value,
   };

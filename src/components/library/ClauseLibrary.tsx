@@ -3,13 +3,29 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useRef, useState } from "react";
-import { BookOpen, Copy, Download, Pencil, Plus, Scale, Search, Trash2, Upload } from "lucide-react";
+import { BookOpen, Check, Copy, Download, Pencil, Plus, Scale, Search, Trash2, Upload } from "lucide-react";
 import { CLAUSE_CATEGORIES, CLAUSE_TYPES, CLAUSE_TYPE_KEYS, CONTRACT_TYPES, CONTRACT_TYPE_KEYS, clauseTypeLabel, contractTypeLabel } from "@/lib/contracts/types";
 import { CustomClauseCard, CustomClauseEditor, type CustomClauseView } from "./CustomClauses";
 import { MODEL_CLAUSES, MODEL_CLAUSE_SOURCE } from "@/lib/checks/model-clauses";
 import { submitContract } from "@/lib/upload-client";
 import { ContractLoader } from "@/components/ContractLoader";
 import { useToast } from "@/components/Toast";
+import { LIBRARY_STATUS_LABEL, LIBRARY_STATUS_MEANING, type LibraryStatus } from "@/lib/library/review-text";
+
+type ReviewTag = { view: string; note: string; reviewer: string } | null;
+
+// A legal reviewer's view of a wording, under the clause.
+function ReviewNote({ tag }: { tag: ReviewTag | undefined }) {
+  if (!tag) return null;
+  return (
+    <p className="review-note">
+      <b>Legal review{tag.view ? `: ${tag.view.toLowerCase()}` : ""}</b>
+      {tag.note}
+    </p>
+  );
+}
+
+const STATUS_BADGE: Record<LibraryStatus, string> = { approved: "badge--moss", draft: "badge--gold", reference: "badge--outline", not_for_use: "badge--clay" };
 
 type Clause = {
   id: string;
@@ -18,6 +34,7 @@ type Clause = {
   clauseType: string;
   page: number;
   document: { id: string; title: string; isTemplate: boolean; contractType: string };
+  review: ReviewTag;
 };
 
 export type Standard = {
@@ -32,6 +49,10 @@ export type Standard = {
   jurisdiction: string;
   source: string;
   edited: boolean;
+  status: string;
+  approvedBy: string;
+  approvedOn: string;
+  reviewNote: string;
 };
 
 const CONTRACT_KINDS = CONTRACT_TYPE_KEYS.filter((k) => k !== "other");
@@ -53,7 +74,7 @@ function ClampedText({ text }: { text: string }) {
 }
 
 // One version of a library clause, with where it applies and a way to correct that.
-function StandardCard({ s, onCopy, onChanged }: { s: Standard; onCopy: (t: string) => void; onChanged: () => void }) {
+function StandardCard({ s, canEdit, onCopy, onChanged }: { s: Standard; canEdit: boolean; onCopy: (t: string) => void; onChanged: () => void }) {
   const toast = useToast();
   const [editing, setEditing] = useState(false);
   const [clauseType, setClauseType] = useState(s.clauseType);
@@ -67,6 +88,14 @@ function StandardCard({ s, onCopy, onChanged }: { s: Standard; onCopy: (t: strin
     if (!res.ok) return toast("Could not save the change", "error");
     toast("Saved. Reviews use the corrected reading from now on");
     setEditing(false);
+    onChanged();
+  };
+
+  const status = s.status as LibraryStatus;
+  const setStatus = async (next: LibraryStatus) => {
+    const res = await fetch(`/api/library/${s.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ status: next }) });
+    if (!res.ok) return toast(((await res.json().catch(() => ({}))) as { error?: string }).error ?? "Could not change the status", "error");
+    toast(next === "approved" ? "Approved. Reviews offer this wording from now on" : "Status changed");
     onChanged();
   };
 
@@ -84,6 +113,9 @@ function StandardCard({ s, onCopy, onChanged }: { s: Standard; onCopy: (t: strin
         <div className="clause-card__title">
           <span className="std-card__label">{s.label}</span>
           <div className="std-card__meta">
+            <span className={`badge ${STATUS_BADGE[status] ?? "badge--outline"}`} title={LIBRARY_STATUS_MEANING[status]}>
+              {LIBRARY_STATUS_LABEL[status] ?? s.status}
+            </span>
             <span className={`badge ${s.variant === "standard" ? "badge--brown" : "badge--outline"}`}>{s.variant === "standard" ? "Standard" : "Alternative"}</span>
             {s.jurisdiction === "us" && (
               <span className="badge badge--clay" title="Written for US law. Adapt it before using it in an Indian contract; reviews flag it if it appears in one.">
@@ -92,9 +124,15 @@ function StandardCard({ s, onCopy, onChanged }: { s: Standard; onCopy: (t: strin
             )}
             <span className="std-card__for">
               For {s.validFor.length ? s.validFor.map((t) => contractTypeLabel(t)).join(", ") : "any contract"}
+              {status === "approved" && s.approvedBy && ` · approved by ${s.approvedBy}${s.approvedOn ? ` on ${s.approvedOn}` : ""}`}
             </span>
           </div>
         </div>
+        {canEdit && status !== "approved" && status !== "not_for_use" && (
+          <button className="btn btn--ghost btn--sm" onClick={() => setStatus("approved")} title="Approve this wording: reviews then offer it as standard wording">
+            <Check /> Approve
+          </button>
+        )}
         <button className="btn btn--ghost btn--sm btn--icon" onClick={() => setEditing(!editing)} aria-expanded={editing} title="Correct its clause type or where it applies">
           <Pencil />
         </button>
@@ -132,6 +170,18 @@ function StandardCard({ s, onCopy, onChanged }: { s: Standard; onCopy: (t: strin
               ))}
             </div>
           </div>
+          {canEdit && (
+            <label className="field">
+              <span className="field__label">Status</span>
+              <select className="select" value={status} onChange={(e) => setStatus(e.target.value as LibraryStatus)}>
+                {(Object.keys(LIBRARY_STATUS_LABEL) as LibraryStatus[]).map((k) => (
+                  <option key={k} value={k}>
+                    {LIBRARY_STATUS_LABEL[k]}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           <div className="std-edit__actions">
             <button className="btn btn--sm" onClick={save} disabled={saving}>
               {saving ? "Saving…" : "Save"}
@@ -150,6 +200,7 @@ function StandardCard({ s, onCopy, onChanged }: { s: Standard; onCopy: (t: strin
         </div>
       )}
       <ClampedText text={s.text} />
+      {s.reviewNote && <ReviewNote tag={{ view: status === "draft" ? "" : LIBRARY_STATUS_LABEL[status] ?? "", note: s.reviewNote, reviewer: s.approvedBy }} />}
     </article>
   );
 }
@@ -158,12 +209,14 @@ export function ClauseLibrary({
   clauses,
   standards,
   customs,
+  starters,
   canEdit,
   directUpload,
 }: {
   clauses: Clause[];
   standards: Standard[];
   customs: CustomClauseView[];
+  starters: Record<string, NonNullable<ReviewTag>>;
   canEdit: boolean;
   directUpload: boolean;
 }) {
@@ -209,15 +262,22 @@ export function ClauseLibrary({
   };
 
   const importFiles = async (list: FileList | File[]) => {
-    const files = [...list].filter((f) => /\.pdf$/i.test(f.name));
-    if (!files.length) return toast("Clause libraries are imported from PDF files", "error");
+    const files = [...list].filter((f) => /\.(pdf|xlsx)$/i.test(f.name));
+    if (!files.length) return toast("Clause libraries are imported from PDF files, and legal reviews from the reviewed download (.xlsx)", "error");
     let added = 0;
     let updated = 0;
     const failed: string[] = [];
     setImporting({ done: 0, total: files.length });
     for (let i = 0; i < files.length; i++) {
       try {
-        const body = await submitContract<{ added?: number; updated?: number }>("/api/library", files[i], {}, directUpload);
+        type Result = { added?: number; updated?: number; kind?: string; reviewed?: number; approved?: number; reference?: number; not_for_use?: number };
+        const body = await submitContract<Result>("/api/library", files[i], {}, directUpload);
+        if (body.kind === "review") {
+          toast(
+            `Legal review read: ${body.reviewed} wordings, ${body.approved} library versions approved, ${body.reference} to change, ${body.not_for_use} not for our use${body.added ? `, ${body.added} new drafts to approve` : ""}`
+          );
+          continue;
+        }
         added += body.added ?? 0;
         updated += body.updated ?? 0;
       } catch (e) {
@@ -262,16 +322,16 @@ export function ClauseLibrary({
         )}
         <button className="btn btn--secondary" onClick={() => input.current?.click()} disabled={!!importing}>
           {importing ? <ContractLoader size="sm" label="Importing clauses" /> : <Upload />}
-          {importing ? `Importing ${importing.done + 1 > importing.total ? importing.total : importing.done + 1} of ${importing.total}…` : "Import clause PDFs"}
+          {importing ? `Importing ${importing.done + 1 > importing.total ? importing.total : importing.done + 1} of ${importing.total}…` : "Import clause PDFs or a review"}
         </button>
-        <a className="btn btn--secondary" href="/api/library/export" download title="Every clause with its full wording, where it applies and its exceptions, as a spreadsheet">
+        <a className="btn btn--secondary" href="/api/library/export" download title="Every clause with its full wording, where it applies, its exceptions, status and legal review, as a spreadsheet. A reviewer can add a view and comments and import it back.">
           <Download /> Download CSV
         </a>
         </div>
         <input
           ref={input}
           type="file"
-          accept="application/pdf,.pdf"
+          accept="application/pdf,.pdf,.xlsx"
           multiple
           hidden
           onChange={(e) => {
@@ -281,7 +341,7 @@ export function ClauseLibrary({
         />
       </div>
       <p className="lead" style={{ marginBottom: "var(--space-6)" }}>
-        The standard wording for every clause, grouped into operational, financial, legal and compliance clauses: approved versions with the kinds of contract each is meant for, how we have drafted them in past contracts,
+        The standard wording for every clause, grouped into operational, financial, legal and compliance clauses: library versions with their approval status and the kinds of contract each is meant for, how we have drafted them in past contracts (personal and bank details masked),
         and clauses you add yourselves. Reviews check every contract against them.
       </p>
 
@@ -382,7 +442,7 @@ export function ClauseLibrary({
 
           {topics.length > 0 && (
             <div className="std-group">
-              <span className="kicker">Approved clauses</span>
+              <span className="kicker">Library wording</span>
               {topics.map(([topic, versions]) => (
                 <div className="std-topic" key={topic}>
                   <h3 className="std-topic__name">
@@ -392,7 +452,7 @@ export function ClauseLibrary({
                     </span>
                   </h3>
                   {versions.map((s) => (
-                    <StandardCard key={s.id} s={s} onCopy={copy} onChanged={() => router.refresh()} />
+                    <StandardCard key={s.id} s={s} canEdit={canEdit} onCopy={copy} onChanged={() => router.refresh()} />
                   ))}
                 </div>
               ))}
@@ -418,6 +478,7 @@ export function ClauseLibrary({
                     </button>
                   </div>
                   <ClampedText text={c.text} />
+                  <ReviewNote tag={c.review} />
                 </article>
               ))}
             </div>
@@ -435,6 +496,7 @@ export function ClauseLibrary({
                 </button>
               </div>
               <p className="clause-card__text">{model}</p>
+              <ReviewNote tag={starters[type]} />
             </article>
           )}
 

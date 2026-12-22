@@ -1,5 +1,5 @@
 {
-  "riskScore": 75,
+  "riskScore": 79,
   "result": {
     "contractType": "consultancy",
     "entity": "nudge",
@@ -340,6 +340,44 @@
         "recommendation": "Use a present assignment (\"hereby assigns\") of all rights in the work, worldwide and for the full term of protection, rather than only saying the work \"shall vest\"."
       },
       {
+        "id": "legal-risk-pay-for-acceptance",
+        "ruleKey": "legal:risk-pay-for-acceptance",
+        "check": "legal",
+        "category": "Risk from our side",
+        "title": "Payment for accepted work",
+        "detail": "Payment is not tied to acceptance of deliverables, milestones or reports.",
+        "severity": "important",
+        "status": "warning",
+        "reference": "Legal review approach, step 5: we pay only for accepted deliverables, on stated timelines",
+        "recommendation": "Tie each payment to accepted deliverables or milestones (for grants, to reports and utilisation), and keep advances small."
+      },
+      {
+        "id": "legal-nfp-beneficiary-data-return",
+        "ruleKey": "legal:nfp-beneficiary-data-return",
+        "check": "legal",
+        "category": "Data protection",
+        "title": "Return or deletion of beneficiary data",
+        "detail": "Beneficiaries' personal data is involved, but nothing says it is returned or deleted at the end.",
+        "severity": "important",
+        "status": "warning",
+        "quote": "Data The Consultant will collect names, phone numbers and other personal data of programme participants.",
+        "page": 2,
+        "reference": "Digital Personal Data Protection Act, 2023, s.8(7): personal data must be erased, and processors made to erase it, once the purpose is served, unless the law requires it to be kept",
+        "recommendation": "Add: at the end of the agreement (or on request) the counterparty returns all personal data to us and deletes its copies, and confirms the deletion in writing."
+      },
+      {
+        "id": "legal-checklist-service",
+        "ruleKey": "legal:checklist-service",
+        "check": "legal",
+        "category": "Contract type checklist",
+        "title": "Service, vendor or consultancy checklist",
+        "detail": "Not found: acceptance of deliverables; KPIs with stated deductions; sub-contracting; data processing terms; insurance; a right of set-off. Essential: acceptance of deliverables.",
+        "severity": "important",
+        "status": "warning",
+        "reference": "Legal review approach, section 10: what each kind of contract should cover",
+        "recommendation": "Add the missing terms, or confirm they are covered elsewhere (an annexure or a master agreement)."
+      },
+      {
         "id": "legal-dpdp-spdi",
         "ruleKey": "legal:dpdp-spdi",
         "check": "legal",
@@ -368,6 +406,30 @@
         "recommendation": "Use Indian equivalents, e.g. \"registered post acknowledgement due, speed post or courier\", and Indian-law warranty and costs wording."
       },
       {
+        "id": "legal-risk-exit-consequences",
+        "ruleKey": "legal:risk-exit-consequences",
+        "check": "legal",
+        "category": "Risk from our side",
+        "title": "What happens on exit",
+        "detail": "On termination the contract does not say: payment for work done to the date of termination; return or deletion of data and materials.",
+        "severity": "drafting",
+        "status": "warning",
+        "reference": "Legal review approach, step 5: on exit, check payment for work done, return of data and materials, and transition",
+        "recommendation": "Add what happens on termination: payment for work done up to the date (or refund of unspent funds), return or deletion of our data and materials, and handover."
+      },
+      {
+        "id": "legal-nfp-conflict-of-interest",
+        "ruleKey": "legal:nfp-conflict-of-interest",
+        "check": "legal",
+        "category": "Anti-corruption & sanctions",
+        "title": "Conflict of interest",
+        "detail": "There is no conflict-of-interest declaration.",
+        "severity": "drafting",
+        "status": "warning",
+        "reference": "Legal review approach, step 6: sanctions, anti-bribery and conflict-of-interest checks in proportion to the deal; Companies Act, 2013, s.188 for dealings with related parties",
+        "recommendation": "Add a declaration that no director, officer or employee of either party (or their relative) has an interest in the agreement except as disclosed, and a duty to disclose conflicts that arise."
+      },
+      {
         "id": "legal-nudge-signatory",
         "ruleKey": "legal:nudge-signatory",
         "check": "legal",
@@ -378,6 +440,20 @@
         "status": "warning",
         "reference": "Companies Act, 2013 s.179 (powers of the Board); AoA art. 30 (delegation to committees) and art. 35 (CEO, manager and other officers appointed by the Board)",
         "recommendation": "Name the company's signatory and their authority (Board resolution or delegation of powers), and keep a copy with the signed contract."
+      },
+      {
+        "id": "legal-risk-termination-exit",
+        "ruleKey": "legal:risk-termination-exit",
+        "check": "legal",
+        "category": "Risk from our side",
+        "title": "Exit rights",
+        "detail": "Neither party can terminate for convenience, so we can only leave for breach.",
+        "severity": "confirm",
+        "status": "warning",
+        "quote": "Term and termination This Agreement runs for six months.",
+        "page": 2,
+        "reference": "Legal review approach, step 5: termination and exit rights, notice and cure periods should be balanced, or in our favour",
+        "recommendation": "Ask for the same right to terminate on notice, and a cure period (commonly 15 to 30 days) before termination for a remediable breach."
       },
       {
         "id": "legal-gst-services",
@@ -476,6 +552,19 @@
         "severity": "info",
         "status": "pass",
         "reference": "MoA cl. 5: income applied only to the objects; no dividend, bonus or profit to members; members paid only expenses, reasonable interest or rent, or prudent pay for services actually rendered. Companies Act, 2013 s.8(1)(c)"
+      },
+      {
+        "id": "legal-risk-one-way-confidentiality",
+        "ruleKey": "legal:risk-one-way-confidentiality",
+        "check": "legal",
+        "category": "Risk from our side",
+        "title": "Confidentiality binding only us",
+        "detail": "The counterparty is bound to keep our information confidential.",
+        "severity": "info",
+        "status": "pass",
+        "quote": "Confidentiality The Consultant shall keep the Client's Confidential Information confidential.",
+        "page": 2,
+        "reference": "Legal review approach, step 5: who confidentiality favours"
       },
       {
         "id": "biz-starter-1",
@@ -606,7 +695,7 @@
       "basisCount": 0
     },
     "checksRun": {
-      "legalRules": 24,
+      "legalRules": 31,
       "businessRules": 3,
       "repositoryDocs": 0,
       "libraryClauses": 0

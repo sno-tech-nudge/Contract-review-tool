@@ -1,5 +1,5 @@
 {
-  "riskScore": 92,
+  "riskScore": 93,
   "result": {
     "contractType": "partnership",
     "entity": "nudge",
@@ -533,6 +533,30 @@
         "recommendation": "Record the Board resolution authorising the seal, and have two directors and the secretary (or the Board's appointee) sign where it is affixed."
       },
       {
+        "id": "legal-checklist-grant-giving",
+        "ruleKey": "legal:checklist-grant-giving",
+        "check": "legal",
+        "category": "Contract type checklist",
+        "title": "Grant or partnership checklist (we give the funds)",
+        "detail": "Not found: FCRA transfer restrictions (or that the funds are domestic); flow-down of donor terms; tranches tied to milestones; reporting; recovery of misused funds. Essential: tranches tied to milestones; reporting; recovery of misused funds.",
+        "severity": "important",
+        "status": "warning",
+        "reference": "Legal review approach, section 10: what each kind of contract should cover",
+        "recommendation": "Add the missing terms, or confirm they are covered elsewhere (an annexure or a master agreement)."
+      },
+      {
+        "id": "legal-nfp-conflict-of-interest",
+        "ruleKey": "legal:nfp-conflict-of-interest",
+        "check": "legal",
+        "category": "Anti-corruption & sanctions",
+        "title": "Conflict of interest",
+        "detail": "There is no conflict-of-interest declaration.",
+        "severity": "drafting",
+        "status": "warning",
+        "reference": "Legal review approach, step 6: sanctions, anti-bribery and conflict-of-interest checks in proportion to the deal; Companies Act, 2013, s.188 for dealings with related parties",
+        "recommendation": "Add a declaration that no director, officer or employee of either party (or their relative) has an interest in the agreement except as disclosed, and a duty to disclose conflicts that arise."
+      },
+      {
         "id": "legal-nudge-signatory",
         "ruleKey": "legal:nudge-signatory",
         "check": "legal",
@@ -677,7 +701,7 @@
       "basisCount": 0
     },
     "checksRun": {
-      "legalRules": 21,
+      "legalRules": 23,
       "businessRules": 3,
       "repositoryDocs": 0,
       "libraryClauses": 0

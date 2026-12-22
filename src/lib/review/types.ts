@@ -17,7 +17,7 @@ export type Finding = {
   page?: number;
   recommendation?: string;
   reference?: string; // law or source the finding rests on
-  suggestion?: { text: string; source: string; documentId?: string };
+  suggestion?: { text: string; source: string; documentId?: string; note?: string }; // note: a legal reviewer's note on the wording
   // Identifies the check across reviews, so feedback on it can be learned from.
   ruleKey?: string;
   // Set when past feedback changed this finding (see src/lib/learning/calibration.ts).

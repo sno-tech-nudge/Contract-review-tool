@@ -53,7 +53,8 @@ Entry point: `computeReview(input: ReviewInputs): Promise<ReviewResult>` in `src
 | `entity` | `normaliseEntity(Document.entity)`: `nudge`, `delta`, `spark`, `ntpl`, `usa` or empty, set at ingest; a legacy `aic` becomes `delta` (section 6) |
 | `factsJson`, `counterparty` | `Document.factsJson`, `Document.counterparty` (reviewer-entered) |
 | `repository` | every `Document` with `kind = "REPOSITORY"`: `id, title, fileName, contractType, entity, isTemplate, text, clauses[{heading, text, clauseType}]`. No `orderBy` (see section 20) |
-| `library` | `LibraryClause` rows ordered by `position` ascending |
+| `library` | `LibraryClause` rows ordered by `position` ascending, every status (`id, topic, clauseType, variant, label, title, text, validFor, jurisdiction, status, reviewNote`) |
+| `clauseReviews` (optional) | `ClauseReview` rows whose `view` is not `use` (empty views included): `textKey, view, note, reviewer`. Omitted in the parity fixtures |
 | `customClauses` | `CustomClause` rows ordered by `category`, then `name` |
 | `businessRules` | `BusinessRule` rows ordered by `createdAt` ascending (starter rules are seeded once first, section 15) |
 | `register` (optional) | every `RegisterEntry` row (without timestamps), ordered by `programme`, `counterparty`, `entity` (`loadRegister`, section 14.4); a parity fixture may carry its own invented `register` |
@@ -91,7 +92,7 @@ If `opts.contractType` was given and accepted, `run.ts` also records it as a tra
 
 `contractType`, `entity`, `facts {values, source}`, `detectedType`, `detectedConfidence`, `detectedLearned`, `summary`, `summarySource ("rules" | "ai")`, `keyTerms[]`, `findings[]`, `clauses[]` (one `ClauseMatch` per segment), `comparedWith[]` (top 5 repository documents), `coverage {expected, present, basis, basisCount}`, `checksRun {legalRules, businessRules, repositoryDocs, libraryClauses}`, `ai {status, model?, error?}`, `register` (only when the counterparty is in the contract register; section 14.4), `typeFromRegister` (only when the register decided the type; section 14.5), and `deal` (section 17.6; reviews saved before December 2026 have none).
 
-A `Finding` has `id`, `check` (`boilerplate | legal | business | ai`), `category`, `title`, `detail`, `severity` (`critical | important | drafting | confirm | info`, section 17.4), `status` (`issue | warning | pass`), optional `quote`, `page`, `recommendation`, `reference`, `suggestion {text, source, documentId?}`, `ruleKey`, and `learning {effect, reason, originalSeverity}` when calibration changed it.
+A `Finding` has `id`, `check` (`boilerplate | legal | business | ai`), `category`, `title`, `detail`, `severity` (`critical | important | drafting | confirm | info`, section 17.4), `status` (`issue | warning | pass`), optional `quote`, `page`, `recommendation`, `reference`, `suggestion {text, source, documentId?, note?}` (`note`: the legal reviewer's note on that wording, section 11.1), `ruleKey`, and `learning {effect, reason, originalSeverity}` when calibration changed it.
 
 ---
 
@@ -276,7 +277,7 @@ Every judgement of whether a clause favours us depends on which side we are on, 
    - else return `null` (only the first mention with a defined name nearby is tried).
 5. No mention gave one: `null`.
 
-The legal rule context carries the result as `role` (section 13.2); the deal summary shows it (section 17.6), and the AI review can supply it when this finds none.
+The legal rule context carries the result as `role`, with the term as `ourTerm` and the other defined party names as `theirTerms` (section 13.2), which the rules of 13.8 use to tell whose obligation a sentence is; the deal summary shows it (section 17.6), and the AI review can supply it when this finds none.
 
 ---
 
@@ -436,9 +437,9 @@ and returns `{segments, repository, library}` vector arrays aligned with those i
 
 ## 11. Boilerplate check
 
-`runBoilerplateCheck({doc, segments, contractType, repository, library, entity, semantic})` in `src/lib/checks/boilerplate.ts`.
+`runBoilerplateCheck({doc, segments, contractType, repository, library, entity, semantic, clauseReviews})` in `src/lib/checks/boilerplate.ts`.
 
-Constants (`K.thresholds.boilerplate`): `ALIGNED = 0.55`, `DIFFERENT = 0.25`, `LIBRARY_MATCH = 0.45`. Hard-coded in the code and not in `knowledge.json`: template bonus `0.03`, repository-learned coverage `>= 2` documents and `>= 60%` share, unfamiliar clause word cut-off `0.2`, meaning cut-off `0.72`, minimum length `200`, minimum repository size `3`.
+Constants (`K.thresholds.boilerplate`): `ALIGNED = 0.55`, `DIFFERENT = 0.25`, `LIBRARY_MATCH = 0.45`, `REUSED = 0.8` (`reusedReviewedWording`). Hard-coded in the code and not in `knowledge.json`: template bonus `0.03`, repository-learned coverage `>= 2` documents and `>= 60%` share, unfamiliar clause word cut-off `0.2`, meaning cut-off `0.72`, minimum length `200`, minimum repository size `3`.
 
 `slug(t)` = lower-case, runs of `[^a-z0-9]` → `-`, trim leading and trailing `-`.
 
@@ -457,9 +458,32 @@ Contract-specific data is left out of every comparison in this section and in se
 
 Library helpers:
 - `meantFor(l, type)`: `l.validTypes` empty or contains `type`.
-- `fits(l, type)`: `!l.us && meantFor(l, type)`.
+- `offerable(status)`: `status` is `approved` or `draft`.
+- `fits(l, type)`: `offerable(l.status) && !l.us && meantFor(l, type)`. So a `reference` or `not_for_use` version is never offered as wording anywhere (missing-clause suggestions, US-law and wrong-context alternatives), but every version, whatever its status, is still compared with the contract's clauses (11.5 steps 2, 3 and 8).
 - `libraryChoice(entries, type)`: among entries that `fit`, the first whose `validTypes` contains `type`; else the first with `variant == "standard"`; else the first.
-- `librarySource(l)` = `Clause library: ${topic} (${label}${variant == "standard" ? ", standard" : ""})`.
+- `librarySource(l)` = `Clause library: ${topic} (${label}${variant == "standard" ? ", standard" : ""}${status == "draft" ? ", draft to approve" : ""})`.
+- `libraryNote(l)` = `${LIBRARY_STATUS_LABEL[status] ?? "Legal review"}: ${reviewNote}` when `reviewNote` is non-empty, else none (labels: approved "Approved", draft "Draft: to approve", reference "Reference: not approved", not_for_use "Not for our use"; `K.clauseLibraryReview.statuses`).
+
+**Legal review of wording** (`src/lib/library/review-text.ts`, pure; `K.clauseLibraryReview`). A legal reviewer's views arrive as `ClauseReview` rows (data-model.md) keyed by `clauseTextKey(text)` (data-model.md, "Other keys"); the engine gets those whose view is not `use` as `clauseReviews` and puts them in a map by `textKey`.
+- `reviewNote(reviews, text)`: the row for `clauseTextKey(text)` when it has a `view`, the view is not `use` and its `note` is non-empty; else null.
+- `noteLine(r)` = `Legal review (${CLAUSE_VIEW_LABEL[r.view] lower-cased}): ${r.note}` (view labels: use "Use as is", change "Use with changes", not_for_use "Not for our use", update "Update if reused"), or none for null.
+- `maskPersonalData(text)`: personal and bank details copied from signed contracts are replaced by `[●]` (`MASK`) wherever repository wording is suggested (11.5, 11.6), shown on the clause library page or downloaded. The contracts themselves keep them. The patterns run in this order, each globally (`K.clauseLibraryReview.mask.patterns`):
+
+  ```js
+  /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g                         // e-mail
+  /\b[A-Z]{4}0[A-Z0-9]{6}\b/g                                               // IFSC (case-sensitive)
+  /\b\d{2}[A-Z]{5}\d{4}[A-Z][A-Z\d]Z[A-Z\d]\b/g                             // GSTIN (case-sensitive)
+  /\b[A-Z]{5}\d{4}[A-Z]\b/g                                                 // PAN (case-sensitive)
+  /(?:\+91[\s-]?)?\b[6-9]\d{4}[\s-]?\d{5}\b/g                               // mobile
+  /\b0\d{2,4}[\s-]\d{6,8}\b/g                                               // landline
+  /\b\d{9,18}\b/g                                                           // account numbers
+  /(?:INR|Rs\.?|₹|USD|US\$|\$)\s?\d[\d,]*(?:\.\d+)?(?:\s?(?:\/-|lakhs?|crores?|million|thousand))?/gi  // amounts with a currency
+  /\b\d[\d,]*(?:\.\d+)?\s?(?:lakhs?|crores?)\b/gi                           // amounts in lakhs or crores
+  /\b(?:INR|Rupees|Rs\.?)\s+(?:[A-Za-z]+[\s,-]+){1,14}only\b/gi             // amounts in words ("Rupees five lakh only")
+  ```
+
+  Masking is idempotent (`[●]` matches none of the patterns). `maskData` (above) reads `[●]` as a template blank, so masked wording still compares as a filled-in detail.
+- A suggestion's `note` comes from `libraryNote` for a library version and from `noteLine(reviewNote(...))` for repository and starter wording (keyed on the masked text). The finding card shows it under the wording.
 
 ### 11.2 Whole-document similarity (`comparedWith`)
 
@@ -497,10 +521,16 @@ For each segment `s` (index `i`, TF-IDF vector `v`):
 1. **Repository reference**: candidates = repository clauses whose `types` include `s.type` (none when `s.type == "other"`). `best` = the one with the highest `wordScore(i, v, c) + (c.isTemplate ? 0.03 : 0)`; `bestScore` starts at `-1`.
 2. **Library version (words)**: consider library entries whose type is in `s.types` (when `s.type == "other"`: only entries of type `other`). `lib` = highest `wordScore` above 0 (strict `>`); if `libScore < 0.45` then `lib = null`.
 3. **Library version (meaning)**: if there is no `lib`, meaning is available and `s.type != "other"`: the best library vector among entries whose type is in `s.types`; if its score `>= 0.9`, it becomes `lib` and `libScore` is the meaning score.
-4. `libraryIsReference = lib && libScore > bestScore`; if so `bestScore = libScore`.
+4. `repoScore = bestScore` (kept before the library can replace it; it includes the template bonus, and is `-1` when there is no candidate). `libraryIsReference = lib && libScore > bestScore`; if so `bestScore = libScore`.
 5. `similarity = (best || libraryIsReference) ? min(1, round2(bestScore)) : null`.
 6. `quote = excerpt(s.text, 200)`; `label` = clause type label; `importance` = clause type importance.
-7. `reference` = `librarySource(lib)` if the library is the reference, else `best.docTitle`. `referenceSuggestion` = the library text (`displayClauseText`, section 18) with its source, or the repository clause (`unwrapLines(text)`, source = doc title + ` (approved template)` if a template, `documentId`).
+7. `reference` = `librarySource(lib)` if the library is the reference, else `best.docTitle`. `bestText = maskPersonalData(unwrapLines(best.text))` when there is a `best`. `referenceSuggestion` = when the library is the reference: `{text: displayClauseText(lib.text) (section 18), source: librarySource(lib), note: libraryNote(lib)}` if `offerable(lib.status)`, otherwise **none** (a library version that is not approved or a draft is compared with but never offered); else when there is a `best`: `{text: bestText, source: doc title + " (approved template)" if a template, documentId, note: noteLine(reviewNote(reviews, bestText))}`.
+7a. **Wording a legal reviewer has already looked at.**
+   - `libFlag` = `lib` when `libScore >= REUSED` (0.8) and (`lib.status == "not_for_use"`, or `lib.status == "reference"` with a non-empty `reviewNote`); else none. `libScore` here is whichever score found `lib` (TF-IDF, or the meaning score of step 3).
+   - `repoFlag` = `reviewNote(reviews, bestText)` when there is a `best` and `repoScore >= REUSED`; else none.
+   - If either is set and `s.type` is neither `parties` nor `signatures`, one finding. The library flag takes precedence: `view` = `not_for_use` if `libFlag.status == "not_for_use"`, `change` for any other `libFlag`, else `repoFlag.view` (`change`, `not_for_use` or `update`). `notForUse` = `libFlag.status == "not_for_use"` or `repoFlag.view == "not_for_use"` (both are checked, so a reference library flag with a not-for-use repository flag gives `view = change` but the not-for-use title and severity). `where` = `the clause library's "${libFlag.topic}" (${libFlag.label}), ${round(libScore*100)}% the same`, or `the clause in "${best.docTitle}", ${round(repoScore*100)}% the same`; `note` = `libFlag.reviewNote`, or `repoFlag.note`.
+   - Finding: `id: lib-review-${s.position}`, `ruleKey: lib:review:${view}`, `check: boilerplate`, `category: "Clause library"`, `status: warning`, `severity: notForUse ? "important" : "drafting"`, title `${label} follows wording marked not for our use` (notForUse) or `${label}: legal review note on this wording`, detail `This clause reuses ${where}, which the legal review marked "${CLAUSE_VIEW_LABEL[view] lower-cased}"` + (`: ${note}` when there is a note, else `.`), `quote`, `page: s.page`, recommendation "Replace it with approved wording, or take it out if it does not apply to this contract." (notForUse) or "Apply the reviewer's note before this goes out.", suggestion (notForUse only) `pickSuggestion(s.type, repository clauses except best, …)` (11.6), else none.
+   - The library and the repository are each only compared with their own best match: a reviewed library version that is not this clause's `lib`, or reviewed repository wording that is not `best`, does not flag it.
 8. **Same meaning**: if meaning is available, `similarity !== null`, `similarity < 0.55` and `s.type != "other"`: best repository vector among clauses whose `types` include `s.type`, and best library vector among non-US entries whose type equals `s.type`; take the higher of the two (source = repository doc title, or `librarySource`). If it is `>= 0.85`, `sameMeaning` is that.
 9. **Template changes**: when `best` is a template clause and the library is not the reference, `change = templateChanges(s.text, best.text)`. Both texts become reading words: `maskData`, lower-cased, apostrophes dropped, `[a-z]+` words, single letters and roman numerals up to xiii dropped (stopwords kept, so `not` and `may` count). `alignWithTemplate` on those; `added`/`removed` runs. Null when fewer than 3 words changed and none is a turning word (`K.contractSpecificData.turningWords`: not, no, never, nor, shall, may, must, will, without, unless, except, only, solely, sole, exclusive, exclusively, any, all, either, neither, both, each, mutual, mutually, irrevocable, unconditional, unlimited, waive, waives, indemnify, liable, liability); runs listed are those of 3 or more words or holding a turning word; null if none is listed.
 10. **Wording finding**, when `reference`, `similarity !== null`, and `s.type` is neither `parties` nor `signatures`. Common: `id: bp-wording-${s.position}`, `ruleKey: bp:wording:${s.type}`, `category: label`, `quote`, `page: s.page`.
@@ -511,13 +541,15 @@ For each segment `s` (index `i`, TF-IDF vector `v`):
 10. **US law** (any segment, any type): `usRef = usLawReference(s.text)` (section 18.3). If found: `id: lib-us-law-${position}`, `ruleKey: lib:us-law:${s.type}`, `category: "Clause library"`, `warning`, `important`, title `${label} clause relies on US law`, detail `It refers to "${usRef}", which only has meaning under US law` + (if `lib`: `, like the clause library's "${lib.topic}" (${lib.label}) it closely follows`) + `. In a contract under Indian law it may have no effect or the wrong one.` Recommendation "Replace it with an Indian-law equivalent, or delete it if it does not apply to this contract." Suggestion: if `lib`, `libraryChoice(entries with the same topic)`, shown with `displayClauseText` and `librarySource`.
 11. **Wrong context**: if `lib` and `!meantFor(lib, contractType)`: `alt = libraryChoice(other entries with the same topic, excluding lib)`. `id: lib-context-${position}`, `ruleKey: lib:context:${s.type}`, `category: "Clause library"`, `warning`, severity `important` if the clause type's importance is high else `drafting`. Title `${lib.topic}: version meant for ${validForPhrase(lib.validTypes)}`. Detail `This clause follows the clause library's "${lib.label}" version (${pct(libScore)}% similar), which is meant for ${validForPhrase(...)}, not ${pluralTypeName(contractType)}.` + (alt ? ` For this kind of contract the library uses "${alt.label}".` : ` The library has no version for this kind of contract.`). Recommendation depends on `alt`; suggestion `alt`.
 12. **Unfamiliar clause**: if `s.type == "other"`, there is at least one repository clause, at least 3 repository documents, and `s.text.length > 200`: `top` = highest TF-IDF cosine against every repository clause and every library entry; `meaning` = highest meaning score against every repository clause and library entry (0 without meaning). If `top < 0.2` and `meaning < 0.72`: `id: bp-unfamiliar-${position}`, `ruleKey: bp:unfamiliar`, `category: "Unfamiliar clause"`, `warning`, `drafting`, title `Unfamiliar clause: ${s.heading}`, fixed detail, quote and page.
-13. The `ClauseMatch` row: `heading`, `section`, `clauseType`, `page`, `quote`, `similarity`, `matchedDocument` (`best` doc, only when the library is not the reference), `library` (when `lib`: topic, label, variant, `round2(libScore)`, `validFor`, `fits = meantFor(lib) && !usRef`).
+13. The `ClauseMatch` row: `heading`, `section`, `clauseType`, `page`, `quote`, `similarity`, `matchedDocument` (`best` doc, only when the library is not the reference), `library` (when `lib`: topic, label, variant, `round2(libScore)`, `validFor`, `fits = meantFor(lib) && !usRef && lib.status != "not_for_use"`; a `reference` or `draft` version can still "fit" here, which only drives the clause map's moss or clay label).
 
 ### 11.6 Suggested wording for a missing clause (`pickSuggestion`)
 
 1. `candidates` = repository clauses whose **primary** type (`types[0]`) is the missing type, sorted by rank descending (stable): `rank = (isTemplate ? 2 : 0) + (docType == contractType ? 1 : 0) + (entity && docEntity == entity ? 1 : 0) + docScores[docId] (0 if not in the top 5)`. This puts our own entity's wording first.
-2. `whole` = library entries of that type whose topic (lower-cased) contains one of the type's heading phrases (the clause itself, not one aspect of it). `lib = libraryChoice(whole, contractType)`.
-3. In order: the top candidate if it is a template; `lib` if its `validTypes` include the contract type; the top candidate; the starter wording `K.modelClauses.clauses[type]` with source `K.modelClauses.source`; `lib`; nothing.
+2. `whole` = library entries of that type whose topic (lower-cased) contains one of the type's heading phrases (the clause itself, not one aspect of it).
+   `approved = libraryChoice(whole with status "approved", contractType)`, `draft = libraryChoice(whole with status "draft", contractType)` (both through `fits`, so never US law and always meant for this contract type or any).
+3. In order (`K.clauseLibraryReview.suggestionOrder`): the top candidate if it is a template; `approved`; the top candidate; `draft`; the starter wording `K.modelClauses.clauses[type]` with source `K.modelClauses.source` and `note: noteLine(reviewNote(reviews, starter text))`; nothing. An approved library version meant for any contract now beats our own past drafting (before the legal review, only a version written for this contract type did, and the library's general version came last, after the starter wording).
+4. Shapes: a repository candidate gives `{text: maskPersonalData(unwrapLines(text)), source: doc title + " (approved template)" if a template, documentId, note: noteLine(reviewNote(reviews, masked text))}`; a library version `{text: displayClauseText(text), source: librarySource(l), note: libraryNote(l)}`. `note` is left out when there is none.
 
 ### 11.7 One-sided terms
 
@@ -537,7 +569,7 @@ Each pattern is searched with `doc.find` (first match). On a hit: `id: bp-onesid
 
 ### 11.8 Output
 
-`{findings, clauses, comparedWith, coverage}`; findings in the order: missing clauses (expected order), then per segment (wording, US law, context, unfamiliar), then one-sided terms.
+`{findings, clauses, comparedWith, coverage}`; findings in the order: missing clauses (expected order), then per segment (reviewed wording, wording, US law, context, unfamiliar), then one-sided terms.
 
 ---
 
@@ -568,13 +600,13 @@ Constants (`K.thresholds.customClauses`): `DIFFERENT = 0.3`, `PRESENT = 0.45`.
 
 ## 13. Legal checks
 
-`src/lib/checks/legal/index.ts`, `rules.ts`, `aic.ts`, `nudge.ts`, `approach.ts`. Rule metadata (id, law, title, reference, severity, `appliesWhen`, recommendation, and for entity rules `entity` and the plain-words `checks`) is in `K.legalRules`; law labels in `K.laws`. Rules look for wording: a pass means the contract addresses the point, not that it is legally sufficient. Income-tax references cite 1961 Act section numbers with a note that the Income-tax Act, 2025 replaced it from 1 April 2026.
+`src/lib/checks/legal/index.ts`, `rules.ts`, `aic.ts`, `nudge.ts`, `approach.ts`, `position.ts`, `checklists.ts`. Rule metadata (id, law, title, reference, severity, `appliesWhen`, recommendation, and for entity rules `entity` and the plain-words `checks`) is in `K.legalRules`; law labels in `K.laws`. Rules look for wording: a pass means the contract addresses the point, not that it is legally sufficient. Income-tax references cite 1961 Act section numbers with a note that the Income-tax Act, 2025 replaced it from 1 April 2026.
 
 ### 13.1 Framework
 
 `runLegalCheck(doc, contractType, disabled, entity, {overrides, facts} = {})`:
 1. `ctx = buildContext(doc, contractType, entity, {months: facts?.months, value: facts?.value})` (13.2).
-2. For each rule in `LEGAL_RULES` order (FCRA, CSR, income tax, GST, DPDP, stamp, Contract Act, disputes, ethics, safeguarding, then the AIC rules, then The Nudge Institute rules, then the review approach rules of section 13.7): skip if its id is disabled or `applies(ctx)` is false; otherwise `rulesRun++`.
+2. For each rule in `LEGAL_RULES` order (FCRA, CSR, income tax, GST, DPDP, stamp, Contract Act, disputes, ethics, safeguarding, then the AIC rules, then The Nudge Institute rules, then the review approach rules of section 13.7, then the risk, not-for-profit and drafting rules of section 13.8, then the seven checklists of section 13.9; 104 rules in all): skip if its id is disabled or `applies(ctx)` is false; otherwise `rulesRun++`.
 3. If the team set exceptions on the rule (`overrides[id].exceptions`, the same conditions as business rules, section 15) and `evaluateExceptions(exceptions, facts, doc.full).excused` is set: the finding is a pass, severity `info`, detail `Not applied: <excused>, an exception the team set for this rule.`, no quote, page or recommendation; `evaluate` is not called. A condition on an unknown fact does not excuse the rule.
 4. Otherwise `outcome = evaluate(ctx)`. Finding: `id: legal-${rule.id}`, `ruleKey: legal:${rule.id}`, `check: legal`, `category: K.laws[law].label`, `title`, `detail: outcome.detail`, `severity: outcome.status == "pass" ? "info" : (overrides[id].severity ?? outcome.severity ?? rule.severity)` (an outcome may carry its own severity when it is more or less serious than the rule's usual one, e.g. `confirm` when the tool cannot tell; the team's setting still wins), `status: outcome.status`, `quote: outcome.evidence?.quote` (omitted if empty), `page` only when there is a quote, `reference`, `recommendation` only when not a pass.
 
@@ -600,9 +632,11 @@ All found with `doc.find` (first match, with location) unless noted.
 | `donation` (boolean) | type is `donation`, or `doc.has(/\bdonation\b\|\bdonor\b/i)` |
 | `services` (boolean) | type is `service` or `consultancy`, or `doc.has(/professional fees\|service fees\|consultancy fees\|invoice/i)` |
 | `branding` | `/logo\|branding\|publicity\|acknowledg(?:e\|ement)\|press release\|use of (?:the )?name/i` |
-| `role` | `detectRole(doc, contractType, entity)?.role ?? null` (section 6.1); no rule reads it yet |
+| `role` | `detectRole(doc, contractType, entity)?.role ?? null` (section 6.1); read by the four FCRA rules gated on `wePay` (13.3) and the rules of 13.8 and 13.9 |
+| `ourTerm` | `detectRole(...).term` when non-empty (the defined name the contract gives us, e.g. "Client"), else undefined |
+| `theirTerms` | only when `ourTerm` is set: `definedNames(doc)` (section 13.8) without `ourTerm` (case-insensitive) and without any name containing one of our own entity's signals (lower-cased; the entity's `signals` plus `nlf` for `nudge` and `aic` for `delta`), so a defined name like "<our name> Donors" is not taken for the counterparty; else undefined |
 | `months` | the `months` fact (section 14.3), when known; read by `property-registration` |
-| `value` | the `value` fact (the largest rupee amount, section 14.3), when known; no rule reads it yet |
+| `value` | the `value` fact (the largest rupee amount, section 14.3), when known; read by `nfp-conflict-of-interest` (13.8) |
 
 ```js
 FOREIGN_MONEY = /(?<!non[\s-]*)foreign contribution|(?<!non[\s–—-]*)\bfcra\b|(?:\b(?:usd|eur|gbp|chf)|us\$)\s?\d|[$€£]\s?\d[\d,.]{2,}|\d[\d,.]*\s?(?:usd|eur|gbp|chf|dollars|euros?|pounds sterling)\b|incorporated (?:in|under the laws of) (?:the )?(?:state of )?(?!india)[a-z]+|delaware|501\(c\)\(3\)/i
@@ -615,11 +649,11 @@ A currency counts only next to an amount (scanned stamps produce stray `£` and 
 
 | Id | Law | Applies when | Pass | Fails (status) | Severity |
 | --- | --- | --- | --- | --- | --- |
-| `fcra-registration` | FCRA | `foreign` | FCRA registration wording found | not found (issue) | important |
-| `fcra-account` | FCRA | `foreign` | designated FCRA account / SBI New Delhi Main Branch wording found | not found (issue) | critical |
+| `fcra-registration` | FCRA | `foreign` and not `wePay` | FCRA registration wording found | not found (issue) | important |
+| `fcra-account` | FCRA | `foreign` and not `wePay` | designated FCRA account / SBI New Delhi Main Branch wording found | not found (issue) | critical |
 | `fcra-no-transfer` | FCRA | `foreign` | no onward-transfer wording | sub-grant / re-grant / pass-through / transfer to partners found (issue, quoted) | critical |
-| `fcra-admin-cap` | FCRA | `foreign` | a percentage near admin/overhead words, first one `<= 20` (quoted) | any such percentage `> 20` (issue, quoted); none stated (warning) | important |
-| `fcra-utilisation` | FCRA | `foreign` | "use solely/only/exclusively for" or "purpose for which received" wording | not found (warning) | important |
+| `fcra-admin-cap` | FCRA | `foreign` and not `wePay` | a percentage near admin/overhead words, first one `<= 20` (quoted) | any such percentage `> 20` (issue, quoted); none stated (warning) | important |
+| `fcra-utilisation` | FCRA | `foreign` and not `wePay` | "use solely/only/exclusively for" or "purpose for which received" wording | not found (warning) | important |
 | `fcra-foreign-source-csr` | FCRA | `csr` set or type `csr` | no foreign-parent wording and no `foreignLink` | foreign-parent wording found, else `foreignLink` (warning, quoted) | important |
 | `csr-registration` | CSR | `csr` | CSR-1 / CSR registration wording | not found (issue) | important |
 | `csr-schedule-vii` | CSR | `csr` | "Schedule VII" | not found (warning) | important |
@@ -649,6 +683,8 @@ A currency counts only next to an amount (scanned stamps produce stray `£` and 
 | `ethics-sanctions` | Anti-corruption & sanctions | `doc.has(SANCTIONS)` | never | always a warning, quoting `SANCTIONS` | important |
 | `safeguarding-children` | Safeguarding & workplace | `children` | `/safeguard\|child protection\|pocso\|protection of children/i` | not found (warning) | important |
 | `posh` | Safeguarding & workplace | type `employment` or `consultancy` | `/sexual harassment\|\bposh\b\|internal (?:complaints )?committee/i` | not found (warning) | important |
+
+`wePay(ctx)` = `role` is one of `WE_PAY` (`service-recipient`, `grantor`, `lessee`; `K.reviewApproach.riskFromOurSide.wePay`, section 13.8): FCRA registration, the designated account, the 20% administrative cap and utilisation are duties of the organisation that receives the foreign contribution, so these four rules do not run when we are the paying side. An unknown role does not stop them. `fcra-no-transfer` and `fcra-foreign-source-csr` are unchanged and run whatever our role.
 
 Pass and fail detail texts are fixed strings in `rules.ts`, except where a value is interpolated: `fcra-admin-cap` ("An administrative or overhead share of ${v}% is mentioned, above the 20% limit." / "Administrative share of ${v}% is within the limit."), `csr-admin-overheads` (same with 5%).
 
@@ -888,6 +924,193 @@ Detail of each evaluation (quotes are `doc.find` hits of the pattern named):
 - `ip-assignment`: `assigns` = `/hereby (?:irrevocably )?assigns?|hereby (?:irrevocably )?transfers?|shall (?:and hereby does )?assign|agrees? to assign|assign(?:s|ment of)?[^.]{0,60}(?:intellectual property|copyright|rights)/i`; `vests` = `/(?:shall|will) (?:vest|belong|be the (?:sole |exclusive )?property|be owned)/i`. No `assigns` → warning "The contract only says the work will vest in or belong to a party. A present written assignment is stronger." Else `missing`: "the territory (without it, India only)" unless `doc.has(/worldwide|throughout the world|all (?:countries|territories)|territory/i)`; "the duration (without it, five years)" unless `doc.has(/perpetu|full term|duration of (?:the )?(?:copyright|protection|rights)|for the (?:entire|full) (?:term|period)|in perpetuity/i)`. Any missing → warning `The assignment does not state ${missing.join(" or ")}.`; else pass "The assignment is in present terms and gives the territory and duration."
 - `related-party`: `The contract names ${labels joined by " and "}. A contract between group entities may be a related-party transaction.` with each entity's label (`entityLabel`), in `namedEntities` order. It runs for every entity, alongside `nudge-related-party` (13.6) for The/Nudge contracts.
 - `us-expressions`: `The contract uses US drafting ("${first US_EXPRESSIONS match}").`
+
+### 13.8 Risk from our side and the not-for-profit lens (`position.ts`)
+
+`POSITION_RULES`, appended to `LEGAL_RULES` after the review approach rules: round 2 of the team's legal review approach. Step 5 (risk from our side: who each key term favours, read from our role in the deal), step 6 (the not-for-profit lens) and drafting errors the legal review found in our own templates. They apply to every entity. Laws added (`K.laws`): `RISK` "Risk from our side", `NONPROFIT` "Not-for-profit lens", `DRAFTING` "Drafting accuracy" (and `CHECKLIST` for 13.9); the `LawKey` order continues ENTITY, RISK, NONPROFIT, DRAFTING, CHECKLIST. Three rules sit under existing laws: `nfp-safeguarding-reporting` (SAFEGUARDING), `nfp-beneficiary-data-return` (DPDP) and `nfp-conflict-of-interest` (ETHICS). References, `appliesWhen`, `checks` and recommendations are in `K.legalRules`; the side-detection constants in `K.reviewApproach.riskFromOurSide`.
+
+A rule that needs our side does not apply when the side cannot be read (no role, or a role with no opposite: `mutual`, `employer`, `partner`), so an unknown role gives no finding rather than a guess.
+
+#### Whose obligation is it?
+
+`ROLE_NAMES[role]` (case-insensitive alternatives; `K.reviewApproach.riskFromOurSide.partyNames`):
+
+| Role | Names |
+| --- | --- |
+| `service-recipient` | client, customer, service recipient, purchaser, buyer |
+| `service-provider` | service provider, vendor, consultant, contractor, supplier, agency |
+| `lessee` | lessee, licensee, tenant |
+| `lessor` | lessor, licensor, landlord, owner |
+| `grantor` | grantor, donor, funder, sponsor, funding partner |
+| `grantee` | grantee, donee, awardee, implementing agency / partner / organisation (or organization), ngo partner, incubatee ("beneficiary" is left out: it usually means programme participants) |
+| `disclosing` | disclosing party, discloser |
+| `receiving` | receiving party, recipient |
+| `mutual`, `partner` | none |
+| `employer` | employer, host, host organisation (or organization) |
+
+`OPPOSITE` pairs `service-recipient` / `service-provider`, `lessee` / `lessor`, `grantor` / `grantee`, `disclosing` / `receiving`. `WE_ARE_PAID = [service-provider, grantee, lessor]`; `WE_PAY = [service-recipient, grantor, lessee]`.
+
+`sides(ctx)`: null unless `role` is set and has an opposite. Otherwise two regexes, each `\b(?:…)\b` with flags `gi`:
+- `us`: `ROLE_NAMES[role]`, plus our entity's `signals` (regex-escaped) when the entity is a known key, plus `nlf` for `nudge` and `aic` for `delta`, plus `ourTerm` (escaped) unless it is, as a whole and case-insensitively, one of the opposite role's names.
+- `them`: `ROLE_NAMES[opposite]` plus each of `theirTerms` (escaped).
+
+```js
+BOTH  = /\b(?:each|either|neither|both|all) (?:of the )?part(?:y|ies)(?:'s|’s)?\b|\bthe parties\b|\beach of (?:them|us)\b|\bmutual(?:ly)?\b/gi
+OWNED = /^(?:'s|’s)?\s*(?:ip|intellectual property|information|data|materials?|documents?|property|premises|funds?|logo|name|brand|personnel|staff|employees|representatives)\b/i
+```
+
+- `lastNamed(text, sides)`: every match of `us`, `them` and `BOTH` in `text` (tried in that order); the one starting last wins (`>=`, so at the same start `BOTH` beats `them` beats `us`). If `OWNED` matches the text right after it ("NLF IP shall …", "the Client's data …"), the sentence binds someone else: null. No match: null. Result `us`, `them` or `both`.
+- `lead(ctx, index, max = 220)`: the text of `flat` from the start of the sentence or clause up to `index`. Walk back from `index` at most 220 characters, stopping after a `;`, or after a `.` that is followed by whitespace and not preceded by a digit (so "1. " numbering does not stop it).
+- `obligor(ctx, match, sides)`: if the matched text contains a passive `/\bby (?:the )?([A-Za-z][\w ]{1,40})/` (case-sensitive) and `lastNamed(group 1)` gives a side, that side. Otherwise `lastNamed(lead(ctx, match.index) + the match up to its first \b(?:shall|will|may|agrees?|undertakes?)\b)`; with no such verb in the match only the lead is used.
+- `bySide(ctx, re, sides, limit = 30, keep = all)`: `doc.findAll(re, limit)` (flags `gi`), keep the matches `keep` accepts, group by `obligor`; matches with no side are dropped. Returns `{us, them, both}` lists in document order.
+
+`definedNames(doc)` (`src/lib/contracts/role.ts`): every `DEFINED_NAME` match (section 6.1) in the first 9,000 characters of `flat`, term = group 1 or 2 trimmed, de-duplicated in order, without terms matching
+
+```js
+NOT_PARTY = /^(?:agreement|mou|memorandum(?: of understanding)?|contract|deed|lease deed|effective date|execution date|commencement date|start date|project|programme|program|grant|grant amount|services?|term|part(?:y|ies)|premises|property|confidential information|deliverables?|purpose|fees?|budget|schedule|annexure|act|rules|amount|contribution|work|scope|representatives?|affiliates?|csr)$|(?:activities|matrix|budget|manager|coordinator|committee|officer|team)$/i
+```
+
+`buildContext` turns these into `theirTerms` (13.2).
+
+#### Patterns
+
+```js
+INDEMNITY = /(?:shall|will|agrees? to|undertakes? to|hereby agrees? to)\s+(?:at (?:its|their) (?:own )?(?:cost|expense)[,\s]+)?(?:(?:fully|defend|and|,)\s+){0,3}(?:indemnify|keep [^.;]{1,40}?indemnified|hold [^.;]{1,30}?harmless)/i
+CAP = /(?:(?:aggregate|total|maximum|entire|cumulative) )?liability[^.;]{0,140}?(?:shall not (?:in (?:the )?aggregate )?exceed|(?:shall be |is )?limited to|(?:shall be |is )?capped at|shall in no event exceed|not exceeding)/i
+CARVE_OUT = /\bexcept\b|\bsave (?:for|in)\b|\bother than\b|shall not (?:apply|limit)|does not (?:apply|limit)|nothing in this[^.]{0,60}(?:limit|exclude)/i
+CARVED = /fraud|wil(?:l)?ful (?:misconduct|default)|gross negligence|death|personal injury|bodily injury|breach of (?:confidentiality|data protection|clause[^.]{0,20}confidential)/i
+DEATH_EXCLUSION = /(?:not (?:be )?(?:liable|responsible)|no (?:liability|responsibility)|exclud\w*[^.;]{0,40}liabilit\w*|waives?[^.;]{0,40}claims?|releases?[^.;]{0,40}from (?:any|all) (?:liability|claims?))[^.;]{0,180}?(?:\bdeath\b|personal injur|bodily injur|loss of (?:life|limbs?)|injur(?:y|ies) to (?:any )?persons?)/i
+// termination for convenience: "for convenience", "without (assigning any) reason/cause", "at any time … by giving N days' notice",
+// "at any time" not followed within 60 characters by a condition, or "by giving … days'/months' (prior) (written) notice"
+CONVENIENCE = /terminat\w*[^.;]{0,140}?(?:for convenience|without (?:(?:assigning|giving|stating|providing|any) )?(?:any )?(?:reasons?|cause)|at any time[^.;]{0,40}?(?:by|upon|on|with) (?:giving|providing|serving)?[^.;]{0,20}?(?:\d+|thirty|sixty|ninety|fifteen|seven)[^.;]{0,10}days?'? (?:prior )?(?:written )?notice|at any time(?![^.;]{0,60}\b(?:if|in the event|for (?:any )?(?:material )?breach|upon (?:the )?breach|in case))|(?:by|upon|on|with) (?:giving|providing|serving) [^.;]{0,30}?(?:days?|months?)(?:'s?|’s?)? (?:prior )?(?:written )?notice)/i
+FOR_CAUSE = /breach|default|fails?\b|failure|\bif\b|in the event|insolven|bankrupt|winding up|misconduct|non-?complian/i
+CURE = /(?:cure|remedy|rectify|make good)[^.;]{0,80}?within\s+(?:a period of\s+)?(?:\d+|\w+)\s*(?:\(\d+\)\s*)?(?:business |working |calendar )?days|(?:\d+|\w+)\s*(?:\(\d+\)\s*)?days?[^.;]{0,60}?to (?:cure|remedy|rectify)/i
+EXIT_PAYMENT = /(?:payment|pay|paid|compensat\w+|fees?)[^.;]{0,80}?(?:for|towards)[^.;]{0,40}?(?:services?|work|deliverables?|expenses?)[^.;]{0,40}?(?:rendered|performed|completed|done|delivered|incurred|provided)|pro[- ]?rata|unspent|unutili[sz]ed|refund/i
+EXIT_RETURN = /(?:return|hand over|handover|deliver up|surrender)[^.;]{0,100}?(?:data|information|materials?|documents?|property|records|equipment|premises)|(?:delete|destroy|erase)[^.;]{0,60}?(?:data|information|materials?|copies|records)/i
+EXIT_TRANSITION = /transition|hand ?over|handover|successor|replacement (?:service provider|vendor)|orderly (?:wind|transfer)/i
+SET_OFF = /(?:right to|entitled to|may|shall be entitled to)\s+(?:set[- ]?off|deduct|withhold|adjust|recover)[^.;]{0,100}?(?:from|against)[^.;]{0,80}?(?:amounts?|sums?|payments?|fees|invoices?|monies|grant|deposit)/i
+PAY_ON_ACCEPTANCE = /accept(?:ance|ed|able)|approv(?:al|ed) (?:of|by)|(?:to the )?satisf(?:actory|action)|(?:upon|on|after) (?:the )?(?:completion|delivery|submission|receipt) of|milestones?|deliverables? (?:are|is|have been|being) (?:accepted|approved|delivered)|utili[sz]ation certificate|tranches?|undisputed invoice|verification of/i
+ADVANCE = /(?:advance|upfront|up-front|in advance|on signing)[^.;]{0,60}?(\d{2,3})\s?(?:%|per ?cent)|(\d{2,3})\s?(?:%|per ?cent)[^.;]{0,40}?(?:advance|upfront|up-front|in advance|on signing)/i
+CONFIDENTIAL_DUTY = /(?:shall|will|agrees? to|undertakes? to)\s+(?:\w+\s+){0,3}?(?:keep|maintain|hold|treat|preserve)[^.;]{0,40}?(?:confidential|in (?:strict )?confidence|secret)/i
+OUTCOME_PROMISE = /(?:guarantees?|warrants?|ensures?|undertakes? to (?:achieve|deliver|ensure)|commits? to (?:achieve|deliver))[^.;]{0,60}?(?:results?|outcomes?|impact|targets?|success|placements?|enrol?ments?|improvements?|increase in|reduction in)\b/i
+MSME = /\bmsme\b|udyam|micro(?:,| or) small|micro enterprise|small enterprise/i
+// the payment period: group 1 is digits or a number word (thirty 30, forty-five / forty five 45, sixty 60, ninety 90, fifteen 15, seven 7); 0 when no match
+PAYMENT_DAYS = /within\s+(?:a period of\s+)?(\d{1,3}|thirty|forty[- ]five|sixty|ninety|fifteen|seven)\s*(?:\(\d+\)\s*)?(?:calendar |working |business )?days?[^.;]{0,80}?(?:invoice|receipt|acceptance|submission of (?:the )?(?:invoice|bill))/i
+DEPOSIT = /security deposit|refundable deposit|interest[- ]free deposit/i
+DEPOSIT_TIMELINE = /(?:deposit)[^.;]{0,160}?(?:refund|return|repa)\w*[^.;]{0,120}?within\s+(?:a period of\s+)?(?:\d+|\w+)\s*(?:\(\d+\)\s*)?(?:days?|weeks?|months?)|(?:refund|return|repa)\w*[^.;]{0,80}?deposit[^.;]{0,120}?within\s+(?:\d+|\w+)/i
+// money from a third-party donor (not that we are the donor)
+DONOR_FUNDED = /principal (?:grant|donor|agreement|funder)|sub-?grant(?:ee|ing|s)?\b|(?:its|our|nlf'?s|aic'?s|the grantor'?s|the client'?s|the company'?s) (?:donors?|funders?|funding partners?)|(?:project|programme|program|services?) (?:is |are )?(?:funded|financed|sponsored) by|(?:grant|funds?|funding) (?:received|obtained|sanctioned) (?:by [^.;]{0,30})?from (?:the )?(?:donor|funder)/i
+FLOW_DOWN = /(?:and\/or|and|or) (?:its|our|their) (?:donors?|funders?)|donor (?:conditions|requirements|terms|policies)|conditions of the (?:donor|funder|grant agreement|principal agreement)|as if (?:they were|set out)|flow[- ]?down|back[- ]to[- ]back|comply with (?:the )?(?:terms|requirements|conditions|policies|guidelines) of (?:the )?(?:donor|funder)/i
+CONTINGENT = /subject to (?:the )?(?:receipt|availability) of (?:the )?(?:funds|funding|grant)|conditional (?:up)?on (?:the )?receipt|(?:donor|funder)[^.;]{0,80}(?:withdraw|suspend|reduce|terminat|discontinu)|funding (?:is|being|has been) (?:withdrawn|suspended|reduced|discontinued)/i
+// we may not use their name or logo, or make the agreement public, without consent
+PUBLICITY_BAN = /(?:shall not|will not|may not|cannot|must not)[^.;]{0,40}?(?:(?:use|display|reproduce)[^.;]{0,60}?(?:name|logo|trade ?marks?|brand)|(?:disclose|publish|publici[sz]e|announce|make public|issue any (?:press release|public statement))[^.;]{0,100}?(?:this agreement|the terms|existence of|relationship|grant|association|collaboration|partnership))[^.;]{0,160}?(?:without|unless|except with)[^.;]{0,30}?(?:prior )?(?:written )?(?:consent|approval|permission)/i
+REPORTING_EXCEPTION = /required (?:by|under) (?:applicable )?law|statutory|regulators?|regulatory|annual report|donors?|funders?|reporting (?:obligations|requirements)|fc-4|csr-2/i
+AFFILIATION_BAN = /(?:political|religious)[^.;]{0,30}?(?:affiliations?|associations?)|(?:not|no|nor)\b[^.;]{0,60}?(?:affiliated|associated|aligned|connected) (?:with|to) (?:any )?(?:political|religious)/i
+SAFEGUARDING = /safeguard|child protection|pocso|protection of children/i
+SAFEGUARDING_REPORT = /special juvenile police|\bsjpu\b|(?:report|inform|notify)[^.;]{0,100}(?:police|authorities|pocso)|pocso[^.;]{0,80}report|mandatory reporting|child ?line|\b1098\b/i
+BENEFICIARIES = /beneficiar|participants?|students?|learners?|households?|farmers?|youth|fellows?|applicants?/i
+DATA_BACK = /(?:return|delete|destroy|erase)[^.;]{0,100}?(?:personal data|data|information|records)|(?:personal data|data)[^.;]{0,80}?(?:returned|deleted|destroyed|erased)/i
+// group 1: years as digits (1 or 2) or a word one to ten
+RETENTION = /(?:retain|maintain|preserve|keep)[^.;]{0,80}?(?:records|books|accounts|documents)[^.;]{0,100}?(?:for|of)\s+(?:a (?:minimum )?period of\s+)?(?:at least\s+)?(\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten)\s*(?:\(\d+\)\s*)?years?/i
+COI = /conflicts? of interest|conflicting interest|related part(?:y|ies)|personal interest|financial interest in/i
+WRONG_NAMES = [
+  [/income[- ]tax act,?\s*(?:of\s*)?2013/i, "There is no Income-tax Act of 2013: refer to the Income-tax Act, 2025."],
+  [/foreign contribution regulation act/i, "The Act is the Foreign Contribution (Regulation) Act, 2010."],
+  [/officer of foreign assets control/i, "The US sanctions authority is the Office of Foreign Assets Control."],
+]
+```
+
+#### Rules
+
+In order. "Severity" is the rule's own; an outcome marked "(confirm)", "(drafting)", "(critical)" or "(important)" carries that severity instead (section 13.1). "Sides" means `sides(ctx)` is not null. Quotes are the match named.
+
+| Id | Law | Applies when | Pass | Flags (status) | Severity |
+| --- | --- | --- | --- | --- | --- |
+| `risk-indemnity-side` | Risk from our side | sides and `INDEMNITY` found | mutual (a `both` match); or only they indemnify; or both sides give one | only we give one (issue; critical when it is broad and `CAP` is nowhere in the contract); no side read (warning, confirm) | important |
+| `risk-liability-cap` | Risk from our side | sides and `/liabilit\|indemnif/i` | `CAP` binds both, or ours (with or without theirs); or no cap where that does not leave us exposed | `CAP` binds only them (issue); a cap with no side read (warning, confirm); no cap, we are paid or `receiving`, and `INDEMNITY` found (warning) | important |
+| `risk-cap-carve-outs` | Risk from our side | sides, role in `WE_PAY` or `disclosing`, and `CAP` found | no cap binding them or both; or the carve-outs are there | a cap protecting them without carve-outs (warning) | drafting |
+| `risk-death-injury-exclusion` | Risk from our side | `DEATH_EXCLUSION` found (no role needed) | every hit has a carve-out (`CARVE_OUT`) in its sentence up to the end of the hit | an exclusion (issue) | important |
+| `risk-termination-exit` | Risk from our side | sides and `/terminat/i` | both can terminate for convenience; or only we can; in either case only with a cure period where it matters | only they can (issue); a missing cure period (warning, drafting); neither can (warning, confirm) | important |
+| `risk-exit-consequences` | Risk from our side | role set, `/terminat/i`, type not `nda` (sides not needed) | payment, return and (where relevant) handover all covered | any missing (warning; important when we are paid and the payment term is missing, else drafting). No quote | drafting |
+| `risk-set-off` | Risk from our side | sides, role in `WE_ARE_PAID`, `SET_OFF` found | only we may set off; or theirs is limited to agreed or due amounts | they may set off without that limit (issue) | important |
+| `risk-pay-for-acceptance` | Risk from our side | role `service-recipient` or `grantor` and `/\bpay(?:ment\|able)?\b\|disburse\|instal?ments?\|tranches?\|fees/i` | `PAY_ON_ACCEPTANCE` found | an advance of 50 to 100% (warning); payment not tied to acceptance (warning) | important |
+| `risk-msme-payment` | Risk from our side | role `service-recipient` and (`MSME` found or payment days > 45) | `MSME` found and days not over 45 | `MSME` and days > 45 (issue); no `MSME` wording and days > 45 (warning, confirm) | important |
+| `risk-deposit-refund` | Risk from our side | role `lessee` and `DEPOSIT` found | `DEPOSIT_TIMELINE` found | no timeline (warning, quoting `DEPOSIT`) | important |
+| `risk-one-way-confidentiality` | Risk from our side | sides, role not `receiving`, `CONFIDENTIAL_DUTY` found | mutual; or only they are bound; or no side read | only we are bound (issue) | important |
+| `risk-outcome-promise` | Risk from our side | sides, role `service-provider`, `grantee` or `partner`, `OUTCOME_PROMISE` found | no promise of ours, or ours is hedged | we guarantee outcomes (warning) | important |
+| `nfp-donor-flow-down` | Not-for-profit lens | role `grantor` or `service-recipient` and `DONOR_FUNDED` found | both `FLOW_DOWN` and `CONTINGENT` found (quoting `FLOW_DOWN`) | either missing (warning, quoting `DONOR_FUNDED`; important when `CONTINGENT` is missing, drafting when only `FLOW_DOWN` is) | important |
+| `nfp-reporting-not-blocked` | Not-for-profit lens | `PUBLICITY_BAN` found (no role needed) | the first ban binding us or both has a reporting exception; or every ban binds only them | a ban on us without an exception (warning) | important |
+| `nfp-neutrality-wording` | Not-for-profit lens | an `AFFILIATION_BAN` hit that is not an anti-discrimination list | never | always a warning, quoting it | drafting |
+| `nfp-safeguarding-reporting` | Safeguarding & workplace | `children` (13.2) and `SAFEGUARDING` found | `SAFEGUARDING_REPORT` found | not found (warning, quoting `SAFEGUARDING`) | important |
+| `nfp-beneficiary-data-return` | Data protection | `personalData` (13.2) and `BENEFICIARIES` found | `DATA_BACK` found | not found (warning, quoting the `personalData` evidence) | important |
+| `nfp-record-retention` | Not-for-profit lens | role `grantor` and `RETENTION` found | 8 years or more | fewer (warning) | drafting |
+| `nfp-conflict-of-interest` | Anti-corruption & sanctions | type `grant`, `csr`, `partnership`, `service` or `consultancy`, and `value` unknown or `>= 500000` | `COI` found | not found (warning, no quote) | drafting |
+| `drafting-act-names` | Drafting accuracy | any `WRONG_NAMES` pattern found | never | always a warning, quoting the first found | drafting |
+| `drafting-severability` | Drafting accuracy | `/rendered only to/i` | never | always a warning, quoting it | drafting |
+
+(`\|` in the table is a literal `|` in the regex.)
+
+Detail of each evaluation:
+
+- `risk-indemnity-side`: `g = bySide(INDEMNITY)`, `ours = g.us[0]`. `g.both` non-empty → pass "The indemnity is mutual: each party indemnifies the other." (quoting `g.both[0]`). `ours` and no `g.them` → issue `Only we give an indemnity; the counterparty gives none.` + (when broad) ` It covers any loss in connection with the agreement, not just losses we cause.`, quoting `ours`; broad = `ours.quote` matches `/(?:any and all|all) (?:losses|claims|damages|liabilit)[^.;]{0,120}(?:howsoever|however|whatsoever) (?:arising|caused)|(?:arising out of|in connection with|relating to) this agreement/i` and not `/breach|neglig|wil(?:l)?ful|misconduct|fraud/i`; severity `critical` when broad and `doc.has(CAP)` is false, else `important`. `g.them` and no `ours` → pass "The counterparty indemnifies us and we give no indemnity: this favours us." Both → pass "Both parties give an indemnity." (quoting `ours`). Otherwise warning (confirm) "The contract has an indemnity, but the tool could not tell who gives it. Check that it runs from the party that controls the risk." quoting the first `INDEMNITY` hit.
+- `risk-liability-cap`: `g = bySide(CAP)`. `g.both` → pass "Both parties' liability is capped."; `g.them` and no `g.us` → issue "The cap protects only the counterparty: their liability is capped while ours is not." (quoting `g.them[0]`); `g.us` → pass "Both parties' liability is capped." when `g.them` too, else "Our liability is capped and the counterparty's is not: this favours us." (quoting `g.us[0]`); any `CAP` hit → warning (confirm) "The contract caps liability, but the tool could not tell whose. Check the cap covers our liability too."; role in `WE_ARE_PAID` or `receiving` and `INDEMNITY` found → warning "There is no cap on liability, and we are the party doing the work or receiving the funds, so our exposure is unlimited." (quoting `INDEMNITY`); else pass "No liability cap, which does not work against us here." (no quote).
+- `risk-cap-carve-outs`: `theirs = [...g.them, ...g.both]` of `bySide(CAP)`. Empty → pass "The cap does not protect the counterparty." Else `around` = `flat` from 300 characters before `theirs[0]` to 700 after its start; `CARVE_OUT` and `CARVED` both match `around` → pass "The cap carves out the serious cases."; else warning "The cap protecting the counterparty has no carve-out for fraud, wilful misconduct, death or personal injury, or confidentiality and data breaches." Both quote `theirs[0]`.
+- `risk-death-injury-exclusion`: `hit` = the first of `findAll(DEATH_EXCLUSION, 10)` for which `CARVE_OUT` does not match `lead(hit.index) + hit text`. None → pass "Liability for death or personal injury is carved out, not excluded." (quoting the first `DEATH_EXCLUSION` hit). Else issue `The contract excludes liability for death or personal injury` + (` on our side` / ` on the counterparty's side` when sides can be read and `obligor` gives `us` / `them`) + `. Such an exclusion may not be enforceable and puts participants' safety second.`
+- `risk-termination-exit`: `g = bySide(CONVENIENCE, limit 12, keep: FOR_CAUSE does not match the matched text)`. `exposed` = role `service-provider`, `grantee` or `lessee`; `noCure = exposed && !doc.find(CURE)`; `cureNote` = ` There is no cure period before termination for breach.` when `noCure`. `mutual = g.both[0]`, else `g.us[0]` when both `g.us` and `g.them` are non-empty. `mutual` → `noCure` ? warning (drafting) `Both parties can terminate on notice.${cureNote}` : pass "Both parties can terminate on notice."; `g.them` → issue `Only the counterparty can terminate on notice without cause; we cannot.${cureNote}`; `g.us` → `noCure` ? warning (drafting) `We can terminate on notice without cause.${cureNote}` : pass "We can terminate on notice without cause: this favours us."; else warning (confirm) `Neither party can terminate for convenience, so we can only leave for breach.${cureNote}` quoting `/terminat/i`.
+- `risk-exit-consequences`: `missing`, in order: "refund or settlement of funds" (role `grantor` or `grantee`) or "payment for work done to the date of termination" (other roles) when `EXIT_PAYMENT` is absent; "handing back the premises" (role `lessee` or `lessor`) or "return or deletion of data and materials" when `EXIT_RETURN` is absent; "handover to us or a new provider" when role `service-recipient`, type `service` and `EXIT_TRANSITION` is absent. None → pass "Exit terms cover payment, return of materials and handover."; else warning `On termination the contract does not say: ${missing.join("; ")}.` with severity `important` when role is in `WE_ARE_PAID` and `missing[0]` starts with "payment", else `drafting`.
+- `risk-set-off`: `theirs = g.them[0] ?? g.both[0]` of `bySide(SET_OFF)`. None → pass "Only we may set off amounts." (quoting `g.us[0]`); `theirs` quote matches `/agreed|undisputed|finally determined|admitted|due and payable/i` → pass "The counterparty may set off only amounts that are agreed or due."; else issue "The counterparty may set off or withhold amounts from what it owes us, not limited to amounts that are agreed or due."
+- `risk-pay-for-acceptance`: an `ADVANCE` hit with percentage (group 1, else group 2) from 50 to 100 → warning `${pct}% is paid in advance, before any work is accepted.`; else a `PAY_ON_ACCEPTANCE` hit → pass "Payment is tied to accepted work, milestones or reports."; else warning "Payment is not tied to acceptance of deliverables, milestones or reports." quoting `/\bpay(?:ment|able)\b|disburse|instal?ments?|tranches?/i`.
+- `risk-msme-payment`: `days` = `PAYMENT_DAYS` (0 when not found). `MSME` and `days > 45` → issue `The supplier is an MSME and the payment period is ${days} days, beyond the 45-day limit.`; `MSME` → pass "The supplier is an MSME and the payment period is within 45 days." (also when no period was found); else warning (confirm) `The payment period is ${days} days. If the supplier is a registered micro or small enterprise, payment must be within 45 days.` quoting `/within\s+(?:a period of\s+)?(?:\d+|\w+)\s*(?:\(\d+\)\s*)?days?[^.;]{0,60}(?:invoice|receipt|acceptance)/i`. Quotes are the `MSME` hit otherwise.
+- `risk-deposit-refund`: pass "The deposit is refunded within a stated time."; warning "The security deposit has no refund timeline."
+- `risk-one-way-confidentiality`: `g = bySide(CONFIDENTIAL_DUTY)`. `g.both`, or both `g.us` and `g.them` → pass "Confidentiality is mutual."; `g.us` only → issue "Only we are bound to keep information confidential; the counterparty is not."; `g.them` only → pass "The counterparty is bound to keep our information confidential."; nothing → pass "Confidentiality duties were not tied to one party." It applies to NDAs too when we are the disclosing party (`appliesWhen` says otherwise).
+- `risk-outcome-promise`: `ours = bySide(OUTCOME_PROMISE).us[0]`. None, or its quote matches `/best efforts|reasonable efforts|endeavou?r|indicative|estimated|expected/i` → pass "We do not guarantee outcomes."; else warning "We guarantee results or outcomes that depend on others (participants, partners, government)." `partner` has no opposite, so for a partner the rule never applies.
+- `nfp-donor-flow-down`: `missing` = "the donor's conditions flowing down to the counterparty" (no `FLOW_DOWN`) and "payments conditional on receiving the donor's funds" (no `CONTINGENT`). None → pass "Donor conditions flow down and our payments depend on our funding."; else warning `The contract is donor-funded but does not provide for ${missing.join(" or ")}.`
+- `nfp-reporting-not-blocked`: for each `findAll(PUBLICITY_BAN, 10)` hit in order: `who` = `obligor` when sides can be read, else `both`; skip `them` (a hit with no side read is not skipped). `after` = the 400 characters after the hit; `next` = group 1 of `/^[^.]*\.\s+((?:provided|however|except|save|this (?:clause|restriction|obligation) shall not|nothing in)[^.]{0,300})/i` on `after` (the following sentence when it starts with an exception), else ""; `sentence` = hit quote + " " + `after` up to the first ". ". `REPORTING_EXCEPTION` matches `sentence + " " + next` → pass "The restriction allows disclosures required by law and for reporting."; else warning "We may not name the counterparty or disclose the agreement without consent, with no exception for statutory or donor reporting." The first hit not skipped decides; none left → pass "No restriction on our reporting or publicity."
+- `nfp-neutrality-wording`: the first of `findAll(AFFILIATION_BAN, 10)` whose quote does not match `/discriminat|harass|regardless|irrespective|grounds? of/i`. Warning "The neutrality wording bans affiliation or association, which may be impossible to give for every staff member or trustee. It should restrict how the funds and services are used."
+- `nfp-safeguarding-reporting`: pass "Safeguarding concerns must be reported to the authorities."; warning "The safeguarding terms do not require reporting concerns to the police or Special Juvenile Police Unit."
+- `nfp-beneficiary-data-return`: pass "Personal data is returned or deleted at the end." (quoting `DATA_BACK`); warning "Beneficiaries' personal data is involved, but nothing says it is returned or deleted at the end."
+- `nfp-record-retention`: `years` = group 1 as a number (words one to ten; anything else 0). `>= 8` → pass `Records are kept for ${years} years.`; else warning `The grantee keeps records (or allows audit) for ${years} year${years == 1 ? "" : "s"}, shorter than the eight years we must keep our own.` Both quote the `RETENTION` hit.
+- `nfp-conflict-of-interest`: pass "Conflicts of interest are covered." (quoting `COI`); warning "There is no conflict-of-interest declaration."
+- `drafting-act-names`: the fixes of every `WRONG_NAMES` pattern found, joined by a space, as the detail.
+- `drafting-severability`: "The severability clause says \"rendered only to\", which does not make sense; it should say the invalidity is limited to that clause."
+
+### 13.9 Contract type checklists (`checklists.ts`)
+
+`CHECKLIST_RULES`, appended last: section 10 of the legal review approach, what each kind of contract should cover, checked as wording. One rule per checklist, law `CHECKLIST` "Contract type checklist", rule severity `important`, reference "Legal review approach, section 10: what each kind of contract should cover", recommendation "Add the missing terms, or confirm they are covered elsewhere (an annexure or a master agreement).", `checks` = `Looks for: ${labels joined by "; "}. Important when an essential item is missing, drafting otherwise.` Items, essential flags and exact patterns are in `K.reviewApproach.checklists` (`items[].pattern` is the regex source, flag `i`; `customTest` marks an item tested as below; `onlyWhenRelevant` an item with a condition).
+
+Evaluation: `missing` = the items whose condition (if any) holds and that are not covered. An item is covered when its custom test passes, else when `doc.has(pattern)`; an item with neither counts as covered. None missing → pass `Covers everything on the ${title with / checklist.*$/ removed, lower-cased} checklist.` (so "nda", "service, vendor or consultancy", "lease", "grant or csr", "grant or partnership", "mou", "employment or fellowship"). Otherwise warning `Not found: ${missing labels joined by "; "}.` + (` Essential: ${missing essential labels joined by "; "}.` when any), severity `important` when an essential item is missing, else `drafting`. No quote.
+
+| Rule | Applies when | Items (* = essential; [condition]) |
+| --- | --- | --- |
+| `checklist-nda` "NDA checklist" | type `nda` | one-way or mutual*; the recipient itself bound, not only its representatives*; the standard exclusions*; a process for compelled disclosure; return or destruction of information; survival after termination*; a carve-out for interim relief |
+| `checklist-service` "Service, vendor or consultancy checklist" | type `service` or `consultancy` | the scope in an annexure we control*; acceptance of deliverables*; a GST invoice and TDS (custom); KPIs with stated deductions; sub-contracting; personnel and Labour Code compliance [personnel wording]; data processing terms [`personalData`]; assignment of IP in the work*; insurance; a right of set-off |
+| `checklist-lease` "Lease checklist (we are the lessee)" | type `lease` and role `lessee` or unknown | registration and stamp duty*; the lessor's title*; a mortgage NOC or no encumbrance; the permitted use; a lock-in that binds the lessor too*; quiet enjoyment; interest on a late deposit refund; repairs, with our right to repair and deduct; GST (reverse charge) and TDS on rent (custom); rent abatement if the premises cannot be used; a schedule of fixtures |
+| `checklist-grant-receiving` "Grant or CSR checklist (we receive the funds)" | type `grant`, `csr` or `donation` and role `grantee` or unknown | the use of funds*; flexibility to move budget between heads; FCRA compliance* [`foreign`]; CSR compliance* [`csr`]; reporting and utilisation certificates*; refund of unspent funds*; audit rights; branding; termination and wind-down; IP and data in programme outputs |
+| `checklist-grant-giving` "Grant or partnership checklist (we give the funds)" | (role `grantor` and type `grant`, `csr`, `mou`, `donation`, `incubation` or `partnership`) or type `partnership` whatever the role | due diligence of the partner*; FCRA transfer restrictions (or domestic funds); flow-down of donor terms; tranches tied to milestones*; reporting*; recovery of misused funds*; safeguarding [`children`] |
+| `checklist-mou` "MoU checklist" | type `mou` | whether it is intended to be binding*; which clauses bind even if the rest does not* [`NON_BINDING`]; no financial commitments hidden in a non-binding MoU* (custom) |
+| `checklist-employment` "Employment or fellowship checklist" | type `employment` | consistency with our HR policy; no post-employment non-compete* (custom); IP and confidentiality* (custom); Labour Code compliance; the notice period*; benefits |
+
+Conditions and custom tests:
+
+```js
+NON_BINDING = /non-?binding|not (?:be )?legally binding|does not create (?:any )?(?:legally binding|legal) (?:obligations|relationship|rights)|not intended to (?:create|be) (?:a )?legally/i
+// checklist-service
+"personnel and Labour Code compliance" only when doc.has(/personnel|manpower|staff (?:deployed|engaged)|drivers?|security guards?|housekeeping|deployed/i)
+"data processing terms" only when ctx.personalData
+"a GST invoice and TDS": doc.has(/\bgst\b|goods and services tax|tax invoice/i) && doc.has(/\btds\b|deduct\w* (?:tax )?at source|tax deducted at source|withholding tax/i)
+// checklist-lease
+"GST (reverse charge) and TDS on rent": doc.has(/\bgst\b|goods and services tax|reverse charge|\brcm\b/i) && doc.has(/\btds\b|tax deducted at source|deduct\w* (?:tax )?at source/i)
+// checklist-grant-receiving
+"FCRA compliance" only when ctx.foreign; "CSR compliance" only when ctx.csr (always set for type csr, 13.2)
+// checklist-grant-giving
+"safeguarding" only when ctx.children
+// checklist-mou
+"which clauses bind …" only when doc.has(NON_BINDING)
+"no financial commitments hidden …": !(doc.has(NON_BINDING) && doc.has(/(?:shall|will|agrees? to|undertakes? to) (?:pay|disburse|contribute|fund|reimburse|bear (?:the )?(?:costs?|expenses?) of)/i))
+// checklist-employment
+"no post-employment non-compete": !doc.has(/non-?compete|shall not[^.;]{0,80}(?:join|work (?:for|with)|be employed|engage)[^.;]{0,120}(?:after|following|post)[^.;]{0,40}(?:termination|cessation|leaving|employment|engagement)/i)
+"IP and confidentiality": doc.has(/intellectual property|copyright|work product|inventions?/i) && doc.has(/confidential/i)
+```
 
 ---
 
@@ -1288,6 +1511,29 @@ US_LAW = /\bERISA\b|older workers benefit|\bOWBPA\b|section 409a|section 280g|ru
 - Key per version: `${slug(topic)}|${variant}|${slug(label)}` (slug: lower-case, non-alphanumeric runs → `-`, trimmed, at most 80 characters); a repeat within the same import gets `-2`, `-3`… on the label part.
 - Existing key: wording, source and jurisdiction are updated; clause type and validFor are updated only if a person has not edited the entry (`edited = false`). New key: created with the interpretation and the next `position`.
 - Each saved version is also a clause-type training example `library:${id}` with `clauseSample(title || topic, text)` and its clause type, except versions typed `other`, whose example is deleted (they would teach the classifier to drop real clauses into `other`). People's corrections to clause type or validFor set `edited = true` and resync the example.
+- New versions start with `status = "reference"` (the column default) and a re-import never changes a version's status, approval or review note: imported wording is compared with but not offered until it is approved (section 11.1).
+
+### 18.6 Importing a legal review (`src/lib/library/review-import.ts`)
+
+A legal reviewer downloads the clause library CSV (`GET /api/library/export`), opens it in a spreadsheet, adds a view and comments per row (and optionally a sheet of clauses to add) and saves it as .xlsx. `POST /api/library` with an `.xlsx` file name runs `importClauseReview(parseReviewWorkbook(buffer), fileName, person's name)`. The workbook itself is not stored (the upload is deleted afterwards like a PDF import).
+
+**Reading the workbook** (`parseReviewWorkbook`, with `jszip`; no spreadsheet library):
+1. Open the zip; failure → `IngestError("This is not an Excel workbook (.xlsx).")`. Read `xl/sharedStrings.xml` (each `<si>`'s `<t>` runs joined), `xl/workbook.xml` (each `<sheet name=… r:id=…>`, in order) and `xl/_rels/workbook.xml.rels` (relationship id → target, prefixed `xl/` when relative). For each sheet, every `<row>`'s cells `<c r="<column letters><row>" …>`: column index from the letters (A = 0); value = the shared string when `t="s"`, the `<t>` runs when `t="inlineStr"`, else the `<v>` text (formulas give their cached value; dates stay serial numbers). Text is XML-decoded (`&lt; &gt; &quot; &apos; &#n; &amp;`). Missing cells are `""`.
+2. `table(sheet, wanted)`: the first row in which every pattern in `wanted` matches some trimmed cell is the header (cells trimmed); the rows after it become records keyed by header text; all-empty rows are dropped. `column(header, re)` = the first header cell matching `re`; `nameIn(h)` = the text inside the first `(…)` of a header, trimmed.
+3. A sheet is a **reviewed library** sheet when `table(sheet, [/^full text$/i, /view/i])` finds a header. Columns: view = `column(/\bview\b/i)`; note = `column(/^cs comments|^legal comments|^comments/i)`, else `column(/comment/i)`; issues = `column(/^review comments/i)`; severity = `column(/severity/i)`. `reviewer = nameIn(note header) || nameIn(view header) || nameIn(issues header)` (the reviewer is named in brackets in a header, e.g. "Comments (Reviewer name)"). Cells are read by header found case-insensitively (`column(/^full text$/i)`, `column(/^kind$/i)`). Each row with a non-empty full text cell gives `{text, kind: the kind cell, view: readView(view cell), severity: severity cell lower-cased, note: the note cell unless the note column is the issues column (then ""), issues: the issues cell, reviewer}`.
+   `readView(cell)`: trimmed and lower-cased; empty → `""`; starts with `not for` → `not_for_use` (so "Not for <our name> use" works); `use with change` → `change`; `use as is` → `use`; `update` → `update`; anything else `""`.
+4. Otherwise a sheet is a **clauses to add** sheet when `table(sheet, [/^clause$/i, /starter wording|suggested wording/i])` finds a header. Each row with both a name (`column(/^clause$/i)`) and wording (`column(/wording/i)`) gives `{name, text, useIn: column(/^use in/i), why: column(/^why/i), priority: column(/priority/i)}`.
+5. Other sheets are ignored.
+
+**Storing** (`importClauseReview`):
+1. Nothing found in either kind of sheet → `IngestError('This workbook has no reviewed clauses: it needs a sheet with "Full text" and a view column (as in the clause library download with a reviewer's view added), or a "Clauses to add" sheet.')`.
+2. One review per wording: rows grouped by `clauseTextKey(text)`; a later row replaces an earlier one only when its rank is strictly higher, rank = (view ? 2 : 0) + (note ? 1 : 0). Each is upserted into `ClauseReview` by `textKey` with `view, severity, note, issues, reviewer, reviewedOn = now, source = file name`.
+3. Every `LibraryClause` whose `clauseTextKey(displayClauseText(text))` has a review **with a view** takes it as its status: `use` → `approved`, `not_for_use` → `not_for_use`, `change` and `update` → `reference`. `reviewNote` = the review's note (empty clears it); `approvedBy` = the reviewer, else the importing person's name, when approved, else `""`; `approvedOn` = now when approved, else null. When the review's `issues` match `/US-law wording|US law|United States/i` and the version is not already `us`, `jurisdiction` becomes `us` (it is then never offered, section 11.1). This applies to draft versions too.
+4. Each addition: key `review|${slug(name)}` (slug as in 18.5, at most 80 characters); `interpretClause({topic: name, label: useIn, title: name, text})` (18.2); `reviewNote` = `Why: <why>` and `Priority: <priority>` joined by a space (each only when present); wording fields `topic: name, variant: "standard", label: useIn || "Any contract", title: name, text, source: file name`. An existing key is updated with the wording and note, plus the interpreted clause type and validFor unless a person edited it; its status, approval and jurisdiction are kept (an approved draft stays approved). A new key is created with the interpreted type, validFor and jurisdiction, `status = "draft"` and the next `position`. Unlike a PDF import, no training example is written for these.
+5. One `library` learning event: `Read a legal review of <n> clause wording(s) from "<file>" (<v> with a view). Library versions: <a> approved, <r> need changes, <x> not for our use[, <u> newly flagged as US law]. [<d> new draft clause(s) to approve. ]Only approved and draft versions are offered as wording now, and reviews show the reviewer's note when a contract reuses reviewed wording.` (the "new draft" sentence only when the workbook had additions).
+6. Returns `{reviewed: n, viewed: v, approved, reference, not_for_use, usLaw, added: new drafts, additions: additions read}`.
+
+**Approving on the page** (`setLibraryStatus(id, status, name)`, `PATCH /api/library/[id]` with `status`): sets the status; `approvedBy` = the person's name and `approvedOn` = now when the status is `approved`, else `""` and null. It does not touch `edited`, the review note or the training example. When the status actually changes it writes a `library` learning event naming the version, the old and new status, and whether reviews now offer the wording.
 
 ---
 
@@ -1299,6 +1545,7 @@ US_LAW = /\bERISA\b|older workers benefit|\bOWBPA\b|section 409a|section 280g|ru
 | Wording | `bp-wording-<position>` | `bp:wording:<clauseType>` | pass info, or warning / `downgrade` of the importance (section 11.5) |
 | US law | `lib-us-law-<position>` | `lib:us-law:<clauseType>` | warning / important |
 | Wrong context | `lib-context-<position>` | `lib:context:<clauseType>` | warning / important (high-importance types) or drafting |
+| Reviewed wording reused | `lib-review-<position>` | `lib:review:<view>` (`not_for_use`, `change` or `update`) | warning / important (not for our use) or drafting (section 11.5, step 7a) |
 | Unfamiliar | `bp-unfamiliar-<position>` | `bp:unfamiliar` | warning / drafting |
 | One-sided term | `bp-onesided-<slug(title)>` | `bp:one-sided:<slug(title)>` | issue / per term |
 | Custom clause | `custom-<clauseId>` | `custom:<clauseId>` | pass info; warning drafting (differs or optional missing); issue / clause severity (required missing) |
@@ -1331,7 +1578,12 @@ These are behaviours of the current code that look unintended. A rebuild that mu
 13. **Explain text for overrides**: an "off" override found at `*` level still says "for <type>s" when the vote scope happens to be the type.
 14. **The CSR override counts `schedule vii` with the short-word suffix**, so "schedule viii" also counts; likewise `csr` matches "csrs".
 15. **The list-connector detail counts slips, not lists** ("In 2 lists" may be two slips in one list).
+16. **`risk-msme-payment` passes an MSME with no payment period found.** `paymentDays` returns 0 when it finds no period, so MSME wording alone gives the pass "within 45 days".
+17. **`risk-outcome-promise` never runs for `partner`.** Its `applies` lists `partner`, but `sides` is null for a role with no opposite.
+18. **Checklist pass details lower-case acronyms**: "Covers everything on the nda checklist.", "… grant or csr checklist."
+19. **A reviewed-wording finding can mix its two sources.** When the library flag is a `reference` version (`view = change`) and the repository flag is `not_for_use`, the finding takes the not-for-use title and severity but the `lib:review:change` key, the library's text and the library's note (section 11.5, step 7a).
+20. **The legal review import matches every header case-insensitively**, both when finding the header row and when reading cells, so a sheet headed "FULL TEXT" imports like the download.
 
 ## 21. Checking a rebuild against this engine
 
-`npm run spec` (`scripts/spec.ts`) runs `computeReview` on the invented contracts in `spec/fixtures` and compares each result with `spec/expected`. Its inputs are fixed so the output is deterministic: no repository (except an invented one a fixture brings, segmented with `segment(doc)` as ingest would, e.g. `template-filled-nda.json`), no clause library, custom clauses, feedback or learned models; the three starter business rules with ids `starter-1` to `starter-3`; `useMeaning: false` (word matching only). Fixtures supply page text directly, so extraction (section 3) is not covered. Among them, `lease-esign` exercises the signing, property and current-law rules (13.7) and the property escalation, `ntpl-related-party` the `ntpl` entity, the related-party rule and escalation and reading our role (6.1), and `vendor-document-checks` the whole-document checks (14.6) and further current-law rules. The rest exercises sections 4 to 9 and 11 to 17 without the meaning layer, the repository comparison or calibration; those parts need their own tests in a rebuild, built from the formulas above. `npm run eval` scores segmentation and typing against a confidential set of real contracts that is not in the repository.
+`npm run spec` (`scripts/spec.ts`) runs `computeReview` on the invented contracts in `spec/fixtures` and compares each result with `spec/expected`. Its inputs are fixed so the output is deterministic: no repository (except an invented one a fixture brings, segmented with `segment(doc)` as ingest would, e.g. `template-filled-nda.json`), no clause library, custom clauses, feedback or learned models; the three starter business rules with ids `starter-1` to `starter-3`; `useMeaning: false` (word matching only). Fixtures supply page text directly, so extraction (section 3) is not covered. Among them, `lease-esign` exercises the signing, property and current-law rules (13.7) and the property escalation, `ntpl-related-party` the `ntpl` entity, the related-party rule and escalation and reading our role (6.1), and `vendor-document-checks` the whole-document checks (14.6) and further current-law rules. Round 2 (13.8, 13.9): `nudge-donor-subgrant` (we give a donor-funded grant: donor flow-down and funding contingency, a publicity ban on us, affiliation-style neutrality, safeguarding without reporting, a short record period, an exclusion of liability for death, beneficiary data, misnamed Acts and the severability error), `lease-lessee-deposit` (we are the licensee: a deposit with no refund timeline, a lock-in binding only us, a licensor who may terminate at any time) and `mou-nonbinding-money` (a non-binding MoU that still commits money). The fixtures run with no `clauseReviews` and no library, so the legal review of the clause library (11.1, 11.5 step 7a, 11.6) is not covered by them. The rest exercises sections 4 to 9 and 11 to 17 without the meaning layer, the repository comparison or calibration; those parts need their own tests in a rebuild, built from the formulas above. `npm run eval` scores segmentation and typing against a confidential set of real contracts that is not in the repository.

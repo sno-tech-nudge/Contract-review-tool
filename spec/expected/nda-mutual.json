@@ -1,5 +1,5 @@
 {
-  "riskScore": 35,
+  "riskScore": 38,
   "result": {
     "contractType": "nda",
     "entity": "delta",
@@ -109,6 +109,18 @@
         "status": "warning",
         "reference": "Certificate of Incorporation (CIN U74999KA2018NPL113520); MoA cl. 1",
         "recommendation": "Use the exact registered name, \"AIC NCore Developmental Impact Foundation\", with its CIN U74999KA2018NPL113520, in the parties clause and signature block."
+      },
+      {
+        "id": "legal-checklist-nda",
+        "ruleKey": "legal:checklist-nda",
+        "check": "legal",
+        "category": "Contract type checklist",
+        "title": "NDA checklist",
+        "detail": "Not found: the recipient itself bound, not only its representatives; a process for disclosure the law compels; a carve-out for interim relief. Essential: the recipient itself bound, not only its representatives.",
+        "severity": "important",
+        "status": "warning",
+        "reference": "Legal review approach, section 10: what each kind of contract should cover",
+        "recommendation": "Add the missing terms, or confirm they are covered elsewhere (an annexure or a master agreement)."
       },
       {
         "id": "legal-aic-signatory",
@@ -233,7 +245,7 @@
       "basisCount": 0
     },
     "checksRun": {
-      "legalRules": 8,
+      "legalRules": 9,
       "businessRules": 3,
       "repositoryDocs": 0,
       "libraryClauses": 0

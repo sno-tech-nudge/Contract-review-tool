@@ -74,6 +74,21 @@ const OPPOSITE: Partial<Record<OurRole, OurRole>> = {
   receiving: "disclosing",
 };
 
+// Defined names in the opening that are not parties ("the Agreement").
+const NOT_PARTY =
+  /^(?:agreement|mou|memorandum(?: of understanding)?|contract|deed|lease deed|effective date|execution date|commencement date|start date|project|programme|program|grant|grant amount|services?|term|part(?:y|ies)|premises|property|confidential information|deliverables?|purpose|fees?|budget|schedule|annexure|act|rules|amount|contribution|work|scope|representatives?|affiliates?|csr)$|(?:activities|matrix|budget|manager|coordinator|committee|officer|team)$/i;
+
+// Every party name the opening defines ("the Beneficiary", "Kestrel LLP"), so
+// rules can tell the counterparty by its own name.
+export function definedNames(doc: DocText): string[] {
+  const out = new Set<string>();
+  for (const m of doc.flat.slice(0, PARTIES_SPAN).matchAll(new RegExp(DEFINED_NAME.source, "g"))) {
+    const term = (m[1] ?? m[2] ?? "").trim();
+    if (term && !NOT_PARTY.test(term)) out.add(term);
+  }
+  return [...out];
+}
+
 function roleOfTerm(term: string, contractType: ContractType): OurRole | null {
   for (const [re, role] of TERM_ROLES) {
     if (!re.test(term)) continue;

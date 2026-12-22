@@ -1,5 +1,5 @@
 {
-  "riskScore": 76,
+  "riskScore": 79,
   "result": {
     "contractType": "lease",
     "entity": "nudge",
@@ -292,6 +292,44 @@
         "recommendation": "Provide for a sole arbitrator appointed by agreement (failing which under section 11), the seat, the language, and a carve-out for urgent interim relief from the courts."
       },
       {
+        "id": "legal-risk-deposit-refund",
+        "ruleKey": "legal:risk-deposit-refund",
+        "check": "legal",
+        "category": "Risk from our side",
+        "title": "Refund of the security deposit",
+        "detail": "The security deposit has no refund timeline.",
+        "severity": "important",
+        "status": "warning",
+        "quote": "Deposit The Licensee shall pay an interest-free refundable security deposit of Rs. 4,50,000, refundable on the expiry or earlier termination of this licence.",
+        "page": 1,
+        "reference": "Legal review approach, step 5: deposit refunds, with a timeline and interest for delay",
+        "recommendation": "State that the deposit is refunded within a fixed period (e.g. 30 days) of handing back the premises, with interest for late refund, and that the lessee may stop paying rent for the last months against it if it is not refunded."
+      },
+      {
+        "id": "legal-checklist-lease",
+        "ruleKey": "legal:checklist-lease",
+        "check": "legal",
+        "category": "Contract type checklist",
+        "title": "Lease checklist (we are the lessee)",
+        "detail": "Not found: the lessor's title; a mortgage NOC or no encumbrance; a lock-in that binds the lessor too; quiet enjoyment; repairs, with our right to repair and deduct; GST (reverse charge) and TDS on rent; rent abatement if the premises cannot be used (force majeure); a schedule of fixtures. Essential: the lessor's title; a lock-in that binds the lessor too.",
+        "severity": "important",
+        "status": "warning",
+        "reference": "Legal review approach, section 10: what each kind of contract should cover",
+        "recommendation": "Add the missing terms, or confirm they are covered elsewhere (an annexure or a master agreement)."
+      },
+      {
+        "id": "legal-risk-exit-consequences",
+        "ruleKey": "legal:risk-exit-consequences",
+        "check": "legal",
+        "category": "Risk from our side",
+        "title": "What happens on exit",
+        "detail": "On termination the contract does not say: handing back the premises.",
+        "severity": "drafting",
+        "status": "warning",
+        "reference": "Legal review approach, step 5: on exit, check payment for work done, return of data and materials, and transition",
+        "recommendation": "Add what happens on termination: payment for work done up to the date (or refund of unspent funds), return or deletion of our data and materials, and handover."
+      },
+      {
         "id": "legal-nudge-signatory",
         "ruleKey": "legal:nudge-signatory",
         "check": "legal",
@@ -316,6 +354,20 @@
         "page": 2,
         "reference": "Vidya Drolia v. Durga Trading Corporation (Supreme Court, 2020): landlord-tenant disputes under the Transfer of Property Act can go to arbitration, but those covered by a state rent control law cannot",
         "recommendation": "Confirm whether a state rent control law covers the premises; if it does, provide for the forum that law sets for those disputes."
+      },
+      {
+        "id": "legal-risk-termination-exit",
+        "ruleKey": "legal:risk-termination-exit",
+        "check": "legal",
+        "category": "Risk from our side",
+        "title": "Exit rights",
+        "detail": "Neither party can terminate for convenience, so we can only leave for breach. There is no cure period before termination for breach.",
+        "severity": "confirm",
+        "status": "warning",
+        "quote": "Deposit The Licensee shall pay an interest-free refundable security deposit of Rs. 4,50,000, refundable on the expiry or earlier termination of this licence.",
+        "page": 1,
+        "reference": "Legal review approach, step 5: termination and exit rights, notice and cure periods should be balanced, or in our favour",
+        "recommendation": "Ask for the same right to terminate on notice, and a cure period (commonly 15 to 30 days) before termination for a remediable breach."
       },
       {
         "id": "legal-law-governing",
@@ -403,6 +455,17 @@
         "reference": "MoA cl. 5: income applied only to the objects; no dividend, bonus or profit to members; members paid only expenses, reasonable interest or rent, or prudent pay for services actually rendered. Companies Act, 2013 s.8(1)(c)"
       },
       {
+        "id": "legal-risk-liability-cap",
+        "ruleKey": "legal:risk-liability-cap",
+        "check": "legal",
+        "category": "Risk from our side",
+        "title": "Whose liability is capped",
+        "detail": "No liability cap, which does not work against us here.",
+        "severity": "info",
+        "status": "pass",
+        "reference": "Indian Contract Act, 1872, s.73 (compensation for loss caused by breach). Legal review approach, step 5: watch for our liability uncapped while theirs is capped"
+      },
+      {
         "id": "biz-starter-1",
         "ruleKey": "biz:starter-1",
         "check": "business",
@@ -485,7 +548,7 @@
       "basisCount": 0
     },
     "checksRun": {
-      "legalRules": 19,
+      "legalRules": 24,
       "businessRules": 3,
       "repositoryDocs": 0,
       "libraryClauses": 0

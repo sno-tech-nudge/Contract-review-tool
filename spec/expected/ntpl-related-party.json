@@ -1,5 +1,5 @@
 {
-  "riskScore": 65,
+  "riskScore": 69,
   "result": {
     "contractType": "service",
     "entity": "ntpl",
@@ -272,6 +272,56 @@
         "recommendation": "Treat it as a possible related-party transaction: record the Board approval or why it is exempt, and show the pricing is at arm's length."
       },
       {
+        "id": "legal-risk-exit-consequences",
+        "ruleKey": "legal:risk-exit-consequences",
+        "check": "legal",
+        "category": "Risk from our side",
+        "title": "What happens on exit",
+        "detail": "On termination the contract does not say: payment for work done to the date of termination; return or deletion of data and materials.",
+        "severity": "important",
+        "status": "warning",
+        "reference": "Legal review approach, step 5: on exit, check payment for work done, return of data and materials, and transition",
+        "recommendation": "Add what happens on termination: payment for work done up to the date (or refund of unspent funds), return or deletion of our data and materials, and handover."
+      },
+      {
+        "id": "legal-checklist-service",
+        "ruleKey": "legal:checklist-service",
+        "check": "legal",
+        "category": "Contract type checklist",
+        "title": "Service, vendor or consultancy checklist",
+        "detail": "Not found: acceptance of deliverables; a GST invoice and TDS; KPIs with stated deductions; sub-contracting; assignment of IP in the work; insurance; a right of set-off. Essential: acceptance of deliverables; assignment of IP in the work.",
+        "severity": "important",
+        "status": "warning",
+        "reference": "Legal review approach, section 10: what each kind of contract should cover",
+        "recommendation": "Add the missing terms, or confirm they are covered elsewhere (an annexure or a master agreement)."
+      },
+      {
+        "id": "legal-nfp-conflict-of-interest",
+        "ruleKey": "legal:nfp-conflict-of-interest",
+        "check": "legal",
+        "category": "Anti-corruption & sanctions",
+        "title": "Conflict of interest",
+        "detail": "There is no conflict-of-interest declaration.",
+        "severity": "drafting",
+        "status": "warning",
+        "reference": "Legal review approach, step 6: sanctions, anti-bribery and conflict-of-interest checks in proportion to the deal; Companies Act, 2013, s.188 for dealings with related parties",
+        "recommendation": "Add a declaration that no director, officer or employee of either party (or their relative) has an interest in the agreement except as disclosed, and a duty to disclose conflicts that arise."
+      },
+      {
+        "id": "legal-risk-termination-exit",
+        "ruleKey": "legal:risk-termination-exit",
+        "check": "legal",
+        "category": "Risk from our side",
+        "title": "Exit rights",
+        "detail": "Neither party can terminate for convenience, so we can only leave for breach. There is no cure period before termination for breach.",
+        "severity": "confirm",
+        "status": "warning",
+        "quote": "This clause survives termination for three years. 5.",
+        "page": 1,
+        "reference": "Legal review approach, step 5: termination and exit rights, notice and cure periods should be balanced, or in our favour",
+        "recommendation": "Ask for the same right to terminate on notice, and a cure period (commonly 15 to 30 days) before termination for a remediable breach."
+      },
+      {
         "id": "legal-gst-services",
         "ruleKey": "legal:gst-services",
         "check": "legal",
@@ -322,6 +372,19 @@
         "quote": "Disputes shall be referred to a sole arbitrator appointed under the Arbitration and Conciliation Act, 1996, with the seat at Bengaluru and proceedings in English.",
         "page": 2,
         "reference": "Arbitration and Conciliation Act, 1996: s.10 (number of arbitrators), s.11 (appointment by the court when parties do not agree), s.20 (seat), s.22 (language) and s.9 (interim measures by the court)"
+      },
+      {
+        "id": "legal-risk-one-way-confidentiality",
+        "ruleKey": "legal:risk-one-way-confidentiality",
+        "check": "legal",
+        "category": "Risk from our side",
+        "title": "Confidentiality binding only us",
+        "detail": "Confidentiality is mutual.",
+        "severity": "info",
+        "status": "pass",
+        "quote": "Confidentiality Each party shall keep the other's confidential information confidential.",
+        "page": 1,
+        "reference": "Legal review approach, step 5: who confidentiality favours"
       },
       {
         "id": "biz-starter-1",
@@ -420,7 +483,7 @@
       "basisCount": 0
     },
     "checksRun": {
-      "legalRules": 10,
+      "legalRules": 15,
       "businessRules": 3,
       "repositoryDocs": 0,
       "libraryClauses": 0

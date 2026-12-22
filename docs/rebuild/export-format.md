@@ -80,12 +80,13 @@ Everything the tool knows that is defined in code rather than in the database, g
 - contract types with their detection signals, title phrases, title weight and the clauses expected by default
 - clause types and categories, segmentation constants
 - entities with detection signals, the detection order and constitutional profiles (AIC NCore, The Nudge Institute)
-- the review approach: the order of steps, our-role labels and the defined names that show them, the whose-paper thresholds, the kinds of funds, the escalation triggers, the whole-document checks, how the top points are chosen and the AI's checklist per contract type
+- the review approach: the order of steps, our-role labels and the defined names that show them, the whose-paper thresholds, the kinds of funds, the escalation triggers, the whole-document checks, how the top points are chosen and the AI's checklist per contract type; the names that tell whose obligation a term is (`riskFromOurSide`) and the contract type checklists (`checklists`)
 - laws and every legal rule's id, ruleKey, title, reference, severity, when it applies and the recommendation
 - business rule kinds, the starter business rules, contract fact fields, model clauses
 - the contract register's natures, statuses, checks and name-matching constants (the register's rows themselves are data, in `RegisterEntry.ndjson`)
 - severities (order, labels, meanings, which a person can pick, the feedback ladder, the mapping from clause importance and from the old scale), risk weights, the risk formula and bands
-- every threshold (boilerplate, custom clauses, meaning, learned types, calibration)
+- the legal review of the clause library (`clauseLibraryReview`): statuses and their meanings, reviewer views and how they map to statuses, the reviewed-workbook format, the wording key, the masking of personal data, the order of suggested wording
+- every threshold (boilerplate, including the reused-reviewed-wording similarity; custom clauses, meaning, learned types, calibration)
 - the embedding model and its settings, review stages
 - the AI provider choice and default models, the quote check on AI points, the AI review system prompt and Ask instructions, AI limits
 - auth constants (roles, password length, session lengths, password hash format)
@@ -99,6 +100,7 @@ Everything the tool knows that is defined in code rather than in the database, g
 - The embedding model weights (downloaded on demand from Hugging Face, see `learning-and-ai.md`). Cached vectors are in the `Embedding` table, keyed by model and text, so they stay valid only while the same model is used.
 - The Slack app itself (created in Slack from `docs/slack/manifest.json`) and the direct messages it sent, which live in Slack. Reviews started from Slack are ordinary `Review` rows and are exported.
 - Browser-only state: the split pane width (`localStorage`) and Ask conversations (`sessionStorage`, gone when the tab closes). See `screens.md`.
+- Clause library PDFs and legal review workbooks (.xlsx): deleted after import. What they said is in `LibraryClause` and `ClauseReview`, which are exported like any table; the workbook's other columns (category, clause type, source and any extra columns the reviewer added) are not kept.
 
 ## Importing
 
@@ -122,6 +124,7 @@ npm run import -- export.zip --replace    # empties every table first
 - Entities: `aic` (from before migration 0010) means `delta`. `upgradeRow` maps it while importing: `Document.entity` and the `entities` lists of `BusinessRule` and `CustomClause` through `normaliseEntity` (`LEGACY_ENTITIES = { aic: "delta" }`), and the first `"entity":"aic"` in each `Review.resultJson`. Readers also apply `normaliseEntity` wherever an entity is read. Exports from before December 2026 hold no `ntpl` or `usa` values; contracts that named Nudge Technologies were detected as `nudge` then and keep that value until someone changes it.
 - Severities: bundles from before December 2026 hold `high`, `medium` and `low` (in `BusinessRule.severity`, `LegalRuleSetting.severity`, `MissedIssue.severity`, `CustomClause.severity`, and each finding's `severity` and `learning.originalSeverity` in `Review.resultJson`). The import stores them as they are; the app maps them when it reads them: `normSeverity` for the columns and `readResult` for review results (`high` and `medium` → `important`, `low` → `drafting`; see `data-model.md`, migration 0014). A rebuild should apply the same mapping on import or on read.
 - Reviews from before December 2026 have no `deal` in `Review.resultJson`; the deal and escalation appear once the review is re-run.
+- Clause library: bundles from before migration 0015 have no `ClauseReview` file and `LibraryClause` rows without `status`, `approvedBy`, `approvedOn` and `reviewNote`. The import leaves the missing columns to their defaults, so every version arrives as `reference` (compared with but not offered as wording) until it is approved or a legal review is imported again. Reviews saved before then have no `lib-review-*` findings and no `suggestion.note`.
 
 Importing into an ERP that does not use this schema: read `manifest.tables` in order and map each NDJSON file to the new tables, using `data-model.md` for the meaning of every column. Keep the original ids (they are referenced by `FindingFeedback.findingId`, `TrainingExample.sourceId` and others), or keep a mapping table from old ids to new ones.
 

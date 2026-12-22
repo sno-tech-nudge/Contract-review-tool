@@ -11,6 +11,7 @@ import { computeReview, type ReviewInputs, type ReviewStage } from "./engine";
 import { normaliseEntity } from "../contracts/entities";
 import { loadRegister } from "../register";
 import { typeFromRegister } from "../register/type";
+import type { ClauseReviewNote } from "../library/review-text";
 import { DocText } from "../text/locate";
 
 // The counterparty a reviewer set, if any (Document.factsJson).
@@ -67,7 +68,7 @@ export async function runReview(documentId: string, opts: { contractType?: Contr
   }
 
   await ensureStarterRules();
-  const [repository, legalSettings, businessRules, calibration, library, customClauses, examples, existing] = await Promise.all([
+  const [repository, legalSettings, businessRules, calibration, library, customClauses, examples, existing, clauseReviews] = await Promise.all([
     prisma.document.findMany({
       where: { kind: "REPOSITORY" },
       select: { id: true, title: true, fileName: true, contractType: true, entity: true, isTemplate: true, text: true, clauses: { select: { heading: true, text: true, clauseType: true } } },
@@ -79,6 +80,7 @@ export async function runReview(documentId: string, opts: { contractType?: Contr
     loadCustomClauses(),
     clauseExamples(),
     opts.reviewId ? prisma.review.findUnique({ where: { id: opts.reviewId } }) : null,
+    prisma.clauseReview.findMany({ where: { NOT: { view: "use" } }, select: { textKey: true, view: true, note: true, reviewer: true } }),
   ]);
   // a review still being created has no earlier results to keep
   const previous = existing && existing.status === "COMPLETE" ? readResult(existing.resultJson) : null;
@@ -92,6 +94,7 @@ export async function runReview(documentId: string, opts: { contractType?: Contr
     counterparty: document.counterparty,
     repository,
     library,
+    clauseReviews: clauseReviews.map((r) => ({ ...r, view: r.view as ClauseReviewNote["view"] })),
     customClauses,
     businessRules,
     register,

@@ -19,6 +19,8 @@ export type LibraryEntry = {
   text: string;
   validFor: string;
   jurisdiction: string;
+  status: string; // approved | draft | reference | not_for_use (review-text.ts)
+  reviewNote: string;
 };
 
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 80);
@@ -83,7 +85,7 @@ export async function importLibrary(topics: ParsedTopic[], source: string) {
 export async function loadLibrary(): Promise<LibraryEntry[]> {
   return prisma.libraryClause.findMany({
     orderBy: [{ position: "asc" }],
-    select: { id: true, topic: true, clauseType: true, variant: true, label: true, title: true, text: true, validFor: true, jurisdiction: true },
+    select: { id: true, topic: true, clauseType: true, variant: true, label: true, title: true, text: true, validFor: true, jurisdiction: true, status: true, reviewNote: true },
   });
 }
 

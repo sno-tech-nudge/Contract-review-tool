@@ -102,6 +102,7 @@ Roles (`ROLES` in `src/lib/users.ts`):
 | `GET /api/admin/export` | Admins only (includes team-password session while no accounts exist, and local mode). Checks `currentUser()`. |
 | `POST /api/custom-clauses`, `PATCH`/`DELETE /api/custom-clauses/:id` | Anyone whose `currentUser()` role is not `member` (a `null` user passes this check) |
 | `POST /api/register`, `PATCH`/`DELETE /api/register/:id` | Signed-in admins and legal reviewers: `null` user → `401 "Sign in again."`, `member` → `403` |
+| `POST /api/library` with an `.xlsx` file (a legal review), `PATCH /api/library/:id` with `status` | Admins and legal reviewers: a `null` user or a `member` → `403`. Checks `currentUser()`. PDF imports and type corrections stay open to any signed-in user |
 | Every other endpoint | Any signed-in user, no further check |
 
 ---
@@ -269,7 +270,7 @@ Source: `src/app/api/upload/route.ts`. Any signed-in user. Issues a short-lived 
 
 - If Blob is not configured: `400 { error: "Direct uploads are not configured." }`.
 - Request body: the `@vercel/blob` `HandleUploadBody`. The browser sends `{ "type": "blob.generate-client-token", "payload": { "pathname": string, "clientPayload": string | null, "multipart": boolean } }`. The body is read with `request.json()` without a fallback, so malformed JSON gives an unhandled 500.
-- Rules applied in `onBeforeGenerateToken`: `pathname` must start with `uploads/` and end in `.pdf`, `.docx` or `.txt` (case-insensitive), else `400 { error: "Only PDF, Word or text files can be uploaded." }`. The token allows only the three MIME types above, at most 25 MB, and adds a random suffix to the pathname. The token is valid for one hour (library default).
+- Rules applied in `onBeforeGenerateToken`: `pathname` must start with `uploads/` and end in `.pdf`, `.docx`, `.txt` or `.xlsx` (case-insensitive), else `400 { error: "Only PDF, Word, text or reviewed clause library (.xlsx) files can be uploaded." }`. `.xlsx` is there only for the clause library's legal review import; `POST /api/library` checks the role, and the contract ingest routes refuse it as an unsupported file. The token allows only the MIME types above plus `application/vnd.openxmlformats-officedocument.spreadsheetml.sheet`, at most 25 MB, and adds a random suffix to the pathname. The token is valid for one hour (library default).
 - Response: `200 { "type": "blob.generate-client-token", "clientToken": string }`.
 - No `onUploadCompleted` callback is registered, so Vercel never calls back. A `blob.upload-completed` body would require a valid `x-vercel-signature` and would anyway be blocked by the middleware (no cookie).
 - Any other error: `400 { error: <message> }` or `"Upload failed."`.
@@ -545,32 +546,47 @@ Response: `200 { "ok": true }`.
 
 #### POST /api/library
 
-Source: `src/app/api/library/route.ts`. Any signed-in user. `maxDuration = 300`. Imports one clause-library PDF export (standard and alternative wording per topic).
+Source: `src/app/api/library/route.ts`. `maxDuration = 300`. Imports one clause-library PDF export (standard and alternative wording per topic), or a legal reviewer's copy of the library download saved as `.xlsx` (a view and comment per clause, and optionally clauses to add). The file name's extension decides which.
 
-Request: contract upload (section 3.1); no extra fields. The file name must end in `.pdf`.
+Request: contract upload (section 3.1); no extra fields. The file name must end in `.pdf` or `.xlsx`.
+
+**A PDF** (any signed-in user):
 
 Errors:
 
-- `422 "Clause libraries are imported from PDF exports."` (not a PDF).
+- `422 "Clause libraries are imported from PDF exports, and legal reviews from the reviewed download (.xlsx)."` (neither extension).
 - `422 "\"<file name>\" does not look like a clause library export: it has no \"Standard Clause\" or \"Alternative Clauses\" sections."`
 - Section 3.3 for other failures.
 
-Side effects (`importLibrary` in `src/lib/library/index.ts`): for each topic and version, upserts a `LibraryClause` keyed by `<topic slug>|<variant>|<label slug>` (with `-2`, `-3`… for duplicates within the file). New rows get an automatic clause type, `validFor` and `jurisdiction` (`"us"` when it rests on US law) and the next `position`. Existing rows get new wording and `source`; their type and `validFor` are only overwritten if a person has not edited them (`edited: false`). Each saved version is synced to a `TrainingExample` (`kind: "clause_type"`, `sourceId: "library:<id>"`), except versions typed `other`, whose example is removed. Logs one `library` learning event if anything was added or updated. Whatever happens, an uploaded blob is deleted afterwards (the wording lives in the database). Nothing is written to `Document`.
+Side effects (`importLibrary` in `src/lib/library/index.ts`): for each topic and version, upserts a `LibraryClause` keyed by `<topic slug>|<variant>|<label slug>` (with `-2`, `-3`… for duplicates within the file). New rows get an automatic clause type, `validFor` and `jurisdiction` (`"us"` when it rests on US law), the next `position` and `status = "reference"` (not offered as wording until approved). Existing rows get new wording and `source`; their type and `validFor` are only overwritten if a person has not edited them (`edited: false`); their status, approval and review note are never changed. Each saved version is synced to a `TrainingExample` (`kind: "clause_type"`, `sourceId: "library:<id>"`), except versions typed `other`, whose example is removed. Logs one `library` learning event if anything was added or updated. Whatever happens, an uploaded blob is deleted afterwards (the wording lives in the database). Nothing is written to `Document`.
 
 Response: `200 { "added": number, "updated": number, "topics": number, "usLaw": number }`.
 
+**An .xlsx legal review** (admins and legal reviewers only; checked with `currentUser()` after the upload is read: a `null` user or a `member` gets `403 { error: "Only admin and legal accounts can import a legal review." }`, and the uploaded blob is still deleted):
+
+Parsing and storing are in review-engine.md 18.6 (`parseReviewWorkbook`, `importClauseReview`). Errors: `422 "This is not an Excel workbook (.xlsx)."`; `422` when no sheet has a "Full text" and a view column and none is a "Clauses to add" sheet; section 3.3 for other failures.
+
+Side effects: upserts one `ClauseReview` per distinct wording (by `textKey`); sets `status`, `reviewNote`, `approvedBy`, `approvedOn` (and possibly `jurisdiction = "us"`) on every `LibraryClause` whose wording has a review with a view; creates or updates `draft` `LibraryClause` rows (key `review|<slug>`) from a "Clauses to add" sheet, without training examples; logs one `library` learning event. The workbook is not stored.
+
+Response: `200 { "kind": "review", "reviewed": number, "viewed": number, "approved": number, "reference": number, "not_for_use": number, "usLaw": number, "added": number, "additions": number }` (`reviewed`: distinct wordings; `viewed`: those with a view; `approved`, `reference`, `not_for_use`: library versions set to each status; `usLaw`: versions newly marked US law; `added`: new draft clauses; `additions`: rows read from the "Clauses to add" sheet).
+
 #### PATCH /api/library/:id
 
-Source: `src/app/api/library/[id]/route.ts`. Any signed-in user.
+Source: `src/app/api/library/[id]/route.ts`. Any signed-in user, except that changing `status` needs an admin or legal account.
 
 Request JSON:
 
 | Field | Type | Rules |
 |---|---|---|
+| `status` | string | One of `approved`, `draft`, `reference`, `not_for_use` (`LIBRARY_STATUSES`). When present, the request only changes the status: `clauseType` and `validFor` are ignored. |
 | `clauseType` | string | Applied only if a valid clause type key. |
 | `validFor` | string[] | Contract types the version is meant for; invalid keys dropped; `[]` means any type. Non-arrays are ignored. |
 
-Error: `404 { error: "Clause not found." }`.
+Errors: `404 { error: "Clause not found." }`; with `status`: `403 { error: "Only admin and legal accounts can approve library wording." }` (a `null` user or a `member`), `400 { error: "Unknown status." }`.
+
+With `status` (`setLibraryStatus` in `src/lib/library/review-import.ts`): sets it; `approvedBy` = the caller's name and `approvedOn` = now when the status is `approved`, otherwise `""` and null. When the status changes, a `library` learning event (learning-and-ai.md 5.17); no training example change, `edited` untouched. Response: `200 { "status": string, "approvedBy": string, "approvedOn": string | null }` (ISO timestamp).
+
+Otherwise:
 
 Side effects: sets `edited: true` (future imports keep these choices) and the valid fields; syncs the clause's `TrainingExample`; logs `library` events when the type or the contract types changed.
 
@@ -581,12 +597,14 @@ Response: `200 { "clauseType": string, "validFor": string }`. Note `validFor` he
 Source: `src/app/api/library/export/route.ts`, `src/lib/library/export.ts` (pure: `libraryRows`, `libraryCsv`), `src/lib/library/load.ts` (`loadLibrary`, the same reads as the Clause library page). Any signed-in user. Returns the whole clause library as `text/csv; charset=utf-8` with `Content-Disposition: attachment; filename="clause-library-<YYYY-MM-DD>.csv"`, streamed in 256 KB pieces (Vercel refuses unstreamed responses over 4.5 MB).
 
 - Format: UTF-8 with a byte-order mark (so Excel reads ₹ and curly quotes), CRLF line ends, RFC 4180 quoting. A cell starting with `=`, `+`, `@`, or `-` not followed by a space gets a leading apostrophe so spreadsheets show it as text.
-- Columns: Category, Clause type, Kind, Topic or name, Version, Title, Applies to, Exceptions, Notes, Full text, Source.
-- One row per clause, sorted by category, then clause type (the sidebar's order), then kind: "Approved: standard", "Approved: alternative", "Team clause", "Starter wording", "From a contract".
-  - Approved (`LibraryClause`): Version is the label; Applies to is `validForPhrase(validFor)` ("Any contract" when empty); Exceptions for a standard version is "Use an alternative version instead when: <labels of the topic's alternatives>", for an alternative "Use this version [instead of the standard one] only when: <label>"; Notes flag US law and team corrections; Source is the imported file.
+- Columns: Category, Clause type, Kind, Topic or name, Version, Title, Applies to, Exceptions, Notes, Full text, Source, Status, Approved by, Approved on, Legal review, Legal review note.
+- One row per clause, sorted by category, then clause type (the sidebar's order), then kind: "Library: standard", "Library: alternative", "Team clause", "Starter wording", "From a contract" (the first two were "Approved: standard" and "Approved: alternative" before the legal review of the library).
+  - Library (`LibraryClause`, every status): Version is the label; Applies to is `validForPhrase(validFor)` ("Any contract" when empty); Exceptions for a standard version is "Use an alternative version instead when: <labels of the topic's alternatives>", for an alternative "Use this version [instead of the standard one] only when: <label>"; Notes flag US law and team corrections; Source is the imported file. Status is the status label ("Approved", "Draft: to approve", "Reference: not approved", "Not for our use"); Approved by and Approved on (`YYYY-MM-DD`) as stored; Legal review is empty; Legal review note is `reviewNote`.
   - Team clause (`CustomClause`, clause type "Team clause"): Applies to is `scopePhrase` (contract types and entities); Exceptions say "Optional: a contract without it is not flagged" and "Switched off: reviews do not check it" when they apply; Notes give what it must cover, the severity when required and the recognising phrases; Full text is the standard wording; Source "Added by <name>".
   - Starter wording (`MODEL_CLAUSES`): Applies to "Any contract", Source `MODEL_CLAUSE_SOURCE`.
-  - From a contract (repository `Clause`, excluding other, parties and signatures): Topic is the clause heading, Applies to is the contract's type and entity, Notes "From an approved template" for templates, Source "<contract title>, p.<page>".
+  - From a contract (repository `Clause`, excluding other, parties and signatures): Topic is the clause heading, Applies to is the contract's type and entity, Notes "From an approved template" for templates, Source "<contract title>, p.<page>". Full text has personal and bank details masked as `[●]` (`maskPersonalData`, review-engine.md 11.1).
+  - Status, Approved by and Approved on are empty for team clauses, starter wording and contract clauses. Legal review (the view label, e.g. "Use with changes") and Legal review note come from the `ClauseReview` for the row's Full text (`clauseTextKey`) for starter wording and contract clauses, when it has a view or a note; team clauses leave them empty.
+- The download is the template for a legal review: a reviewer adds a view column (and comments) and imports it back as `.xlsx` through `POST /api/library`. Its "Full text" cells are what the import hashes to find each wording again.
 
 #### DELETE /api/library/:id
 
@@ -798,7 +816,7 @@ The `/review-contract` slash command (form-encoded: `user_id`, `trigger_id`, ...
 | `team` | `POST /api/auth/setup`, `POST /api/team`, `PATCH /api/team/:id`, `GET /api/admin/export` |
 | `contract_type` | `learnContractType`: ingestion with a chosen type (`POST /api/reviews`, `POST /api/repository`), `POST /api/reviews/:id/rerun` with a type, `PATCH /api/repository/:id` with a type; only when the type differs from the previous or detected one |
 | `clause_type` | `PATCH /api/clauses/:id` when the type changed |
-| `library` | `POST /api/library`, `PATCH /api/library/:id`, `POST`/`PATCH`/`DELETE /api/custom-clauses` |
+| `library` | `POST /api/library` (a PDF import, or an `.xlsx` legal review), `PATCH /api/library/:id` (type or contract types; not a status change), `POST`/`PATCH`/`DELETE /api/custom-clauses` |
 | `rule` | `POST /api/reviews/:id/feedback`, `PATCH /api/learning/rules`, when a rule's effect changes |
 | `missed` | `POST /api/reviews/:id/missed` |
 | `rule_created` | `PATCH /api/learning/missed/:id` with `status: "rule_created"` |
@@ -824,7 +842,8 @@ These live in code (exported as `knowledge.json` too). A rebuild should serve th
 - Missed issue statuses: `open`, `rule_created`, `dismissed`.
 - Rule override modes: `on`, `off` (and `auto` in requests, meaning delete the override). Calibration effects: `muted`, `downgraded`, `promoted`, or none.
 - Roles: `admin`, `legal`, `member`.
-- Laws (`LAWS`, `src/lib/checks/legal/rules.ts`): keys such as `FCRA`, `CSR`, `INCOME_TAX`, `GST`, `DPDP`, `STAMP`, `CONTRACT`, `DISPUTES`, each with `label` and `description`. Legal rules (`LEGAL_RULES`): `{ id, law, title, reference, severity, recommendation, appliesWhen, ... }`.
+- Library statuses (`LIBRARY_STATUSES`, `src/lib/library/review-text.ts`): `approved`, `draft`, `reference`, `not_for_use`, with labels `LIBRARY_STATUS_LABEL` and meanings `LIBRARY_STATUS_MEANING`. Reviewer views (`CLAUSE_VIEW_LABEL`): `use`, `change`, `not_for_use`, `update`.
+- Laws (`LAWS`, `src/lib/checks/legal/rules.ts`): keys such as `FCRA`, `CSR`, `INCOME_TAX`, `GST`, `DPDP`, `STAMP`, `CONTRACT`, `DISPUTES`, `RISK`, `NONPROFIT`, `DRAFTING`, `CHECKLIST` (20 in all), each with `label` and `description`. Legal rules (`LEGAL_RULES`): `{ id, law, title, reference, severity, recommendation, appliesWhen, ... }`.
 
 ---
 
@@ -851,7 +870,7 @@ Reads, in parallel:
 - The 25 most recent reviews (`review.findMany`, newest first) with `id`, `status`, `contractType`, `riskScore`, `createdAt`, `resultJson`, and the document's `title`, `fileName`, `entity`. For complete reviews the page counts findings with `status: "issue"` from `resultJson`.
 - Number of repository documents.
 - Repository document counts per entity (non-empty entities only).
-- Number of `LibraryClause` rows.
+- Number of `LibraryClause` rows, and of those with `status = "approved"`.
 - Number of enabled `CustomClause` rows.
 
 Also: `LEGAL_RULES.length` (static) and `blobEnabled()` (whether direct uploads are on), passed to the upload widget.
@@ -895,7 +914,8 @@ Reads one repository document (404 if missing or not a repository document): `id
 Reads, in parallel:
 
 - Repository clauses, excluding types `other`, `parties` and `signatures`, ordered templates first, then newest document, then position: `id`, `heading`, `text` (line breaks unwrapped), `clauseType`, `page`, and the document's `id`, `title`, `isTemplate`, `contractType`. This can be large: every clause of every repository contract.
-- Every `LibraryClause` (by position): `id`, `topic`, `clauseType`, `variant`, `label`, `title`, `text` (cleaned for display), `validFor` (array), `jurisdiction`, `source`, `edited`.
+- Every `LibraryClause` (by position): `id`, `topic`, `clauseType`, `variant`, `label`, `title`, `text` (cleaned for display), `validFor` (array), `jurisdiction`, `source`, `edited`, `status`, `approvedBy`, `approvedOn` (`YYYY-MM-DD` or `""`), `reviewNote`.
+- Every `ClauseReview` (`textKey`, `view`, `note`, `reviewer`), used to attach a review tag `{view: the view label, e.g. "Use with changes" (or the raw value if unknown, "" when none), note, reviewer}` to each repository clause (as `review`, null when the review has neither view nor note) and to each starter wording that has one (`starters`: clause type → tag). Repository clause text is masked (`maskPersonalData`) before it is sent and before its key is computed.
 - Every custom clause (`loadCustomClauses`, by category then name, list fields as arrays).
 - `currentUser()` for `canEdit` (role is not `member`) and `blobEnabled()`.
 
@@ -960,9 +980,9 @@ Derives: one row per (rule key, contract type) with votes or an override: `title
 | PATCH | `/api/repository/:id` | Edit repository contract details |
 | DELETE | `/api/repository/:id` | Remove a repository contract |
 | PATCH | `/api/clauses/:id` | Correct a clause type |
-| POST | `/api/library` | Import a clause-library PDF |
+| POST | `/api/library` | Import a clause-library PDF, or a legal review (.xlsx; admin and legal) |
 | GET | `/api/library/export` | Download the clause library as CSV |
-| PATCH | `/api/library/:id` | Correct a library clause |
+| PATCH | `/api/library/:id` | Correct a library clause, or change its status (admin and legal) |
 | DELETE | `/api/library/:id` | Remove a library clause |
 | POST | `/api/custom-clauses` | Add a custom clause |
 | PATCH | `/api/custom-clauses/:id` | Edit a custom clause |
@@ -988,7 +1008,7 @@ An SPA may also want JSON variants of the three form-based auth endpoints (retur
 | GET | `/api/reviews/:id/detail` | `/review/:id`, `/review/:id/report` | `{ review: { id, status, stage, error, createdAt, riskScore }, result: ReviewResult \| null, document: { id, title, fileName, mimeType, pageCount, scanned, text? }, feedback: { [findingId]: { verdict, reason } }, missed: [{ id, quote, note, severity, page }], lawDescriptions }`. Keep `GET /api/reviews/:id` as the light progress poll. |
 | GET | `/api/repository` | `/repository` | `[{ id, title, fileName, contractType, entity, counterparty, tags[], isTemplate, scanned, pageCount, size, createdAt, clauses }]`. Consider server-side search (`?q=`) instead of shipping 12,000 characters of text per contract. Move the entity backfill out of the GET. |
 | GET | `/api/repository/:id` | `/repository/:id` | `{ doc: { id, title, fileName, mimeType, contractType, entity, counterparty, tags, isTemplate, notes, pageCount, scanned, size, createdAt, text? }, clauses: [{ id, heading, text, clauseType, page }] }`. |
-| GET | `/api/library` | `/library` | `{ standards: LibraryClause[], customs: CustomClause[], canEdit }`. |
+| GET | `/api/library` | `/library` | `{ standards: LibraryClause[], customs: CustomClause[], starters: Record<clauseType, ReviewTag>, canEdit }` (section 7.9). |
 | GET | `/api/library/repository-clauses?clauseType=&cursor=` | `/library` | Repository clauses grouped or filtered by clause type, paged; today every one is sent at once. |
 | GET | `/api/custom-clauses` | `/library` | Custom clauses with list fields as arrays. |
 | GET | `/api/rules` | `/rules` | `{ laws, legal: [{ id, law, title, reference, severity, appliesWhen, enabled }], business: BusinessRule[] }` with arrays and parsed exceptions. Seed starter rules at deployment rather than on read. |
@@ -1005,7 +1025,7 @@ These are observations about the current code, listed so the rebuild can decide 
 
 1. **Switched-off accounts and stale team sessions still reach most API routes.** The middleware only checks the cookie signature and expiry. `currentUser()`, which rejects switched-off accounts and team-password sessions once accounts exist, is called by the page layout but by only a few routes (team, export, custom clauses, and feedback/missed, which use it only to credit the vote). A switched-off person keeps API access for up to 30 days, and a team-password cookie for up to 12 hours after the first account is created, on every other endpoint, including deleting reviews and repository contracts, changing rules and downloading files. The rebuild should check the account on every request.
 2. **Custom clause role check lets a `null` user through.** `POST`/`PATCH`/`DELETE /api/custom-clauses` reject only `role === "member"`; a request whose `currentUser()` is `null` (case 1) passes.
-3. **Few role checks.** Only team management, the export and custom clauses check roles. Business rules, legal rule switches, learning overrides, missed-issue status, clause-library PDF imports and edits, repository edits and deletes, and review deletes are open to members too, although `ROLES` describes admins as the ones who manage "rules and settings". The library page's `canEdit` hides only the custom clause controls; importing and editing standard clauses is open to everyone in both the UI and the API.
+3. **Few role checks.** Only team management, the export, custom clauses, the contract register, legal review imports and library status changes check roles. Business rules, legal rule switches, learning overrides, missed-issue status, clause-library PDF imports and edits, repository edits and deletes, and review deletes are open to members too, although `ROLES` describes admins as the ones who manage "rules and settings". The library page's `canEdit` hides the custom clause controls and the Approve button and status select; importing PDFs and correcting or removing library versions is open to everyone in both the UI and the API.
 4. **Team list visible to every signed-in user.** `/team` lists everyone's name, email, role and status; only the nav link is limited to admins.
 5. **`POST /api/team` validates before checking permission**, so a non-admin can learn whether an email address belongs to an account ("Someone with that email is already on the team.").
 6. **Toggling a custom clause clears its scope.** `PATCH /api/custom-clauses/:id` merges the stored row (where `contractTypes` and `entities` are `;`-joined strings) with the body and passes the result to `cleanCustomClause`, which accepts only arrays for those two fields. The on/off toggle sends only `{ enabled }`, so the clause's contract types and entities are wiped and it then applies to every contract.
@@ -1014,7 +1034,7 @@ These are observations about the current code, listed so the rebuild can decide 
 9. **Leftovers after deletion.** Deleting a review or repository contract leaves its `TrainingExample` rows (document and clause ids as `sourceId`) and `Embedding` rows. Keeping feedback and missed issues is deliberate (`onDelete: SetNull`); keeping training examples may be too, but it is not documented.
 10. **`to-repository` is not idempotent.** Each call creates another repository document and another copy of the file.
 11. **GET pages that write.** `/repository` saves detected entities and `/rules` seeds the starter rules (as does every review run). In an SPA these writes should move out of read endpoints.
-12. **Unlogged configuration changes.** Creating, editing, toggling or deleting business rules, switching legal rules, and deleting standard library clauses write no learning event, while custom clause and library changes do.
+12. **Unlogged configuration changes.** Creating, editing, toggling or deleting business rules, switching legal rules, and deleting standard library clauses write no learning event, while custom clause and other library changes (including a legal review import and a change of a library version's status) do.
 13. **Silent validation.** `PATCH /api/repository/:id`, `POST /api/reviews/:id/rerun`, `PATCH /api/library/:id` and `PATCH /api/team/:id` ignore invalid values and still return 200. `PATCH /api/team/:id` with an invalid role on the last admin returns the "needs at least one admin" error even though nothing would change.
 14. **`PATCH /api/learning/missed/:id` reports every failure as 404 "Not found."**, and `PATCH /api/learning/rules` accepts any `ruleKey` string, so overrides can be stored for keys that match no check.
 15. **`/api/files/:id/html` returns JSON (`{ html }`), not an HTML page**, and the mammoth output is inserted into the page without sanitising. Word documents can carry hyperlinks; sanitising the HTML (for example removing `javascript:` links) would be safer.
@@ -1022,3 +1042,5 @@ These are observations about the current code, listed so the rebuild can decide 
 17. **Sessions cannot be revoked.** Sign-out deletes only the browser cookie; there is no server-side session list, and changing a password (through a new setup link) does not end existing sessions. The signing key falls back to a value derived from `APP_PASSWORD` when `AUTH_SECRET` is unset, so changing the team password then signs everyone out.
 18. **The export holds everything in memory.** `buildExport` reads every row and every stored file before the zip stream starts, within a 300-second limit; the code comment points large stores to `npm run export`.
 19. **Any signed-in user can download any stored file** by document id, review or repository alike. This matches a single-team tool but needs a decision if the ERP has finer permissions.
+20. **`.xlsx` goes through direct upload too.** `POST /api/upload` issues tokens for `.xlsx` names and `src/lib/upload-client.ts` sends them as `application/vnd.openxmlformats-officedocument.spreadsheetml.sheet`, so a legal review reaches `POST /api/library` on Vercel as well as locally. Only that route reads workbooks.
+21. **Legal reviews cannot be removed or edited in the app.** `ClauseReview` rows are only written by an import (a later import of the same wording overwrites the row); there is no endpoint to list, change or delete them.

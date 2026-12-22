@@ -12,6 +12,7 @@ import { tryEmbedPassages } from "../embeddings";
 import { applyCalibration, type Calibration } from "../learning/calibration";
 import type { LibraryEntry } from "../library";
 import { runCustomClauseCheck, type CustomClause } from "../library/custom";
+import type { ClauseReviewNote } from "../library/review-text";
 import { contractFacts } from "../checks/facts-detect";
 import { runRegisterCheck } from "../checks/register";
 import { runDocumentCheck } from "../checks/document";
@@ -53,6 +54,7 @@ export type ReviewInputs = {
   counterparty: string; // Document.counterparty
   repository: RepoDocument[];
   library: LibraryEntry[];
+  clauseReviews?: ClauseReviewNote[]; // a legal reviewer's views of clause wording (ClauseReview)
   customClauses: CustomClause[];
   businessRules: BusinessRule[];
   register?: RegisterRecord[]; // the team's contract register (programme contract databases)
@@ -83,7 +85,7 @@ export async function computeReview(input: ReviewInputs): Promise<ReviewResult> 
   else segments = segment(doc, (h, t) => learnedClauseType(h, t, input.models));
 
   await input.onStage?.("Comparing wording with the repository and clause library");
-  const boilerplate = runBoilerplateCheck({ doc, segments, contractType, repository: input.repository, library: input.library, entity, semantic });
+  const boilerplate = runBoilerplateCheck({ doc, segments, contractType, repository: input.repository, library: input.library, entity, semantic, clauseReviews: input.clauseReviews });
   // clauses the team added to the clause library for this kind of contract
   const withWording = input.customClauses.filter((c) => c.standardText);
   const standardVectors = semantic && withWording.length ? await tryEmbedPassages(withWording.map((c) => c.standardText)) : null;

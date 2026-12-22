@@ -1,5 +1,5 @@
 {
-  "riskScore": 83,
+  "riskScore": 84,
   "result": {
     "contractType": "grant",
     "entity": "nudge",
@@ -403,6 +403,18 @@
         "recommendation": "State the purpose of the grant and how it furthers the company's main objects (MoA cl. 3A), and require reporting on its use."
       },
       {
+        "id": "legal-checklist-grant-receiving",
+        "ruleKey": "legal:checklist-grant-receiving",
+        "check": "legal",
+        "category": "Contract type checklist",
+        "title": "Grant or CSR checklist (we receive the funds)",
+        "detail": "Not found: the use of funds; flexibility to move budget between heads; reporting and utilisation certificates; audit rights; branding; termination and wind-down; IP and data in programme outputs. Essential: the use of funds; reporting and utilisation certificates.",
+        "severity": "important",
+        "status": "warning",
+        "reference": "Legal review approach, section 10: what each kind of contract should cover",
+        "recommendation": "Add the missing terms, or confirm they are covered elsewhere (an annexure or a master agreement)."
+      },
+      {
         "id": "legal-nudge-signatory",
         "ruleKey": "legal:nudge-signatory",
         "check": "legal",
@@ -592,7 +604,7 @@
       "basisCount": 0
     },
     "checksRun": {
-      "legalRules": 15,
+      "legalRules": 16,
       "businessRules": 3,
       "repositoryDocs": 0,
       "libraryClauses": 0

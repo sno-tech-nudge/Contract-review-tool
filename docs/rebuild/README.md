@@ -36,7 +36,7 @@ Three things together make up "everything":
 
 Past feedback, overrides and training examples point at checks and findings by key. If these keys change, the tool forgets what it learned.
 
-- **Rule keys**: `legal:<rule id>`, `bp:missing:<clause type>`, `bp:wording:<clause type>`, `bp:one-sided:<slug of title>`, `lib:us-law:<clause type>`, `lib:context:<clause type>`, `custom:<custom clause id>`, `biz:<business rule id>`, `ai:<slug of category>` (full list with sources in `data-model.md`). Never rename an existing one.
+- **Rule keys**: `legal:<rule id>`, `bp:missing:<clause type>`, `bp:wording:<clause type>`, `bp:one-sided:<slug of title>`, `lib:us-law:<clause type>`, `lib:context:<clause type>`, `lib:review:<view>`, `custom:<custom clause id>`, `biz:<business rule id>`, `ai:<slug of category>` (full list with sources in `data-model.md`). Never rename an existing one.
 - **Finding ids**: stable across re-runs of the same review (feedback is stored per review and finding id). Some carry the clause's position in the contract (`bp-wording-<position>`), so the segmentation rules must match too: the parity fixtures check this.
 - **Contract type, clause type and entity keys** (`grant`, `indemnity`, `delta`, ...): stored in many tables.
 - **Password hash format** (`scrypt:<salt>:<key>`), so people keep their passwords, unless the ERP's sign-on replaces passwords altogether.
@@ -49,7 +49,7 @@ Past feedback, overrides and training examples point at checks and findings by k
 
 A rebuilt engine passes when, given the same fixture and the same fixed inputs, it produces the same `riskScore` and the same `result` (contract type, entity, every finding's id, rule key, status, severity, title, quote and page, key terms, coverage, summary). Here: `npm run spec`. After an intended change to the engine, `npm run spec -- --update` and review the diff.
 
-The fixtures cover AIC NCore and The Nudge Institute constitution checks (a weak and a sound draft each), FCRA and grant checks, the starter business rules and one-sided terms, and a type and entity given by hand. Add a fixture for each new rule.
+The fixtures cover AIC NCore and The Nudge Institute constitution checks (a weak and a sound draft each), FCRA and grant checks, the starter business rules and one-sided terms, a type and entity given by hand, and the second round of legal rules (risk from our side, the not-for-profit lens, drafting errors and contract type checklists: `nudge-donor-subgrant`, `lease-lessee-deposit`, `mou-nonbinding-money`). They run without a clause library or legal review, so the library's approval statuses and reviewed wording are not covered. Add a fixture for each new rule.
 
 ### Accuracy on real contracts
 
@@ -72,7 +72,7 @@ Tick each against the rebuilt system. Details are in `screens.md` and `api.md`.
 - [ ] Printable report
 - [ ] File a reviewed contract into the repository
 - [ ] Repository: bulk and folder upload, folders by contract type and entity, approved templates, search, document page with its clauses and editable details
-- [ ] Clause library: import library PDFs, grouped clauses by topic, copy wording, team's custom clauses with required/optional and severity
+- [ ] Clause library: import library PDFs, grouped clauses by topic, copy wording, team's custom clauses with required/optional and severity; approval status per version (approved, draft, reference, not for our use) with Approve for admin and legal; import a legal reviewer's .xlsx (views, notes, clauses to add); personal and bank details masked in wording from past contracts; CSV download with status and legal review
 - [ ] Rules: switch legal rules on and off, change their severity and exceptions; entity constitution rules listed per entity with what they check; create, edit, delete business rules with contract type and entity scope and exceptions
 - [ ] Learning page: each check's track record per contract type, overrides, suggested rules from missed issues, history of every change, accuracy of learned types
 - [ ] Full export and import

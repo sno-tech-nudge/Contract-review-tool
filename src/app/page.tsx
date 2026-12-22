@@ -12,11 +12,12 @@ import { blobEnabled } from "@/lib/storage";
 export const dynamic = "force-dynamic";
 
 export default async function Home() {
-  const [reviews, repositoryCount, entityGroups, libraryCount, customCount] = await Promise.all([
+  const [reviews, repositoryCount, entityGroups, libraryCount, approvedCount, customCount] = await Promise.all([
     prisma.review.findMany({ orderBy: { createdAt: "desc" }, take: 25, include: { document: { select: { title: true, fileName: true, entity: true } } } }),
     prisma.document.count({ where: { kind: "REPOSITORY" } }),
     prisma.document.groupBy({ by: ["entity"], where: { kind: "REPOSITORY", entity: { not: "" } }, _count: { _all: true } }),
     prisma.libraryClause.count(),
+    prisma.libraryClause.count({ where: { status: "approved" } }),
     prisma.customClause.count({ where: { enabled: true } }),
   ]);
   const setup = [
@@ -34,7 +35,7 @@ export default async function Home() {
       title: "Set the clause library",
       text:
         libraryCount + customCount
-          ? `${libraryCount} approved clause${libraryCount === 1 ? "" : "s"}${customCount ? ` and ${customCount} of your own` : ""} that every review is checked against.`
+          ? `${libraryCount} library clause${libraryCount === 1 ? "" : "s"} (${approvedCount} approved)${customCount ? ` and ${customCount} of your own` : ""} that every review is checked against.`
           : "Define the standard wording for each clause, including your own operational clauses.",
       href: "/library",
       action: libraryCount + customCount ? "Open the library" : "Set up the library",

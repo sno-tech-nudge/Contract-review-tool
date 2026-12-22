@@ -14,7 +14,10 @@ import { EXPIRY_SOON_DAYS } from "../contracts/expiry";
 import { SLACK_COMMAND, SLACK_FINDINGS_PER_LENS, SLACK_LENSES, SLACK_MAX_FILES } from "../slack/messages";
 import { SURE_SCORE } from "../register/type";
 import { MODEL_CLAUSES, MODEL_CLAUSE_SOURCE } from "../checks/model-clauses";
-import { ALIGNED, DIFFERENT, LIBRARY_MATCH } from "../checks/boilerplate";
+import { ALIGNED, DIFFERENT, LIBRARY_MATCH, REUSED } from "../checks/boilerplate";
+import { ROLE_NAMES, WE_ARE_PAID, WE_PAY } from "../checks/legal/position";
+import { CHECKLISTS } from "../checks/legal/checklists";
+import { CLAUSE_VIEW_LABEL, LIBRARY_STATUS_LABEL, LIBRARY_STATUS_MEANING, MASK, MASKS } from "../library/review-text";
 import { FILL_SLACK, MAX_CELLS, MIN_CHANGED_WORDS, TURNING_WORDS } from "../text/variable";
 import { DIFFERENT as CUSTOM_DIFFERENT, PRESENT as CUSTOM_PRESENT, SEVERITIES } from "../library/custom";
 import { THRESHOLDS as CALIBRATION } from "../learning/calibration";
@@ -124,6 +127,36 @@ export function knowledgeCatalogue() {
       documentChecks: DOCUMENT_CHECKS,
       topPoints: "up to 6 unmuted critical or important findings, critical first, issues before points to check at the same severity, then in review order; shown first on the review, the report and Slack",
       aiChecklistByType: TYPE_CHECKLIST,
+      riskFromOurSide: {
+        partyNames: ROLE_NAMES,
+        alsoOurs: "our entity's names (NLF for nudge, AIC for delta) and the defined name the contract gives us",
+        alsoTheirs: "the other party names defined in the first 9000 characters (not 'Agreement', 'Project', 'Representatives' and the like)",
+        weArePaid: WE_ARE_PAID,
+        wePay: WE_PAY,
+        whoseObligation:
+          "a passive 'by the X' inside the matched wording names the party; otherwise the party named last between the start of the sentence (or a ';') and the verb; 'each/either/both/neither party' and 'the parties' mean both; a party name followed by something it owns ('NLF IP', 'the Client's data') does not count",
+      },
+      checklists: CHECKLISTS.map((l) => ({
+        rule: l.id,
+        title: l.title,
+        appliesWhen: l.appliesWhen,
+        items: l.items.map((i) => ({ label: i.label, essential: !!i.core, pattern: i.re?.source, customTest: !!i.covered, onlyWhenRelevant: !!i.when })),
+        severity: "important when an essential item is missing, otherwise drafting",
+      })),
+    },
+    clauseLibraryReview: {
+      statuses: LIBRARY_STATUS_LABEL,
+      statusMeaning: LIBRARY_STATUS_MEANING,
+      defaultStatus: "reference: imported clause packs are not approved until a legal reviewer or an admin or legal account approves them",
+      reviewerViews: CLAUSE_VIEW_LABEL,
+      importFormat:
+        "a copy of the clause library download (.xlsx) with a view column ('Use as is', 'Use with changes', 'Not for … use', 'Update if reused') and a comments column whose header names the reviewer in brackets; a sheet with 'Clause' and 'Suggested starter wording' columns adds draft clauses",
+      viewToStatus: { "Use as is": "approved", "Use with changes": "reference (note kept)", "Not for our use": "not_for_use", "Update if reused": "reference (note kept)" },
+      textKey: "FNV-style 64-bit hash of the wording's lower-case letters and digits after masking, so the same wording matches across the library, downloads and stored contracts",
+      mask: { replacement: MASK, patterns: MASKS.map((m) => m.source) },
+      maskedWhere: ["clauses from past contracts on the clause library page", "the clause library download", "wording suggested from past contracts in reviews"],
+      suggestionOrder: ["approved template in the repository", "approved library version (one for this kind of contract first)", "our past drafting", "a legal reviewer's draft", "starter wording"],
+      reusedWording: { threshold: REUSED, rule: "a contract clause this close in words to a library version marked not for our use (important) or needing changes, or to a past contract's clause the reviewer commented on (drafting), gets a finding with the reviewer's note; rule keys lib:review:not_for_use | change | update" },
     },
     contractRegister: {
       natures: NATURES,
@@ -170,7 +203,7 @@ export function knowledgeCatalogue() {
       ],
     },
     thresholds: {
-      boilerplate: { aligned: ALIGNED, different: DIFFERENT, libraryMatch: LIBRARY_MATCH },
+      boilerplate: { aligned: ALIGNED, different: DIFFERENT, libraryMatch: LIBRARY_MATCH, reusedReviewedWording: REUSED },
       customClauses: { different: CUSTOM_DIFFERENT, present: CUSTOM_PRESENT },
       meaning: { sameMeaning: SAME_MEANING, sameClause: SAME_CLAUSE },
       learnedTypes: { contractMatch: CONTRACT_MATCH, clauseMatch: CLAUSE_MATCH },

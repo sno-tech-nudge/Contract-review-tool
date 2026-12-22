@@ -68,6 +68,8 @@ Clause type:
 | Correcting a library clause's type or "valid for" (`PATCH /api/library/[id]` then `updateLibraryClause`) | `syncTrainingExample` | Yes, library wording | `library:<id>` |
 | Library clause typed `other` | `syncTrainingExample` deletes its example | No (would teach the classifier to drop real clauses into "other") | n/a |
 | Deleting a library clause (`deleteLibraryClause`) | deletes the `library:<id>` example | Removes it | n/a |
+| Importing a legal review (`POST /api/library` with an `.xlsx`, then `importClauseReview`) | none: statuses, notes and new draft clauses are written without touching training examples | No (draft clauses from a "Clauses to add" sheet get no `library:<id>` example until someone corrects their type) | n/a |
+| Approving a version or changing its status (`PATCH /api/library/[id]` with `status`, `setLibraryStatus`) | none | No | n/a |
 
 Event logging: `learnContractType` logs only when `previous` is given and differs from the new type; `learnClauseType` logs only when the type actually changed. The example itself is always upserted.
 
@@ -239,6 +241,7 @@ Turning a miss into a rule: "Create rule" links to `/rules?tab=business&fromMiss
 | `register` | `Imported the contract register "<source>"[ (<asOf>)]: <n> contracts[, replacing <m> from the earlier import]. Reviews now recognise these counterparties and check the entity, contract type and donor against it.` | `POST /api/register` (import) |
 | `register` | `Added <counterparty> to the contract register.` / `Edited <counterparty>'s row in the contract register.` / `Removed <counterparty>[ (<entity>)] from the contract register.` | `POST /api/register` (one row), `PATCH`, `DELETE /api/register/[id]` |
 | `library` | `Removed "<name>" from the clause library.` | `DELETE /api/custom-clauses/[id]` |
+| `library` | `Read a legal review of <n> clause wording(s) from "<file name>" (<v> with a view). Library versions: <a> approved, <r> need changes, <x> not for our use` + `, <u> newly flagged as US law` if any + `. ` + `<d> new draft clause(s) to approve. ` if the workbook had a "Clauses to add" sheet + `Only approved and draft versions are offered as wording now, and reviews show the reviewer's note when a contract reuses reviewed wording.` | `importClauseReview` (`POST /api/library` with an `.xlsx`) |
 | `facts` | `Set the <fields, comma-joined> for "<title>"; its checks were run again.` (fields: value, months/duration labels from `FACT_FIELDS`, counterparty) | `POST /api/reviews/[id]/facts` |
 | `team` | `<name> created the first admin account. From now on everyone signs in with their own account.` | `POST /api/team` (first account) |
 | `team` | `<admin> added <name> to the team.` | `POST /api/team` |
@@ -563,7 +566,7 @@ These keep the existing votes, overrides and training examples meaningful after 
 ### 4.1 Stable rule keys
 
 - `FindingFeedback.ruleKey` and `RuleOverride.ruleKey` are the join keys for calibration. A rebuilt check must produce exactly the same `ruleKey` string as today for the same rule, or its history is lost. Never rename existing keys.
-- Known shapes: `legal:<legal rule id>` (for example `legal:fcra-account`, `src/lib/checks/legal/index.ts`); `biz:<BusinessRule.id>` (`src/lib/checks/business.ts`); in `src/lib/checks/boilerplate.ts` `bp:missing:<clause type>`, `bp:wording:<clause type>`, `bp:unfamiliar`, `bp:one-sided:<title slug>`, `lib:us-law:<clause type>`, `lib:context:<clause type>`; `custom:<CustomClause.id>` (`src/lib/library/custom.ts`); `register:entity`, `register:nature`, `register:donor` (`src/lib/checks/register.ts`); `doc:<check>` for the whole-document checks (`src/lib/checks/document.ts`, list in `data-model.md`); `ai:<category slug>` (`groundAiReview` in `src/lib/ai/review.ts`). The full lists of legal rule ids and types are in `knowledge.json`.
+- Known shapes: `legal:<legal rule id>` (for example `legal:fcra-account`, `src/lib/checks/legal/index.ts`); `biz:<BusinessRule.id>` (`src/lib/checks/business.ts`); in `src/lib/checks/boilerplate.ts` `bp:missing:<clause type>`, `bp:wording:<clause type>`, `bp:unfamiliar`, `bp:one-sided:<title slug>`, `lib:us-law:<clause type>`, `lib:context:<clause type>`, `lib:review:<view>` (`not_for_use`, `change`, `update`); `custom:<CustomClause.id>` (`src/lib/library/custom.ts`); `register:entity`, `register:nature`, `register:donor` (`src/lib/checks/register.ts`); `doc:<check>` for the whole-document checks (`src/lib/checks/document.ts`, list in `data-model.md`); `ai:<category slug>` (`groundAiReview` in `src/lib/ai/review.ts`). The full lists of legal rule ids and types are in `knowledge.json`.
 - Findings saved before rule keys existed get one from `ruleKeyOf` (`src/lib/review/types.ts`): `legal-<x>` id becomes `legal:<x>`; `biz-<x>` becomes `biz:<x>`; otherwise `<check>:<(category + " " + title) lower-cased, non-alphanumerics to "-", first 80 chars>`. Keep this function for old stored results.
 - Contract type keys and clause type keys are stored as labels in `TrainingExample.label`, `FindingFeedback.contractType`, `RuleOverride.contractType` and `MissedIssue.contractType`; they must not change. `*` means every type in overrides.
 
@@ -571,7 +574,7 @@ These keep the existing votes, overrides and training examples meaningful after 
 
 - Votes are stored per `(reviewId, findingId)`. The review page matches stored votes to findings by `finding.id`, and the feedback route finds the finding by id in the stored result. A re-run of the same review must give the same finding the same id, or votes detach from what they described.
 - AI findings (`ai-1` ...) must be carried over unchanged across re-runs (2.1.6).
-- Several boilerplate finding ids include the clause's position (`bp-wording-<position>`, `bp-unfamiliar-<position>`, `lib-us-law-<position>`, `lib-context-<position>`), so they are stable only while clause segmentation of the same text is unchanged. A rebuild that segments differently will detach votes on those findings in existing reviews (the rule-level calibration by `ruleKey` is unaffected). Other ids are rule-based (`legal-<id>`, `biz-<id>`, `custom-<id>`, `bp-missing-<clause type>`, `bp-onesided-<slug>`).
+- Several boilerplate finding ids include the clause's position (`bp-wording-<position>`, `bp-unfamiliar-<position>`, `lib-us-law-<position>`, `lib-context-<position>`, `lib-review-<position>`), so they are stable only while clause segmentation of the same text is unchanged. A rebuild that segments differently will detach votes on those findings in existing reviews (the rule-level calibration by `ruleKey` is unaffected). Other ids are rule-based (`legal-<id>`, `biz-<id>`, `custom-<id>`, `bp-missing-<clause type>`, `bp-onesided-<slug>`).
 
 ### 4.3 Learning behaviour
 
@@ -624,3 +627,5 @@ These keep the existing votes, overrides and training examples meaningful after 
 5.15 **The summary is not quote-checked.** `groundAiReview` checks key terms and risks against the contract; the AI summary is stored as written.
 
 5.16 **Register citations are checked but not linked.** The server's citation check accepts `[G1]` as a known id, but the Ask panel only turns `C`, `F` and `R` ids into chips, so `[G1]` in an answer stays plain text.
+
+5.17 **Library status changes are logged.** Approving a library version or changing its status on the Clause library page (`setLibraryStatus`) writes a `library` learning event when the status actually changes: `Changed "<title or topic>" in the clause library from <old> to <new>.` (statuses in plain words: approved, a draft to approve, reference only, not for our use), followed by "Reviews now offer this wording." (approved or draft) or "Reviews no longer offer this wording.". The version itself keeps only the latest `approvedBy` and `approvedOn`, which an import of a later review overwrites; the events keep the history.
