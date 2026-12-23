@@ -1,4 +1,5 @@
 import JSZip from "jszip";
+import { randomUUID } from "node:crypto";
 import { prisma } from "../db";
 import { logLearning } from "../learning";
 import { IngestError } from "../contracts/ingest";
@@ -145,34 +146,46 @@ export async function importClauseReview(parsed: ParsedReview, source: string, i
     const had = byKey.get(key);
     if (!had || rank(r) > rank(had)) byKey.set(key, r);
   }
-  // in batches: a full review has a couple of thousand rows, and one round
-  // trip each is slow against a hosted database
-  const writes = [...byKey].map(([textKey, r]) => {
-    const data = { view: r.view, severity: r.severity, note: r.note, issues: r.issues, reviewer: r.reviewer, reviewedOn: now, source };
-    return prisma.clauseReview.upsert({ where: { textKey }, create: { textKey, ...data }, update: data });
-  });
-  for (let i = 0; i < writes.length; i += 200) await prisma.$transaction(writes.slice(i, i + 200));
+  // A full review has a couple of thousand rows. One statement per 500 rows:
+  // a round trip per row ran past the 300-second limit on the hosted database.
+  const at = now.toISOString().replace("Z", "");
+  const entries = [...byKey];
+  for (let i = 0; i < entries.length; i += 500) {
+    const part = entries.slice(i, i + 500);
+    const col = (f: (r: ParsedReview["reviews"][number]) => string) => part.map(([, r]) => f(r));
+    await prisma.$executeRaw`
+      INSERT INTO "ClauseReview" ("id", "textKey", "view", "severity", "note", "issues", "reviewer", "reviewedOn", "source", "updatedAt")
+      SELECT r.id, r.k, r.v, r.s, r.n, r.i, r.rv, ${at}::timestamp(3), ${source}, ${at}::timestamp(3)
+      FROM unnest(${part.map(() => randomUUID())}::text[], ${part.map(([k]) => k)}::text[], ${col((r) => r.view)}::text[], ${col((r) => r.severity)}::text[],
+                  ${col((r) => r.note)}::text[], ${col((r) => r.issues)}::text[], ${col((r) => r.reviewer)}::text[]) AS r(id, k, v, s, n, i, rv)
+      ON CONFLICT ("textKey") DO UPDATE SET "view" = EXCLUDED."view", "severity" = EXCLUDED."severity", "note" = EXCLUDED."note", "issues" = EXCLUDED."issues",
+        "reviewer" = EXCLUDED."reviewer", "reviewedOn" = EXCLUDED."reviewedOn", "source" = EXCLUDED."source", "updatedAt" = EXCLUDED."updatedAt"`;
+  }
 
   // library versions take the reviewer's view as their status
   const counts = { approved: 0, reference: 0, not_for_use: 0, usLaw: 0 };
-  const library = await prisma.libraryClause.findMany({ select: { id: true, text: true, status: true, jurisdiction: true } });
+  const library = await prisma.libraryClause.findMany({ select: { id: true, text: true, status: true, jurisdiction: true, reviewNote: true, approvedBy: true } });
+  const changes: { id: string; status: string; note: string; by: string; on: string; jurisdiction: string }[] = [];
   for (const l of library) {
     const r = byKey.get(clauseTextKey(displayClauseText(l.text)));
     if (!r?.view) continue;
     const status = r.view === "use" ? "approved" : r.view === "not_for_use" ? "not_for_use" : "reference";
     const usLaw = /US-law wording|US law|United States/i.test(r.issues) && l.jurisdiction !== "us";
-    await prisma.libraryClause.update({
-      where: { id: l.id },
-      data: {
-        status,
-        reviewNote: r.note,
-        approvedBy: status === "approved" ? r.reviewer || importedBy : "",
-        approvedOn: status === "approved" ? now : null,
-        ...(usLaw ? { jurisdiction: "us" } : {}),
-      },
-    });
+    const by = status === "approved" ? r.reviewer || importedBy : "";
     counts[status]++;
     if (usLaw) counts.usLaw++;
+    // unchanged versions keep their approval date
+    if (l.status === status && l.reviewNote === r.note && l.approvedBy === by && !usLaw) continue;
+    changes.push({ id: l.id, status, note: r.note, by, on: status === "approved" ? at : "", jurisdiction: usLaw ? "us" : l.jurisdiction });
+  }
+  for (let i = 0; i < changes.length; i += 500) {
+    const part = changes.slice(i, i + 500);
+    await prisma.$executeRaw`
+      UPDATE "LibraryClause" AS l SET "status" = c.status, "reviewNote" = c.note, "approvedBy" = c.who,
+        "approvedOn" = NULLIF(c.since, '')::timestamp(3), "jurisdiction" = c.j, "updatedAt" = ${at}::timestamp(3)
+      FROM unnest(${part.map((c) => c.id)}::text[], ${part.map((c) => c.status)}::text[], ${part.map((c) => c.note)}::text[], ${part.map((c) => c.by)}::text[],
+                  ${part.map((c) => c.on)}::text[], ${part.map((c) => c.jurisdiction)}::text[]) AS c(id, status, note, who, since, j)
+      WHERE l."id" = c.id`;
   }
 
   // new wording the reviewer proposes: drafts until someone approves them
