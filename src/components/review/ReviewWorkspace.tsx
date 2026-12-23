@@ -4,7 +4,7 @@ import Link from "next/link";
 import { aiNameFor } from "@/lib/ai/names";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { FileDown, Flag, FolderPlus, GraduationCap, RefreshCw, Sparkles, Trash2, X } from "lucide-react";
+import { FileDown, FileText, Flag, FolderPlus, GraduationCap, RefreshCw, Sparkles, Trash2, X } from "lucide-react";
 import { CONTRACT_TYPES, CONTRACT_TYPE_KEYS, clauseTypeLabel, contractTypeLabel, lowerLabel } from "@/lib/contracts/types";
 import { isMuted, normSeverity, PICKABLE_SEVERITIES, riskBand, SEVERITY_LABEL, topPoints, type CheckKind, type Finding, type ReviewResult, type Severity } from "@/lib/review/types";
 import { DocumentViewer } from "@/components/viewer/DocumentViewer";
@@ -725,6 +725,9 @@ export function ReviewWorkspace({ review, result, document: doc, aiAvailable, la
         <footer className="side__foot">
           <a className="btn btn--sm" href={`/review/${review.id}/report`} target="_blank" rel="noreferrer" title="Open a printable report">
             <FileDown /> <span className="btn__label">Export report</span>
+          </a>
+          <a className="btn btn--secondary btn--sm" href={`/api/reviews/${review.id}/word`} download title="Download the contract as a Word file with the review as margin comments under your name, to edit before sending it on">
+            <FileText /> <span className="btn__label">Word with comments</span>
           </a>
           <button className="btn btn--secondary btn--sm" onClick={startFlag} title="Flag something the checks missed. Select a passage in the contract first to quote it">
             <Flag /> <span className="btn__label">Flag a miss</span>

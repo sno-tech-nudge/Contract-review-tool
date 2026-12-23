@@ -1427,6 +1427,19 @@ The 3 to 6 points shown first on the review, the report and in Slack, and named 
 
 ---
 
+### 17.8 The Word copy with margin comments (`src/lib/word/`)
+
+Section 9 of the legal review approach: one comment per issue, anchored to the clause, stating the problem, why it matters and suggested wording, delivered as Word margin comments the reviewer can edit or delete, under their own name, not the tool's.
+
+Which comments (`wordComments`):
+1. A summary on the document's first paragraph, headed "Review summary: risk <score>/100 (<band>)": the review summary; our side (`deal.role.label`); whose paper (ours: "our template. Review for consistency and gaps."; edited: "our template with substantial changes. Review every change."; theirs: "not one of our templates, likely the counterparty's draft. Review for risk and push back."); "Escalate before signing:" with the escalation reasons; "Start here:" with `topPoints` (less any the team marked not relevant); the number of comments that follow; for a copy made from text, that its layout and numbering may differ; and "These comments are yours to edit or delete. Delete this summary before sending the file to the other side."
+2. One comment per finding that is not a pass, not muted and not voted `not_relevant` on this review, sorted by `SEVERITY_ORDER` then review order. Heading "<Severity>[, to check]: <title>" (", to check" for warnings); then the detail; "What to do: <recommendation>"; suggested wording as "Suggested wording (<source>): <text>" and the reviewer's note on it; "Reference: <reference>"; and "<check> · <category>" (Boilerplate check, Legal check, Business rule, AI review).
+3. One comment per issue the team flagged as missed (not dismissed): "<Severity>: flagged by <name>" and the note.
+
+Nothing in the comments names another contract, because the file may be sent to the other side: titles of the compared contracts, matched clauses' contracts and the template (`otherContracts`) are replaced, quoted or not, longest first, by "our template" or "another of our contracts"; suggested wording taken from a signed contract (a `documentId` whose source is not an approved template) is not copied in, the comment says "Suggested wording: on the review page (one of our signed contracts, so it may name its parties)." Library and starter wording is copied (library wording is already masked, 18.6).
+
+Placing them (`addComments`): every visible `w:t` of `word/document.xml` in order (skipping `w:del`, `w:delText`, `w:instrText`, `mc:Fallback`, `w:txbxContent`) is reduced to letters and digits, each mapped back to its text node and offset. A quote is found as in the viewer (`findQuote`, same probes as `matchItems`: the whole squashed quote, prefixes of 160, 90, 50 and 28, then 40 characters from the middle; under 6 characters is not searched). `commentRangeStart` goes before the first matched character and `commentRangeEnd` plus a run holding `commentReference` after the last, splitting runs where needed (the second half copies the run's `w:rPr`). Marks are inserted from the end of the document backwards. A comment with no quote, or whose quote is not found, covers the first paragraph with text; a quote not found adds the line `Could not place this comment on its wording in this copy: "<quote, at most 160 characters>"`. Existing comments are kept, and new ids follow the highest existing one; `word/comments.xml`, its relationship and content type are added when missing. Characters XML does not allow are removed.
+
 ## 18. Clause library import and interpretation
 
 ### 18.1 Parsing the library PDF (`parseClauseLibrary`, `src/lib/library/parse.ts`)

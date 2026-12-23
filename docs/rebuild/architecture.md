@@ -124,6 +124,7 @@ All routes are in `src/app/api/`. Bodies are JSON unless stated. Errors are `{ e
 | `PATCH /api/learning/missed/[id]` | Close a flagged miss | `{ status: open | rule_created | dismissed, ruleName? }` |
 | `GET /api/files/[id]` | Stream the stored file | `inline`, or `attachment` with `?download`; `Cache-Control: private, max-age=3600` |
 | `GET /api/files/[id]/html` | A Word document converted to HTML (mammoth) | `{ html }` |
+| `GET /api/reviews/[id]/word` | The contract as a Word file with the review as margin comments under the reviewer's name | Built in memory with `jszip` and `@xmldom/xmldom` (`src/lib/word/`), streamed back |
 | `POST /api/team`, `PATCH /api/team/[id]` | Create the first admin, add people, change role, switch off, new setup link | Admin only after the first account |
 | `GET /api/admin/export` | Full export zip | Admin only; `maxDuration` 300 |
 | `POST /api/auth/login`, `/logout`, `/setup` | Form posts, answer with 303 redirects | |

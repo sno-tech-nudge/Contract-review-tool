@@ -126,6 +126,13 @@ export function knowledgeCatalogue() {
       },
       documentChecks: DOCUMENT_CHECKS,
       topPoints: "up to 6 unmuted critical or important findings, critical first, issues before points to check at the same severity, then in review order; shown first on the review, the report and Slack",
+      wordComments: {
+        what: "GET /api/reviews/:id/word: the contract as a Word file (the original .docx, or a plain copy of a PDF or text file's text) with the review as margin comments under the signed-in person's name",
+        comments: "a summary on the first paragraph (summary, our side, whose paper, escalation, start here); then one comment per finding that is not a pass, not muted and not marked not relevant, by severity; then each flagged miss that is not dismissed",
+        commentText: "<Severity>[, to check]: <title>; detail; What to do; Suggested wording (source) and the reviewer's note; Reference; check and category",
+        anchoring: "the finding's quote, matched on letters and digits as in the viewer (whole quote, prefixes of 160/90/50/28, a 40-character middle slice); no quote or not found: the first paragraph, saying which wording it was about",
+        neverNamed: "other contracts' titles become 'our template' or 'another of our contracts'; wording from a signed contract is left on the review page",
+      },
       aiChecklistByType: TYPE_CHECKLIST,
       riskFromOurSide: {
         partyNames: ROLE_NAMES,

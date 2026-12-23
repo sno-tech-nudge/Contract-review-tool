@@ -482,6 +482,14 @@ Side effects: reads the review's stored file and ingests it again as a new `Docu
 
 Response: `200 { "id": string }` (the new repository document id). Errors: `404 { error: "Review not found." }`; section 3.3 for ingestion errors.
 
+#### GET /api/reviews/:id/word
+
+Source: `src/app/api/reviews/[id]/word/route.ts`. Any signed-in user (`currentUser()`, else `401 { error: "Sign in to download this." }`). `maxDuration = 120`.
+
+The contract as a Word file with the review as margin comments (the legal review approach, section 9). A Word upload keeps its own file and formatting; a PDF or text upload becomes a plain Word copy of its stored page text (`docxFromPages`, `src/lib/word/docx.ts`: lines joined back into paragraphs, a page break between pages, headings in capitals in bold). The comments are built by `wordComments` (`src/lib/word/review-comments.ts`) and added by `addComments` (`src/lib/word/docx.ts`); see review-engine 17.8.
+
+Comment author: the signed-in person's name and initials; "Reviewer" for the team password or local mode. Response `200`, streamed in 256 KB pieces, `Content-Type` the Word type, `Content-Disposition: attachment` with `<original name> - review comments.docx`, `Cache-Control: no-store`, and headers `X-Comments-Placed` and `X-Comments-Not-Found` (comments whose wording was not found and went on the first paragraph). Errors: `404 { error: "Review not found." }`; `409 { error: "The review has not finished yet." }`; section 3.3 for a stored Word file that cannot be read.
+
 ### 4.5 Repository
 
 #### POST /api/repository
@@ -1005,6 +1013,7 @@ An SPA may also want JSON variants of the three form-based auth endpoints (retur
 | GET | `/api/auth/setup?token=` | `/setup` | `{ name, email }` for a valid token, else 404. Public. |
 | GET | `/api/home` | `/` | `{ recentReviews: [{ id, title, fileName, entity, contractType, status, riskScore, issueCount, createdAt }], repositoryCount, repositoryByEntity: [{ entity, count }], libraryClauseCount, customClauseCount, legalRuleCount }`. Could be split into `GET /api/reviews?limit=25` plus `GET /api/stats`. |
 | GET | `/api/reviews?limit=&cursor=` | `/` (recent reviews) | Paged review list as above. |
+| GET | `/api/reviews/:id/word` | (exists) | The Word copy with margin comments, unchanged. |
 | GET | `/api/reviews/:id/detail` | `/review/:id`, `/review/:id/report` | `{ review: { id, status, stage, error, createdAt, riskScore }, result: ReviewResult \| null, document: { id, title, fileName, mimeType, pageCount, scanned, text? }, feedback: { [findingId]: { verdict, reason } }, missed: [{ id, quote, note, severity, page }], lawDescriptions }`. Keep `GET /api/reviews/:id` as the light progress poll. |
 | GET | `/api/repository` | `/repository` | `[{ id, title, fileName, contractType, entity, counterparty, tags[], isTemplate, scanned, pageCount, size, createdAt, clauses }]`. Consider server-side search (`?q=`) instead of shipping 12,000 characters of text per contract. Move the entity backfill out of the GET. |
 | GET | `/api/repository/:id` | `/repository/:id` | `{ doc: { id, title, fileName, mimeType, contractType, entity, counterparty, tags, isTemplate, notes, pageCount, scanned, size, createdAt, text? }, clauses: [{ id, heading, text, clauseType, page }] }`. |

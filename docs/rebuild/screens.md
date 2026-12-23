@@ -372,6 +372,7 @@ See `AskPanel` in 5.11. Citations in answers highlight passages in the viewer.
 
 Left to right; under 520 px panel width the text labels hide and only icons remain:
 - **Export report** (primary small link-button, file-down icon) → opens `/review/<id>/report` in a new tab. Tooltip "Open a printable report".
+- **Word with comments** (secondary small link-button, file-text icon) → downloads `/api/reviews/<id>/word`: the contract as a Word file with one margin comment per open point under the signed-in person's name. Tooltip "Download the contract as a Word file with the review as margin comments under your name, to edit before sending it on".
 - **Flag a miss** (secondary, flag icon). Tooltip "Flag something the checks missed. Select a passage in the contract first to quote it". Opens the flag modal (below), taking any text currently selected on the page (whitespace collapsed, first 2,000 characters) as the quote.
 - **Add to repository** (secondary, folder-plus icon). Tooltip "File this contract in the repository". POST `/api/reviews/<id>/to-repository` `{}`. Success toast "Added to the repository. Open" ("Open" links to the new repository contract). Error toast with the server message. It can be clicked again and will file another copy.
 - Spacer.
