@@ -174,6 +174,38 @@ export const APPROACH_RULES: LegalRule[] = [
     evaluate: (c) => warn("The contract uses the IT Act's \"sensitive personal data\" terms. The DPDP Act, 2023 is replacing that framework.", c.doc.find(/sensitive personal data|\bspdi\b|reasonable security practices and procedures/i)),
   },
   {
+    id: "dpdp-foreign-privacy",
+    law: "DPDP",
+    title: "Data clause written for foreign privacy law",
+    reference:
+      "Digital Personal Data Protection Act, 2023 and DPDP Rules, 2025: personal data processed in India is governed by the Data Fiduciary and Data Processor roles, processing on instructions, reasonable security safeguards and notice of a personal data breach; HIPAA, the GDPR and US state privacy laws do not apply to it as such",
+    severity: "important",
+    appliesWhen: "Contracts whose data terms rely on HIPAA, the GDPR or US privacy-law concepts",
+    checks: "Flags HIPAA, \"protected health information\", the GDPR, the CCPA and similar foreign privacy terms.",
+    applies: (c) => c.doc.has(FOREIGN_PRIVACY),
+    recommendation:
+      "Align the data clause with the DPDP Act, 2023 and DPDP Rules, 2025: who is the Data Fiduciary and who the Data Processor, processing only on instructions, safeguards, notice of a breach within a fixed time, and return or deletion at the end. Keep GDPR terms only where EU personal data is really processed.",
+    evaluate: (c) => {
+      const at = c.doc.find(FOREIGN_PRIVACY)!;
+      return warn(`The data terms rely on foreign privacy law ("${at.match[0]}") rather than the DPDP Act, 2023.`, at);
+    },
+  },
+  {
+    id: "risk-indemnity-wrong-party",
+    law: "RISK",
+    title: "Indemnity that protects the party giving it",
+    reference: "Indian Contract Act, 1872, s.124: an indemnity is a promise to save the other party from loss; one that covers the indemnifier's own losses protects nobody",
+    severity: "important",
+    appliesWhen: "Contracts where a party indemnifies against losses incurred by that same party",
+    checks: "Flags wording such as \"the Incubatee shall indemnify ... against losses incurred by the Incubatee\", where the party protected is the party giving the indemnity.",
+    applies: (c) => !!c.doc.find(SELF_INDEMNITY),
+    recommendation: "Name the right party: the indemnity should cover losses incurred by the party being protected (for example us), not by the party giving it. Check other contracts signed on the same template.",
+    evaluate: (c) => {
+      const at = c.doc.find(SELF_INDEMNITY)!;
+      return issue(`The indemnity given by "${at.match[1]}" covers losses incurred by "${at.match[1]}" itself, so it may not protect the other party at all.`, at);
+    },
+  },
+  {
     id: "contract-remedies",
     law: "CONTRACT",
     title: "Clause restricting legal remedies or time limits",
@@ -267,7 +299,7 @@ export const APPROACH_RULES: LegalRule[] = [
     id: "us-expressions",
     law: "FOREIGN",
     title: "US-law expressions",
-    reference: "Drafting for Indian law: US terms such as certified mail or nationally recognised couriers have no settled meaning in India (FCPA or OFAC references are fine where intended)",
+    reference: "Drafting for Indian law: US terms such as certified mail or nationally recognised couriers have no settled meaning in India, and notice by facsimile is outdated (FCPA or OFAC references are fine where intended)",
     severity: "drafting",
     appliesWhen: "Contracts that use US drafting expressions",
     applies: (c) => c.doc.has(US_EXPRESSIONS),
@@ -276,7 +308,15 @@ export const APPROACH_RULES: LegalRule[] = [
   },
 ];
 
-const US_EXPRESSIONS = /nationally recogni[sz]ed (?:overnight )?courier|certified mail|return receipt requested|first[- ]class mail|merchantability|fitness for a particular purpose|attorneys'? fees|reasonable outside counsel fees|\bpunitive damages\b/i;
+const US_EXPRESSIONS = /nationally recogni[sz]ed (?:overnight )?courier|certified mail|return receipt requested|first[- ]class mail|merchantability|fitness for a particular purpose|attorneys'? fees|reasonable outside counsel fees|\bpunitive damages\b|\b(?:by|via|through) (?:facsimile|telecop(?:y|ier))|facsimile (?:transmission|number)|\btelecopier\b/i;
+
+const FOREIGN_PRIVACY = /\bhipaa\b|health insurance portability and accountability act|protected health information|\bgdpr\b|general data protection regulation|\bccpa\b|california consumer privacy act|privacy shield|standard contractual clauses/i;
+
+// A party (a capitalised name) indemnifying against losses incurred by the same
+// party. Case-sensitive so the names are real party names; the wording between
+// must not name another sufferer or carve the party's own losses out.
+const SELF_INDEMNITY =
+  /\b((?:[A-Z][A-Za-z&]+ ){0,3}[A-Z][A-Za-z&]+) (?:shall|will|hereby agrees to|agrees to|undertakes to) (?:(?:defend|keep|hold)[^.;]{0,40})?indemnif[a-z]*(?:(?!(?:incurred|suffered|sustained) by|except|save|other than|excluding|caused by)[^.;]){0,300}(?:incurred|suffered|sustained) by (?:the )?\1\b(?!'s)/;
 
 // Wording that bars claims or cuts the time to bring them (not arbitration).
 function remedyLimit(c: RuleContext): Located | null {

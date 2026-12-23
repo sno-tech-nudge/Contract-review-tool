@@ -1,0 +1,605 @@
+{
+  "riskScore": 70,
+  "result": {
+    "contractType": "mou",
+    "entity": "delta",
+    "facts": {
+      "values": {
+        "months": 12
+      },
+      "source": {
+        "months": "contract"
+      }
+    },
+    "detectedType": "mou",
+    "detectedConfidence": 0.71,
+    "detectedLearned": false,
+    "summary": "MoU, for twelve months. 8 issues found, none of them critical. Start with: no confidentiality clause; no intellectual property clause; nothing is said to survive termination.",
+    "summarySource": "rules",
+    "keyTerms": [
+      {
+        "label": "Date",
+        "value": "2 February 2027",
+        "quote": "This Memorandum of Understanding is made on 2 February 2027 between AIC NCore Developmental Impact Foundation, a company registered under section 8 of the Companies Act, 2013 (\"AIC\"), and Pinecrest Robotics Private Limited, a company incorporated under the Companies Act, 2013 (\"I",
+        "page": 1
+      },
+      {
+        "label": "Term",
+        "value": "twelve months",
+        "quote": "Incubation support AIC shall provide the Incubatee with shared workspace, mentoring sessions and introductions to investors for a period of twelve months.",
+        "page": 1
+      },
+      {
+        "label": "Notice period",
+        "value": "thirty days",
+        "quote": "Either party may terminate it by giving thirty days' written notice to the other.",
+        "page": 1
+      },
+      {
+        "label": "Governing law",
+        "value": "India",
+        "quote": "This MoU is governed by the laws of India. 7.",
+        "page": 1
+      }
+    ],
+    "findings": [
+      {
+        "id": "bp-missing-confidentiality",
+        "ruleKey": "bp:missing:confidentiality",
+        "check": "boilerplate",
+        "category": "Missing clause",
+        "title": "No confidentiality clause",
+        "detail": "A standard MoU usually includes a confidentiality clause.",
+        "severity": "important",
+        "status": "issue",
+        "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
+        "suggestion": {
+          "text": "Each Party shall keep confidential all non-public information received from the other Party in connection with this Agreement and shall use it only for the purposes of this Agreement. This obligation does not apply to information that is or becomes public through no fault of the receiving Party, or that must be disclosed by law, regulation or order of a competent authority. These obligations shall survive for three (3) years after the expiry or termination of this Agreement.",
+          "source": "Starter clause library (review with legal before use)"
+        }
+      },
+      {
+        "id": "bp-missing-ip",
+        "ruleKey": "bp:missing:ip",
+        "check": "boilerplate",
+        "category": "Missing clause",
+        "title": "No intellectual property clause",
+        "detail": "A standard MoU usually includes an intellectual property clause.",
+        "severity": "important",
+        "status": "issue",
+        "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
+        "suggestion": {
+          "text": "Each Party retains ownership of its pre-existing intellectual property. Intellectual property created under this Agreement shall be owned by [Party], which grants the other Party a non-exclusive, royalty-free licence to use it for non-commercial, charitable purposes.",
+          "source": "Starter clause library (review with legal before use)"
+        }
+      },
+      {
+        "id": "doc-survival",
+        "ruleKey": "doc:survival",
+        "check": "boilerplate",
+        "category": "Document as a whole",
+        "title": "Nothing is said to survive termination",
+        "detail": "The contract has indemnity terms, but does not say any of them continue after it ends.",
+        "severity": "important",
+        "status": "issue",
+        "recommendation": "Add a survival clause covering indemnity."
+      },
+      {
+        "id": "legal-law-dispute-forum",
+        "ruleKey": "legal:law-dispute-forum",
+        "check": "legal",
+        "category": "Governing law & disputes",
+        "title": "Dispute forum",
+        "detail": "Disputes would be resolved outside India.",
+        "severity": "important",
+        "status": "issue",
+        "quote": "Disputes Any dispute shall be resolved by arbitration administered by the American Arbitration Association.",
+        "page": 1,
+        "reference": "Arbitration and Conciliation Act, 1996: the seat decides which courts supervise the arbitration",
+        "recommendation": "Provide for amicable resolution first (or mediation under the Mediation Act, 2023), then arbitration by a sole arbitrator seated in an Indian city, appointed under section 11 if the parties cannot agree, or the courts of that city; keep a carve-out for urgent interim relief."
+      },
+      {
+        "id": "legal-risk-indemnity-wrong-party",
+        "ruleKey": "legal:risk-indemnity-wrong-party",
+        "check": "legal",
+        "category": "Risk from our side",
+        "title": "Indemnity that protects the party giving it",
+        "detail": "The indemnity given by \"Incubatee\" covers losses incurred by \"Incubatee\" itself, so it may not protect the other party at all.",
+        "severity": "important",
+        "status": "issue",
+        "quote": "Indemnity The Incubatee shall indemnify and hold harmless AIC from all losses, claims and expenses incurred by the Incubatee in connection with this MoU.",
+        "page": 1,
+        "reference": "Indian Contract Act, 1872, s.124: an indemnity is a promise to save the other party from loss; one that covers the indemnifier's own losses protects nobody",
+        "recommendation": "Name the right party: the indemnity should cover losses incurred by the party being protected (for example us), not by the party giving it. Check other contracts signed on the same template."
+      },
+      {
+        "id": "bp-missing-entire_agreement",
+        "ruleKey": "bp:missing:entire_agreement",
+        "check": "boilerplate",
+        "category": "Missing clause",
+        "title": "No entire agreement clause",
+        "detail": "A standard MoU usually includes an entire agreement clause.",
+        "severity": "drafting",
+        "status": "issue",
+        "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
+        "suggestion": {
+          "text": "This Agreement, together with its schedules, constitutes the entire agreement between the Parties regarding its subject matter and supersedes all prior discussions and understandings.",
+          "source": "Starter clause library (review with legal before use)"
+        }
+      },
+      {
+        "id": "bp-missing-amendment",
+        "ruleKey": "bp:missing:amendment",
+        "check": "boilerplate",
+        "category": "Missing clause",
+        "title": "No amendment clause",
+        "detail": "A standard MoU usually includes an amendment clause.",
+        "severity": "drafting",
+        "status": "issue",
+        "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
+        "suggestion": {
+          "text": "No amendment to this Agreement shall be effective unless made in writing and signed by the authorised representatives of both Parties.",
+          "source": "Starter clause library (review with legal before use)"
+        }
+      },
+      {
+        "id": "bp-missing-branding",
+        "ruleKey": "bp:missing:branding",
+        "check": "boilerplate",
+        "category": "Missing clause",
+        "title": "No branding & publicity clause",
+        "detail": "A standard MoU usually includes a branding & publicity clause.",
+        "severity": "drafting",
+        "status": "issue",
+        "recommendation": "Add the clause, or confirm with the counterparty why it has been left out.",
+        "suggestion": {
+          "text": "Neither Party shall use the name, logo or trademarks of the other Party in any publicity, communication or material without the other Party's prior written consent.",
+          "source": "Starter clause library (review with legal before use)"
+        }
+      },
+      {
+        "id": "lib-us-law-2",
+        "ruleKey": "lib:us-law:indemnity",
+        "check": "boilerplate",
+        "category": "Clause library",
+        "status": "warning",
+        "severity": "important",
+        "title": "Indemnity clause relies on US law",
+        "detail": "It refers to \"HIPAA\", which only has meaning under US law. In a contract under Indian law it may have no effect or the wrong one.",
+        "quote": "3. Indemnity The Incubatee shall indemnify and hold harmless AIC from all losses, claims and expenses incurred by the Incubatee in connection with this MoU. 4. Data protection Each party shall handle…",
+        "page": 1,
+        "recommendation": "Replace it with an Indian-law equivalent, or delete it if it does not apply to this contract."
+      },
+      {
+        "id": "lib-us-law-4",
+        "ruleKey": "lib:us-law:dispute_resolution",
+        "check": "boilerplate",
+        "category": "Clause library",
+        "status": "warning",
+        "severity": "important",
+        "title": "Dispute resolution clause relies on US law",
+        "detail": "It refers to \"American Arbitration Association\", which only has meaning under US law. In a contract under Indian law it may have no effect or the wrong one.",
+        "quote": "6. Disputes Any dispute shall be resolved by arbitration administered by the American Arbitration Association. This MoU is governed by the laws of India.",
+        "page": 1,
+        "recommendation": "Replace it with an Indian-law equivalent, or delete it if it does not apply to this contract."
+      },
+      {
+        "id": "legal-it-pan",
+        "ruleKey": "legal:it-pan",
+        "check": "legal",
+        "category": "Income tax",
+        "title": "PAN details",
+        "detail": "Neither party's PAN appears in the contract.",
+        "severity": "important",
+        "status": "warning",
+        "reference": "Income-tax Act: PAN is needed for receipts, TDS credit and donor reporting",
+        "recommendation": "Include each party's PAN in the parties clause or a schedule."
+      },
+      {
+        "id": "legal-it-registration",
+        "ruleKey": "legal:it-registration",
+        "check": "legal",
+        "category": "Income tax",
+        "title": "Tax-exempt status and donor receipts",
+        "detail": "The recipient's tax-exempt registration and receipt process are not mentioned.",
+        "severity": "important",
+        "status": "warning",
+        "reference": "Income-tax Act (1961 Act s.12A/12AB and s.80G, Form 10BE; carried into the Income-tax Act, 2025 from 1 April 2026)",
+        "recommendation": "State the recipient's 12A/12AB and 80G registration numbers and when the donation receipt (Form 10BE or its successor) will be issued."
+      },
+      {
+        "id": "legal-dpdp-consent",
+        "ruleKey": "legal:dpdp-consent",
+        "check": "legal",
+        "category": "Data protection",
+        "title": "Consent for personal data",
+        "detail": "Consent for collecting personal data is not mentioned.",
+        "severity": "important",
+        "status": "warning",
+        "reference": "DPDP Act, 2023, s.6: processing needs free, specific, informed consent with a clear notice (s.5)",
+        "recommendation": "Require informed consent (with a notice in a language the person understands) before collecting beneficiary data, and parental consent for children."
+      },
+      {
+        "id": "legal-dpdp-breach",
+        "ruleKey": "legal:dpdp-breach",
+        "check": "legal",
+        "category": "Data protection",
+        "title": "Data breach notification",
+        "detail": "There is no obligation to report a data breach.",
+        "severity": "important",
+        "status": "warning",
+        "reference": "DPDP Act, 2023, s.8(6) and DPDP Rules, 2025: personal data breaches must be reported to the Board and affected people",
+        "recommendation": "Require each party to notify the other of a personal data breach within a short window (e.g. 24 to 72 hours) so statutory reporting can happen in time."
+      },
+      {
+        "id": "legal-stamp-duty",
+        "ruleKey": "legal:stamp-duty",
+        "check": "legal",
+        "category": "Stamp duty & execution",
+        "title": "Stamp duty",
+        "detail": "Stamp duty is not mentioned.",
+        "severity": "important",
+        "status": "warning",
+        "reference": "Indian Stamp Act, 1899, s.35 and state stamp acts: an unstamped agreement is not admissible in evidence until duty and penalty are paid",
+        "recommendation": "Execute the agreement on stamp paper or e-stamp of the right value for the state of execution, and say which party bears the duty."
+      },
+      {
+        "id": "legal-ethics-anti-bribery",
+        "ruleKey": "legal:ethics-anti-bribery",
+        "check": "legal",
+        "category": "Anti-corruption & sanctions",
+        "title": "Anti-bribery commitment",
+        "detail": "There is no anti-bribery commitment.",
+        "severity": "important",
+        "status": "warning",
+        "reference": "Prevention of Corruption Act, 1988; foreign funders often also require compliance with the US FCPA or UK Bribery Act",
+        "recommendation": "Add a mutual anti-bribery and anti-corruption clause."
+      },
+      {
+        "id": "legal-dpdp-roles",
+        "ruleKey": "legal:dpdp-roles",
+        "check": "legal",
+        "category": "Data protection",
+        "title": "Data Fiduciary and Data Processor",
+        "detail": "The contract involves personal data but does not say who is the Data Fiduciary and who is the Data Processor, and does not cover acting only on instructions, breach reporting, return and deletion of data.",
+        "severity": "important",
+        "status": "warning",
+        "quote": "Data protection Each party shall handle personal data in accordance with the GDPR and shall treat any protected health information as required by HIPAA.",
+        "page": 1,
+        "reference": "Digital Personal Data Protection Act, 2023, s.2(i), s.2(k) and s.8(2): the Data Fiduciary decides why and how data is processed and may engage a Data Processor only under a valid contract; DPDP Rules, 2025",
+        "recommendation": "Say who is the Data Fiduciary and who is the Data Processor. The processor should act only on the fiduciary's instructions, report breaches promptly, and return and then delete the data at the end."
+      },
+      {
+        "id": "legal-dpdp-foreign-privacy",
+        "ruleKey": "legal:dpdp-foreign-privacy",
+        "check": "legal",
+        "category": "Data protection",
+        "title": "Data clause written for foreign privacy law",
+        "detail": "The data terms rely on foreign privacy law (\"GDPR\") rather than the DPDP Act, 2023.",
+        "severity": "important",
+        "status": "warning",
+        "quote": "Data protection Each party shall handle personal data in accordance with the GDPR and shall treat any protected health information as required by HIPAA.",
+        "page": 1,
+        "reference": "Digital Personal Data Protection Act, 2023 and DPDP Rules, 2025: personal data processed in India is governed by the Data Fiduciary and Data Processor roles, processing on instructions, reasonable security safeguards and notice of a personal data breach; HIPAA, the GDPR and US state privacy laws do not apply to it as such",
+        "recommendation": "Align the data clause with the DPDP Act, 2023 and DPDP Rules, 2025: who is the Data Fiduciary and who the Data Processor, processing only on instructions, safeguards, notice of a breach within a fixed time, and return or deletion at the end. Keep GDPR terms only where EU personal data is really processed."
+      },
+      {
+        "id": "legal-arbitration-details",
+        "ruleKey": "legal:arbitration-details",
+        "check": "legal",
+        "category": "Governing law & disputes",
+        "title": "Arbitration clause details",
+        "detail": "The arbitration clause does not set out the number of arbitrators, how the arbitrator is appointed if the parties do not agree, the seat, the language, a carve-out for urgent interim relief.",
+        "severity": "important",
+        "status": "warning",
+        "quote": "Disputes Any dispute shall be resolved by arbitration administered by the American Arbitration Association.",
+        "page": 1,
+        "reference": "Arbitration and Conciliation Act, 1996: s.10 (number of arbitrators), s.11 (appointment by the court when parties do not agree), s.20 (seat), s.22 (language) and s.9 (interim measures by the court)",
+        "recommendation": "Provide for a sole arbitrator appointed by agreement (failing which under section 11), the seat, the language, and a carve-out for urgent interim relief from the courts."
+      },
+      {
+        "id": "legal-checklist-grant-giving",
+        "ruleKey": "legal:checklist-grant-giving",
+        "check": "legal",
+        "category": "Contract type checklist",
+        "title": "Grant or partnership checklist (we give the funds)",
+        "detail": "Not found: FCRA transfer restrictions (or that the funds are domestic); flow-down of donor terms; tranches tied to milestones; recovery of misused funds. Essential: tranches tied to milestones; recovery of misused funds.",
+        "severity": "important",
+        "status": "warning",
+        "reference": "Legal review approach, section 10: what each kind of contract should cover",
+        "recommendation": "Add the missing terms, or confirm they are covered elsewhere (an annexure or a master agreement)."
+      },
+      {
+        "id": "legal-checklist-mou",
+        "ruleKey": "legal:checklist-mou",
+        "check": "legal",
+        "category": "Contract type checklist",
+        "title": "MoU checklist",
+        "detail": "Not found: whether it is intended to be binding. Essential: whether it is intended to be binding.",
+        "severity": "important",
+        "status": "warning",
+        "reference": "Legal review approach, section 10: what each kind of contract should cover",
+        "recommendation": "Add the missing terms, or confirm they are covered elsewhere (an annexure or a master agreement)."
+      },
+      {
+        "id": "legal-us-expressions",
+        "ruleKey": "legal:us-expressions",
+        "check": "legal",
+        "category": "Foreign-law drafting",
+        "title": "US-law expressions",
+        "detail": "The contract uses US drafting (\"by facsimile\").",
+        "severity": "drafting",
+        "status": "warning",
+        "quote": "Notices Notices shall be sent by facsimile or by hand to the addresses given above.",
+        "page": 1,
+        "reference": "Drafting for Indian law: US terms such as certified mail or nationally recognised couriers have no settled meaning in India, and notice by facsimile is outdated (FCPA or OFAC references are fine where intended)",
+        "recommendation": "Use Indian equivalents, e.g. \"registered post acknowledgement due, speed post or courier\", and Indian-law warranty and costs wording."
+      },
+      {
+        "id": "legal-risk-exit-consequences",
+        "ruleKey": "legal:risk-exit-consequences",
+        "check": "legal",
+        "category": "Risk from our side",
+        "title": "What happens on exit",
+        "detail": "On termination the contract does not say: refund or settlement of funds; return or deletion of data and materials.",
+        "severity": "drafting",
+        "status": "warning",
+        "reference": "Legal review approach, step 5: on exit, check payment for work done, return of data and materials, and transition",
+        "recommendation": "Add what happens on termination: payment for work done up to the date (or refund of unspent funds), return or deletion of our data and materials, and handover."
+      },
+      {
+        "id": "legal-dpdp-clause",
+        "ruleKey": "legal:dpdp-clause",
+        "check": "legal",
+        "category": "Data protection",
+        "title": "Data protection terms",
+        "detail": "Data protection is addressed.",
+        "severity": "info",
+        "status": "pass",
+        "quote": "Data protection Each party shall handle personal data in accordance with the GDPR and shall treat any protected health information as required by HIPAA.",
+        "page": 1,
+        "reference": "Digital Personal Data Protection Act, 2023, s.8: data fiduciaries must protect personal data and bind their processors by contract"
+      },
+      {
+        "id": "legal-execution-authority",
+        "ruleKey": "legal:execution-authority",
+        "check": "legal",
+        "category": "Stamp duty & execution",
+        "title": "Signing authority",
+        "detail": "Execution by authorised signatories is provided for.",
+        "severity": "info",
+        "status": "pass",
+        "quote": "Signed for AIC NCore Developmental Impact Foundation by its authorised signatory Signed for Pinecrest Robotics Private Limited by its director",
+        "page": 1,
+        "reference": "Indian Contract Act, 1872 and the entities' constitutions: signatories need authority (e.g. board resolution) to bind the organisation"
+      },
+      {
+        "id": "legal-law-governing",
+        "ruleKey": "legal:law-governing",
+        "check": "legal",
+        "category": "Governing law & disputes",
+        "title": "Governing law",
+        "detail": "The contract is governed by Indian law.",
+        "severity": "info",
+        "status": "pass",
+        "quote": "This MoU is governed by the laws of India. 7.",
+        "page": 1,
+        "reference": "Choice of law: an Indian non-profit should contract under Indian law where possible, since FCRA, CSR and tax obligations are Indian"
+      },
+      {
+        "id": "legal-aic-legal-name",
+        "ruleKey": "legal:aic-legal-name",
+        "check": "legal",
+        "category": "Entity constitution",
+        "title": "AIC's registered name",
+        "detail": "AIC is named by its exact registered name.",
+        "severity": "info",
+        "status": "pass",
+        "quote": "This Memorandum of Understanding is made on 2 February 2027 between AIC NCore Developmental Impact Foundation, a company registered under section 8 of the Companies Act, 2013 (\"AIC\"), and Pinecrest Robotics Private Limited, a company incorporated under the Companies Act, 2013 (\"I",
+        "page": 1,
+        "reference": "Certificate of Incorporation (CIN U74999KA2018NPL113520); MoA cl. 1"
+      },
+      {
+        "id": "legal-aic-description",
+        "ruleKey": "legal:aic-description",
+        "check": "legal",
+        "category": "Entity constitution",
+        "title": "AIC described as a Section 8 company",
+        "detail": "AIC is described as a Section 8 company under the Companies Act, 2013.",
+        "severity": "info",
+        "status": "pass",
+        "quote": "This Memorandum of Understanding is made on 2 February 2027 between AIC NCore Developmental Impact Foundation, a company registered under section 8 of the Companies Act, 2013 (\"AIC\"), and Pinecrest Robotics Private Limited, a company incorporated under the Companies Act, 2013 (\"I",
+        "page": 1,
+        "reference": "Certificate of Incorporation; MoA (Form INC-13): incorporated under s.8 of the Companies Act, 2013"
+      },
+      {
+        "id": "legal-aic-objects",
+        "ruleKey": "legal:aic-objects",
+        "check": "legal",
+        "category": "Entity constitution",
+        "title": "Purpose within AIC's objects",
+        "detail": "The contract concerns startups, incubation or innovation, which are AIC's objects.",
+        "severity": "info",
+        "status": "pass",
+        "quote": "a company registered under section 8 of the Companies Act, 2013 (\"AIC\"), and Pinecrest Robotics Private Limited, a company incorporated under the Companies Act, 2013 (\"Incubatee\").",
+        "page": 1,
+        "reference": "MoA cl. 3A and 3B (objects: setting up and running the Atal Incubation Centre for technology startups); Companies Act, 2013 s.8(1)"
+      },
+      {
+        "id": "legal-aic-no-profit-to-members",
+        "ruleKey": "legal:aic-no-profit-to-members",
+        "check": "legal",
+        "category": "Entity constitution",
+        "title": "No profit or benefit to AIC's members",
+        "detail": "No dividend, profit share or payment to AIC's members or directors was found.",
+        "severity": "info",
+        "status": "pass",
+        "reference": "MoA cl. 5: income applied only to the objects; no dividend, bonus or profit to members; members paid only expenses, reasonable interest or rent, or for services actually rendered. Companies Act, 2013 s.8(1)(c)"
+      },
+      {
+        "id": "legal-aic-signatory",
+        "ruleKey": "legal:aic-signatory",
+        "check": "legal",
+        "category": "Entity constitution",
+        "title": "Authority of AIC's signatory",
+        "detail": "The signatory's authority is stated.",
+        "severity": "info",
+        "status": "pass",
+        "quote": "Signed for AIC NCore Developmental Impact Foundation by its authorised signatory Signed for Pinecrest Robotics Private Limited by its director",
+        "page": 1,
+        "reference": "Companies Act, 2013 s.179 (powers of the Board); AoA art. 30 (delegation to committees) and art. 35 (CEO, manager and other officers appointed by the Board)"
+      },
+      {
+        "id": "legal-risk-indemnity-side",
+        "ruleKey": "legal:risk-indemnity-side",
+        "check": "legal",
+        "category": "Risk from our side",
+        "title": "Who gives the indemnity",
+        "detail": "The counterparty indemnifies us and we give no indemnity: this favours us.",
+        "severity": "info",
+        "status": "pass",
+        "quote": "Indemnity The Incubatee shall indemnify and hold harmless AIC from all losses, claims and expenses incurred by the Incubatee in connection with this MoU.",
+        "page": 1,
+        "reference": "Indian Contract Act, 1872, ss.124-125 (contracts of indemnity). Legal review approach, step 5: an indemnity should run from the party that controls the risk, and we should not give one we cannot control"
+      },
+      {
+        "id": "legal-risk-liability-cap",
+        "ruleKey": "legal:risk-liability-cap",
+        "check": "legal",
+        "category": "Risk from our side",
+        "title": "Whose liability is capped",
+        "detail": "No liability cap, which does not work against us here.",
+        "severity": "info",
+        "status": "pass",
+        "reference": "Indian Contract Act, 1872, s.73 (compensation for loss caused by breach). Legal review approach, step 5: watch for our liability uncapped while theirs is capped"
+      },
+      {
+        "id": "legal-risk-termination-exit",
+        "ruleKey": "legal:risk-termination-exit",
+        "check": "legal",
+        "category": "Risk from our side",
+        "title": "Exit rights",
+        "detail": "Both parties can terminate on notice.",
+        "severity": "info",
+        "status": "pass",
+        "quote": "Either party may terminate it by giving thirty days' written notice to the other.",
+        "page": 1,
+        "reference": "Legal review approach, step 5: termination and exit rights, notice and cure periods should be balanced, or in our favour"
+      },
+      {
+        "id": "biz-starter-1",
+        "ruleKey": "biz:starter-1",
+        "check": "business",
+        "category": "Business rule",
+        "title": "Payment within 45 days",
+        "severity": "info",
+        "status": "pass",
+        "detail": "No timelines above 45 days."
+      },
+      {
+        "id": "biz-starter-2",
+        "ruleKey": "biz:starter-2",
+        "check": "business",
+        "category": "Business rule",
+        "title": "No automatic renewal",
+        "severity": "info",
+        "status": "pass",
+        "detail": "None of the restricted wording appears."
+      },
+      {
+        "id": "biz-starter-3",
+        "ruleKey": "biz:starter-3",
+        "check": "business",
+        "category": "Business rule",
+        "title": "Large contracts need leadership sign-off",
+        "severity": "info",
+        "status": "pass",
+        "detail": "No amounts above ₹50 lakh."
+      }
+    ],
+    "clauses": [
+      {
+        "heading": "Preamble",
+        "clauseType": "parties",
+        "page": 1,
+        "quote": "MEMORANDUM OF UNDERSTANDING This Memorandum of Understanding is made on 2 February 2027 between AIC NCore Developmental Impact Foundation, a company registered under section 8 of the Companies Act,…",
+        "similarity": null
+      },
+      {
+        "heading": "Incubation support",
+        "clauseType": "compliance",
+        "page": 1,
+        "quote": "1. Incubation support AIC shall provide the Incubatee with shared workspace, mentoring sessions and introductions to investors for a period of twelve months. 2. Obligations of the Incubatee The…",
+        "similarity": null
+      },
+      {
+        "heading": "Indemnity",
+        "clauseType": "indemnity",
+        "page": 1,
+        "quote": "3. Indemnity The Incubatee shall indemnify and hold harmless AIC from all losses, claims and expenses incurred by the Incubatee in connection with this MoU. 4. Data protection Each party shall handle…",
+        "similarity": null
+      },
+      {
+        "heading": "Notices",
+        "clauseType": "notices",
+        "page": 1,
+        "quote": "5. Notices Notices shall be sent by facsimile or by hand to the addresses given above.",
+        "similarity": null
+      },
+      {
+        "heading": "Disputes",
+        "clauseType": "dispute_resolution",
+        "page": 1,
+        "quote": "6. Disputes Any dispute shall be resolved by arbitration administered by the American Arbitration Association. This MoU is governed by the laws of India.",
+        "similarity": null
+      },
+      {
+        "heading": "Term and termination",
+        "clauseType": "termination",
+        "page": 1,
+        "quote": "7. Term and termination This MoU is valid for twelve months from the date of signing. Either party may terminate it by giving thirty days' written notice to the other. Signed for AIC NCore…",
+        "similarity": null
+      }
+    ],
+    "comparedWith": [],
+    "coverage": {
+      "expected": 13,
+      "present": 8,
+      "basis": "baseline",
+      "basisCount": 0
+    },
+    "checksRun": {
+      "legalRules": 26,
+      "businessRules": 3,
+      "repositoryDocs": 0,
+      "libraryClauses": 0
+    },
+    "ai": {
+      "status": "off"
+    },
+    "deal": {
+      "entity": "AIC delta",
+      "role": {
+        "key": "grantor",
+        "label": "Grantor (we give the funds)",
+        "term": "AIC",
+        "quote": "AIC NCore Developmental Impact Foundation, a company registered under section 8 of the Companies Act, 2013 (\"AIC\")",
+        "page": 1,
+        "source": "contract"
+      },
+      "paper": {
+        "kind": "theirs",
+        "label": "Not one of our templates: likely the counterparty's draft. Review for risk and push back."
+      },
+      "funds": [],
+      "escalate": [
+        {
+          "key": "foreign",
+          "reason": "Foreign governing law or a forum outside India.",
+          "quote": "Disputes Any dispute shall be resolved by arbitration administered by the American Arbitration Association.",
+          "page": 1
+        }
+      ]
+    }
+  }
+}

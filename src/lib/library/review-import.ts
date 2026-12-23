@@ -2,11 +2,13 @@ import JSZip from "jszip";
 import { prisma } from "../db";
 import { logLearning } from "../learning";
 import { IngestError } from "../contracts/ingest";
+import { parseCsv } from "../register/csv";
 import { interpretClause, joinTypes } from "./interpret";
 import { displayClauseText } from "./parse";
 import { clauseTextKey, offerable, readView, type ClauseView, type LibraryStatus } from "./review-text";
 
-// Imports a legal reviewer's copy of the clause library download (.xlsx): a
+// Imports a legal reviewer's copy of the clause library download (.xlsx, or
+// one sheet of it saved as .csv): a
 // view and comment per clause, which become ClauseReview rows keyed by the
 // wording, set the status of library versions, and (from a "Clauses to add"
 // sheet) new draft wording. The wording lives only in the database.
@@ -19,12 +21,25 @@ const decode = (s: string) =>
 const textRuns = (xml: string) => [...xml.matchAll(/<t[^>]*>([\s\S]*?)<\/t>/g)].map((t) => decode(t[1])).join("");
 const colIndex = (ref: string) => [...ref].reduce((n, ch) => n * 26 + ch.charCodeAt(0) - 64, 0) - 1;
 
+// A CSV saved from Excel is UTF-8 (often with a byte order mark) or, from
+// older versions, Windows-1252.
+function csvText(buffer: Buffer): string {
+  try {
+    return new TextDecoder("utf-8", { fatal: true }).decode(buffer);
+  } catch {
+    return new TextDecoder("windows-1252").decode(buffer);
+  }
+}
+
+const isZip = (b: Buffer) => b.length > 3 && b[0] === 0x50 && b[1] === 0x4b && b[2] === 0x03 && b[3] === 0x04;
+
 async function readSheets(buffer: Buffer): Promise<Sheet[]> {
+  if (!isZip(buffer)) return [{ name: "CSV", rows: parseCsv(csvText(buffer)) }];
   let zip: JSZip;
   try {
     zip = await JSZip.loadAsync(buffer);
   } catch {
-    throw new IngestError("This is not an Excel workbook (.xlsx).");
+    throw new IngestError("This is not an Excel workbook (.xlsx) or a CSV file.");
   }
   const shared = [...((await zip.file("xl/sharedStrings.xml")?.async("string")) ?? "").matchAll(/<si>([\s\S]*?)<\/si>/g)].map((m) => textRuns(m[1]));
   const workbook = (await zip.file("xl/workbook.xml")?.async("string")) ?? "";
@@ -66,12 +81,14 @@ const nameIn = (h: string) => /\(([^)]+)\)/.exec(h)?.[1]?.trim() ?? "";
 export type ParsedReview = {
   reviews: { text: string; kind: string; view: ClauseView | ""; severity: string; note: string; issues: string; reviewer: string }[];
   additions: { name: string; useIn: string; why: string; text: string; priority: string }[];
+  withoutView: boolean; // a clause list with no view column: the plain library download, not a review
 };
 
 export async function parseReviewWorkbook(buffer: Buffer): Promise<ParsedReview> {
   const sheets = await readSheets(buffer);
   const reviews: ParsedReview["reviews"] = [];
   const additions: ParsedReview["additions"] = [];
+  let withoutView = false;
   for (const sheet of sheets) {
     const lib = table(sheet, [/^full text$/i, /view/i]);
     if (lib) {
@@ -95,6 +112,7 @@ export async function parseReviewWorkbook(buffer: Buffer): Promise<ParsedReview>
       }
       continue;
     }
+    if (table(sheet, [/^full text$/i])) withoutView = true;
     const add = table(sheet, [/^clause$/i, /starter wording|suggested wording/i]);
     if (add) {
       const { header } = add;
@@ -106,7 +124,7 @@ export async function parseReviewWorkbook(buffer: Buffer): Promise<ParsedReview>
       }
     }
   }
-  return { reviews, additions };
+  return { reviews, additions, withoutView: withoutView && !reviews.length };
 }
 
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 80);
@@ -115,6 +133,8 @@ const rank = (r: { view: string; note: string }) => (r.view ? 2 : 0) + (r.note ?
 
 export async function importClauseReview(parsed: ParsedReview, source: string, importedBy: string) {
   if (!parsed.reviews.length && !parsed.additions.length) {
+    if (parsed.withoutView)
+      throw new IngestError('This is the clause library download without a reviewer\'s views. Add a "View" column (Use as is, Use with changes, Not for NLF use) and a comments column, then import it again.');
     throw new IngestError('This workbook has no reviewed clauses: it needs a sheet with "Full text" and a view column (as in the clause library download with a reviewer\'s view added), or a "Clauses to add" sheet.');
   }
   const now = new Date();
@@ -125,10 +145,13 @@ export async function importClauseReview(parsed: ParsedReview, source: string, i
     const had = byKey.get(key);
     if (!had || rank(r) > rank(had)) byKey.set(key, r);
   }
-  for (const [textKey, r] of byKey) {
+  // in batches: a full review has a couple of thousand rows, and one round
+  // trip each is slow against a hosted database
+  const writes = [...byKey].map(([textKey, r]) => {
     const data = { view: r.view, severity: r.severity, note: r.note, issues: r.issues, reviewer: r.reviewer, reviewedOn: now, source };
-    await prisma.clauseReview.upsert({ where: { textKey }, create: { textKey, ...data }, update: data });
-  }
+    return prisma.clauseReview.upsert({ where: { textKey }, create: { textKey, ...data }, update: data });
+  });
+  for (let i = 0; i < writes.length; i += 200) await prisma.$transaction(writes.slice(i, i + 200));
 
   // library versions take the reviewer's view as their status
   const counts = { approved: 0, reference: 0, not_for_use: 0, usLaw: 0 };

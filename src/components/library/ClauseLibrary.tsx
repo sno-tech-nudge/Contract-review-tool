@@ -262,8 +262,8 @@ export function ClauseLibrary({
   };
 
   const importFiles = async (list: FileList | File[]) => {
-    const files = [...list].filter((f) => /\.(pdf|xlsx)$/i.test(f.name));
-    if (!files.length) return toast("Clause libraries are imported from PDF files, and legal reviews from the reviewed download (.xlsx)", "error");
+    const files = [...list].filter((f) => /\.(pdf|xlsx|csv)$/i.test(f.name));
+    if (!files.length) return toast("Clause libraries are imported from PDF files, and legal reviews from the reviewed download (.xlsx or .csv)", "error");
     let added = 0;
     let updated = 0;
     const failed: string[] = [];
@@ -331,7 +331,7 @@ export function ClauseLibrary({
         <input
           ref={input}
           type="file"
-          accept="application/pdf,.pdf,.xlsx"
+          accept="application/pdf,.pdf,.xlsx,.csv,text/csv"
           multiple
           hidden
           onChange={(e) => {

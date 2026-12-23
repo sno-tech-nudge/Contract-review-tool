@@ -543,9 +543,10 @@ export const LEGAL_RULES: LegalRule[] = [
     severity: "important",
     appliesWhen: "Every contract",
     applies: () => true,
-    recommendation: "Provide for amicable resolution first, then arbitration seated in an Indian city (or the courts of that city).",
+    recommendation:
+      "Provide for amicable resolution first (or mediation under the Mediation Act, 2023), then arbitration by a sole arbitrator seated in an Indian city, appointed under section 11 if the parties cannot agree, or the courts of that city; keep a carve-out for urgent interim relief.",
     evaluate: (c) => {
-      const foreignSeat = c.doc.find(/(?:seat|venue|place) of (?:the )?arbitration[^.]{0,60}(?:london|singapore|new york|geneva|paris|hong kong|washington|stockholm|dubai)|(?:courts?|tribunals?) (?:of|at|in) (?:london|singapore|new york|england|geneva|washington|the united states)/i);
+      const foreignSeat = c.doc.find(/(?:seat|venue|place) of (?:the )?arbitration[^.]{0,60}(?:london|singapore|new york|geneva|paris|hong kong|washington|stockholm|dubai)|(?:courts?|tribunals?) (?:of|at|in) (?:london|singapore|new york|england|geneva|washington|the united states)|american arbitration association|\bjams\b/i);
       if (foreignSeat) return issue("Disputes would be resolved outside India.", foreignSeat);
       const forum = c.doc.find(/arbitrat|jurisdiction of (?:the )?courts?|courts? (?:at|of|in) [a-z]+/i);
       if (forum) return pass("A dispute forum is set out.", forum);

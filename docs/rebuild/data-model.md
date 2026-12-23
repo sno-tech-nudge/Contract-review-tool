@@ -31,7 +31,7 @@ Paths are relative to the repository root.
 | accuracy | `src/lib/learning/accuracy.ts` |
 | events | `src/lib/learning/events.ts` |
 | library | `src/lib/library/index.ts` |
-| review-import | `src/lib/library/review-import.ts` (a legal reviewer's .xlsx; `importClauseReview`, `setLibraryStatus`) |
+| review-import | `src/lib/library/review-import.ts` (a legal reviewer's .xlsx or .csv; `importClauseReview`, `setLibraryStatus`) |
 | review-text | `src/lib/library/review-text.ts` (statuses, views, masking, `clauseTextKey`; pure) |
 | load | `src/lib/library/load.ts` (`loadLibrary`: the clause library page and its CSV download) |
 | custom | `src/lib/library/custom.ts`, `custom-input.ts` |
@@ -681,7 +681,7 @@ In `prisma/migrations/`, applied in order by `prisma migrate deploy` during ever
 
 | Rule key | Produced by | Variable part |
 | --- | --- | --- |
-| `legal:<ruleId>` | `runLegalCheck` (`src/lib/checks/legal/index.ts`) | A legal rule id: the 34 in `rules.ts` (for example `fcra-account`, `csr-unspent`, `dpdp-consent`, `stamp-duty`, `posh`) the 12 in `aic.ts` (for example `aic-signatory`, `aic-equity`), the 15 in `nudge.ts` (for example `nudge-objects`, `nudge-brand-use`), the 15 in `approach.ts` (for example `exec-esign-property`, `related-party`, `us-expressions`), the 21 in `position.ts` (for example `risk-indemnity-side`, `nfp-donor-flow-down`, `drafting-severability`) and the 7 in `checklists.ts` (`checklist-nda`, `checklist-service`, `checklist-lease`, `checklist-grant-receiving`, `checklist-grant-giving`, `checklist-mou`, `checklist-employment`): 104 in all. Full list in `knowledge.json` (`legalRules[].id`) |
+| `legal:<ruleId>` | `runLegalCheck` (`src/lib/checks/legal/index.ts`) | A legal rule id: the 34 in `rules.ts` (for example `fcra-account`, `csr-unspent`, `dpdp-consent`, `stamp-duty`, `posh`) the 12 in `aic.ts` (for example `aic-signatory`, `aic-equity`), the 15 in `nudge.ts` (for example `nudge-objects`, `nudge-brand-use`), the 17 in `approach.ts` (for example `exec-esign-property`, `related-party`, `us-expressions`, `dpdp-foreign-privacy`, `risk-indemnity-wrong-party`), the 21 in `position.ts` (for example `risk-indemnity-side`, `nfp-donor-flow-down`, `drafting-severability`) and the 7 in `checklists.ts` (`checklist-nda`, `checklist-service`, `checklist-lease`, `checklist-grant-receiving`, `checklist-grant-giving`, `checklist-mou`, `checklist-employment`): 106 in all. Full list in `knowledge.json` (`legalRules[].id`) |
 | `bp:missing:<clauseType>` | boilerplate, missing expected clause | clause type key |
 | `bp:wording:<clauseType>` | boilerplate, wording compared with standard (pass or warning) | clause type key of the contract's clause |
 | `bp:unfamiliar` | boilerplate, clause unlike anything in the repository or library | none |

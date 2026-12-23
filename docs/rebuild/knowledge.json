@@ -2102,7 +2102,7 @@
       "appliesWhen": "Every contract",
       "entity": null,
       "checks": null,
-      "recommendation": "Provide for amicable resolution first, then arbitration seated in an Indian city (or the courts of that city)."
+      "recommendation": "Provide for amicable resolution first (or mediation under the Mediation Act, 2023), then arbitration by a sole arbitrator seated in an Indian city, appointed under section 11 if the parties cannot agree, or the courts of that city; keep a carve-out for urgent interim relief."
     },
     {
       "id": "ethics-anti-bribery",
@@ -2585,6 +2585,30 @@
       "recommendation": "Use the DPDP Act's terms (personal data, Data Fiduciary, Data Processor, personal data breach) alongside or instead of the older ones."
     },
     {
+      "id": "dpdp-foreign-privacy",
+      "ruleKey": "legal:dpdp-foreign-privacy",
+      "law": "DPDP",
+      "title": "Data clause written for foreign privacy law",
+      "reference": "Digital Personal Data Protection Act, 2023 and DPDP Rules, 2025: personal data processed in India is governed by the Data Fiduciary and Data Processor roles, processing on instructions, reasonable security safeguards and notice of a personal data breach; HIPAA, the GDPR and US state privacy laws do not apply to it as such",
+      "severity": "important",
+      "appliesWhen": "Contracts whose data terms rely on HIPAA, the GDPR or US privacy-law concepts",
+      "entity": null,
+      "checks": "Flags HIPAA, \"protected health information\", the GDPR, the CCPA and similar foreign privacy terms.",
+      "recommendation": "Align the data clause with the DPDP Act, 2023 and DPDP Rules, 2025: who is the Data Fiduciary and who the Data Processor, processing only on instructions, safeguards, notice of a breach within a fixed time, and return or deletion at the end. Keep GDPR terms only where EU personal data is really processed."
+    },
+    {
+      "id": "risk-indemnity-wrong-party",
+      "ruleKey": "legal:risk-indemnity-wrong-party",
+      "law": "RISK",
+      "title": "Indemnity that protects the party giving it",
+      "reference": "Indian Contract Act, 1872, s.124: an indemnity is a promise to save the other party from loss; one that covers the indemnifier's own losses protects nobody",
+      "severity": "important",
+      "appliesWhen": "Contracts where a party indemnifies against losses incurred by that same party",
+      "entity": null,
+      "checks": "Flags wording such as \"the Incubatee shall indemnify ... against losses incurred by the Incubatee\", where the party protected is the party giving the indemnity.",
+      "recommendation": "Name the right party: the indemnity should cover losses incurred by the party being protected (for example us), not by the party giving it. Check other contracts signed on the same template."
+    },
+    {
       "id": "contract-remedies",
       "ruleKey": "legal:contract-remedies",
       "law": "CONTRACT",
@@ -2649,7 +2673,7 @@
       "ruleKey": "legal:us-expressions",
       "law": "FOREIGN",
       "title": "US-law expressions",
-      "reference": "Drafting for Indian law: US terms such as certified mail or nationally recognised couriers have no settled meaning in India (FCPA or OFAC references are fine where intended)",
+      "reference": "Drafting for Indian law: US terms such as certified mail or nationally recognised couriers have no settled meaning in India, and notice by facsimile is outdated (FCPA or OFAC references are fine where intended)",
       "severity": "drafting",
       "appliesWhen": "Contracts that use US drafting expressions",
       "entity": null,

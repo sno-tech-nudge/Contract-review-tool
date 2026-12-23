@@ -5,6 +5,7 @@ import { ACCEPTED_TYPES } from "@/lib/extract";
 import { blobEnabled, UPLOAD_PREFIX } from "@/lib/storage";
 
 const XLSX_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+const CSV_TYPES = ["text/csv", "application/vnd.ms-excel"];
 
 // Issues short-lived tokens so the browser can upload a contract straight to
 // the private Blob store. The proxy (sign-in check) protects this route.
@@ -16,10 +17,10 @@ export async function POST(request: Request) {
       body,
       request,
       onBeforeGenerateToken: async (pathname) => {
-        // .xlsx only for the clause library's legal review import (/api/library checks the role)
-        if (!pathname.startsWith(UPLOAD_PREFIX) || !/\.(pdf|docx|txt|xlsx)$/i.test(pathname)) throw new Error("Only PDF, Word, text or reviewed clause library (.xlsx) files can be uploaded.");
+        // .xlsx and .csv only for the clause library's legal review import (/api/library checks the role)
+        if (!pathname.startsWith(UPLOAD_PREFIX) || !/\.(pdf|docx|txt|xlsx|csv)$/i.test(pathname)) throw new Error("Only PDF, Word, text or reviewed clause library (.xlsx or .csv) files can be uploaded.");
         return {
-          allowedContentTypes: [...Object.values(ACCEPTED_TYPES), XLSX_TYPE],
+          allowedContentTypes: [...Object.values(ACCEPTED_TYPES), XLSX_TYPE, ...CSV_TYPES],
           maximumSizeInBytes: MAX_UPLOAD_BYTES,
           addRandomSuffix: true,
         };

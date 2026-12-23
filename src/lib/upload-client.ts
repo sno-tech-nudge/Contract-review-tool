@@ -8,6 +8,7 @@ const CONTENT_TYPES: Record<string, string> = {
   docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
   txt: "text/plain",
   xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", // a legal review of the clause library
+  csv: "text/csv", // the same review saved as CSV
 };
 const contentTypeFor = (file: File) => CONTENT_TYPES[file.name.split(".").pop()?.toLowerCase() ?? ""] ?? (file.type || undefined);
 

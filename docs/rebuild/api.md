@@ -270,7 +270,7 @@ Source: `src/app/api/upload/route.ts`. Any signed-in user. Issues a short-lived 
 
 - If Blob is not configured: `400 { error: "Direct uploads are not configured." }`.
 - Request body: the `@vercel/blob` `HandleUploadBody`. The browser sends `{ "type": "blob.generate-client-token", "payload": { "pathname": string, "clientPayload": string | null, "multipart": boolean } }`. The body is read with `request.json()` without a fallback, so malformed JSON gives an unhandled 500.
-- Rules applied in `onBeforeGenerateToken`: `pathname` must start with `uploads/` and end in `.pdf`, `.docx`, `.txt` or `.xlsx` (case-insensitive), else `400 { error: "Only PDF, Word, text or reviewed clause library (.xlsx) files can be uploaded." }`. `.xlsx` is there only for the clause library's legal review import; `POST /api/library` checks the role, and the contract ingest routes refuse it as an unsupported file. The token allows only the MIME types above plus `application/vnd.openxmlformats-officedocument.spreadsheetml.sheet`, at most 25 MB, and adds a random suffix to the pathname. The token is valid for one hour (library default).
+- Rules applied in `onBeforeGenerateToken`: `pathname` must start with `uploads/` and end in `.pdf`, `.docx`, `.txt`, `.xlsx` or `.csv` (case-insensitive), else `400 { error: "Only PDF, Word, text or reviewed clause library (.xlsx or .csv) files can be uploaded." }`. `.xlsx` and `.csv` are there only for the clause library's legal review import; `POST /api/library` checks the role, and the contract ingest routes refuse it as an unsupported file. The token allows only the MIME types above plus `application/vnd.openxmlformats-officedocument.spreadsheetml.sheet`, `text/csv` and `application/vnd.ms-excel`, at most 25 MB, and adds a random suffix to the pathname. The token is valid for one hour (library default).
 - Response: `200 { "type": "blob.generate-client-token", "clientToken": string }`.
 - No `onUploadCompleted` callback is registered, so Vercel never calls back. A `blob.upload-completed` body would require a valid `x-vercel-signature` and would anyway be blocked by the middleware (no cookie).
 - Any other error: `400 { error: <message> }` or `"Upload failed."`.
@@ -554,15 +554,15 @@ Response: `200 { "ok": true }`.
 
 #### POST /api/library
 
-Source: `src/app/api/library/route.ts`. `maxDuration = 300`. Imports one clause-library PDF export (standard and alternative wording per topic), or a legal reviewer's copy of the library download saved as `.xlsx` (a view and comment per clause, and optionally clauses to add). The file name's extension decides which.
+Source: `src/app/api/library/route.ts`. `maxDuration = 300`. Imports one clause-library PDF export (standard and alternative wording per topic), or a legal reviewer's copy of the library download saved as `.xlsx`, or one of its sheets saved as `.csv` (a view and comment per clause, and optionally clauses to add). The file name's extension decides which.
 
-Request: contract upload (section 3.1); no extra fields. The file name must end in `.pdf` or `.xlsx`.
+Request: contract upload (section 3.1); no extra fields. The file name must end in `.pdf`, `.xlsx` or `.csv`.
 
 **A PDF** (any signed-in user):
 
 Errors:
 
-- `422 "Clause libraries are imported from PDF exports, and legal reviews from the reviewed download (.xlsx)."` (neither extension).
+- `422 "Clause libraries are imported from PDF exports, and legal reviews from the reviewed download (.xlsx or .csv)."` (none of the extensions).
 - `422 "\"<file name>\" does not look like a clause library export: it has no \"Standard Clause\" or \"Alternative Clauses\" sections."`
 - Section 3.3 for other failures.
 
@@ -570,9 +570,9 @@ Side effects (`importLibrary` in `src/lib/library/index.ts`): for each topic and
 
 Response: `200 { "added": number, "updated": number, "topics": number, "usLaw": number }`.
 
-**An .xlsx legal review** (admins and legal reviewers only; checked with `currentUser()` after the upload is read: a `null` user or a `member` gets `403 { error: "Only admin and legal accounts can import a legal review." }`, and the uploaded blob is still deleted):
+**An .xlsx or .csv legal review** (admins and legal reviewers only; checked with `currentUser()` after the upload is read: a `null` user or a `member` gets `403 { error: "Only admin and legal accounts can import a legal review." }`, and the uploaded blob is still deleted):
 
-Parsing and storing are in review-engine.md 18.6 (`parseReviewWorkbook`, `importClauseReview`). Errors: `422 "This is not an Excel workbook (.xlsx)."`; `422` when no sheet has a "Full text" and a view column and none is a "Clauses to add" sheet; section 3.3 for other failures.
+Parsing and storing are in review-engine.md 18.6 (`parseReviewWorkbook`, `importClauseReview`). Errors: `422 "This is not an Excel workbook (.xlsx) or a CSV file."` (a file starting like a zip that does not open); `422` with "This is the clause library download without a reviewer's views. Add a \"View\" column (Use as is, Use with changes, Not for NLF use) and a comments column, then import it again." when a sheet has "Full text" but no view column; `422` when no sheet has a "Full text" and a view column and none is a "Clauses to add" sheet; section 3.3 for other failures.
 
 Side effects: upserts one `ClauseReview` per distinct wording (by `textKey`); sets `status`, `reviewNote`, `approvedBy`, `approvedOn` (and possibly `jurisdiction = "us"`) on every `LibraryClause` whose wording has a review with a view; creates or updates `draft` `LibraryClause` rows (key `review|<slug>`) from a "Clauses to add" sheet, without training examples; logs one `library` learning event. The workbook is not stored.
 
@@ -988,7 +988,7 @@ Derives: one row per (rule key, contract type) with votes or an override: `title
 | PATCH | `/api/repository/:id` | Edit repository contract details |
 | DELETE | `/api/repository/:id` | Remove a repository contract |
 | PATCH | `/api/clauses/:id` | Correct a clause type |
-| POST | `/api/library` | Import a clause-library PDF, or a legal review (.xlsx; admin and legal) |
+| POST | `/api/library` | Import a clause-library PDF, or a legal review (.xlsx or .csv; admin and legal) |
 | GET | `/api/library/export` | Download the clause library as CSV |
 | PATCH | `/api/library/:id` | Correct a library clause, or change its status (admin and legal) |
 | DELETE | `/api/library/:id` | Remove a library clause |
@@ -1051,5 +1051,5 @@ These are observations about the current code, listed so the rebuild can decide 
 17. **Sessions cannot be revoked.** Sign-out deletes only the browser cookie; there is no server-side session list, and changing a password (through a new setup link) does not end existing sessions. The signing key falls back to a value derived from `APP_PASSWORD` when `AUTH_SECRET` is unset, so changing the team password then signs everyone out.
 18. **The export holds everything in memory.** `buildExport` reads every row and every stored file before the zip stream starts, within a 300-second limit; the code comment points large stores to `npm run export`.
 19. **Any signed-in user can download any stored file** by document id, review or repository alike. This matches a single-team tool but needs a decision if the ERP has finer permissions.
-20. **`.xlsx` goes through direct upload too.** `POST /api/upload` issues tokens for `.xlsx` names and `src/lib/upload-client.ts` sends them as `application/vnd.openxmlformats-officedocument.spreadsheetml.sheet`, so a legal review reaches `POST /api/library` on Vercel as well as locally. Only that route reads workbooks.
+20. **`.xlsx` and `.csv` go through direct upload too.** `POST /api/upload` issues tokens for `.xlsx` and `.csv` names and `src/lib/upload-client.ts` sends them as `application/vnd.openxmlformats-officedocument.spreadsheetml.sheet` and `text/csv`, so a legal review reaches `POST /api/library` on Vercel as well as locally. Only that route reads workbooks.
 21. **Legal reviews cannot be removed or edited in the app.** `ClauseReview` rows are only written by an import (a later import of the same wording overwrites the row); there is no endpoint to list, change or delete them.
