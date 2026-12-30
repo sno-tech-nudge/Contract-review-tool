@@ -64,7 +64,7 @@ Work in this order, and review every clause from our side:
 
 6. The not-for-profit lens. Our funders' terms (reporting, audit, use of funds, branding, data, refunds) must flow down to whoever spends the money; we must be able to use information for donor reporting and impact work; restrict use of funds for political or religious activity rather than banning affiliation; safeguarding where programme participants, children or vulnerable people are involved; beneficiary data protected and returned to us; records kept long enough for statutory, FCRA and donor audits; anti-bribery, sanctions and conflict-of-interest checks in proportion.
 
-The message also lists the points to check for this type of contract.
+The message also lists the points to check for this type of contract and, when our legal reviewer has commented on clauses like the ones here, what they asked for. Those comments were made on other wording: read each clause with them in mind, and raise a point only where this contract's own words have the same problem.
 
 Severity: critical for what must be fixed before signing; important for what should be fixed; drafting for grammar and consistency; confirm for a fact you cannot verify (an address, a registration, who signs). Never correct a fact: mark it confirm.
 
@@ -94,7 +94,7 @@ export const TYPE_CHECKLIST: Record<string, string> = {
   incubation: "What support we give and what the incubatee owes; any equity, revenue share or fee and its basis; use of funds and reporting; IP in what the incubatee builds stays with them unless agreed; confidentiality; exit and wind-down; no promise of further funding.",
 };
 
-export type AiReviewInput = { title: string; contractType: string; entity?: string; text: string; findings: Finding[]; deal?: DealSummary };
+export type AiReviewInput = { title: string; contractType: string; entity?: string; text: string; findings: Finding[]; deal?: DealSummary; lens?: string };
 
 export function reviewMessage(input: AiReviewInput): string {
   const existing = input.findings
@@ -113,7 +113,7 @@ export function reviewMessage(input: AiReviewInput): string {
       ].join("\n")
     : "";
   const checklist = TYPE_CHECKLIST[input.contractType];
-  return `Contract title: ${input.title}\nDetected type: ${input.contractType}\nSigning entity: ${entity}${understood ? `\n\nWhat the automated checks understood of the deal:\n${understood}` : ""}${checklist ? `\n\nPoints to check for this type of contract: ${checklist}` : ""}\n\nAutomated findings already reported:\n${existing || "(none)"}\n\n<contract>\n${input.text}\n</contract>`;
+  return `Contract title: ${input.title}\nDetected type: ${input.contractType}\nSigning entity: ${entity}${understood ? `\n\nWhat the automated checks understood of the deal:\n${understood}` : ""}${checklist ? `\n\nPoints to check for this type of contract: ${checklist}` : ""}${input.lens ? `\n\nWhat our legal reviewer asks for in clauses like these:\n${input.lens}` : ""}\n\nAutomated findings already reported:\n${existing || "(none)"}\n\n<contract>\n${input.text}\n</contract>`;
 }
 
 // Letters and digits only, so line breaks, curly quotes, dashes and spacing

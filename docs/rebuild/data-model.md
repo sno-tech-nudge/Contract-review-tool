@@ -31,7 +31,9 @@ Paths are relative to the repository root.
 | accuracy | `src/lib/learning/accuracy.ts` |
 | events | `src/lib/learning/events.ts` |
 | library | `src/lib/library/index.ts` |
-| review-import | `src/lib/library/review-import.ts` (a legal reviewer's .xlsx or .csv; `importClauseReview`, `setLibraryStatus`) |
+| review-import | `src/lib/library/review-import.ts` (a clause list or legal review, .xlsx or .csv; `importClauseReview`, `setLibraryStatus`) |
+| lens | `src/lib/library/lens.ts` (pure), `lens-load.ts` (`loadLens`: the review lens, for the AI review and `/learning`) |
+| intake | `src/lib/intake/place.ts` (files from a folder; writes through ingest, library and review-import) |
 | review-text | `src/lib/library/review-text.ts` (statuses, views, masking, `clauseTextKey`; pure) |
 | load | `src/lib/library/load.ts` (`loadLibrary`: the clause library page and its CSV download) |
 | custom | `src/lib/library/custom.ts`, `custom-input.ts` |
@@ -304,9 +306,11 @@ A legal reviewer's view of one clause wording, wherever it appears: a library ve
 | --- | --- | --- | --- | --- | --- |
 | `id` | text | cuid | Primary key | review-import | not read |
 | `textKey` | text | none | `clauseTextKey(wording)`, unique; see "Other keys" under "Identifiers" | review-import (upsert key) | run (`runReview`), load (`loadLibrary`) |
-| `view` | text | `''` | `use` ("Use as is"), `change` ("Use with changes"), `not_for_use` ("Not for our use"), `update` ("Update if reused"), or `''` when the row had no view. Read from the view cell by `readView` (`K.clauseLibraryReview.reviewerViews`) | review-import | run (rows with `view` other than `use` only), boilerplate (reused-wording finding, suggestion note), load (badge text on `/library` and in the CSV) |
+| `view` | text | `''` | `use` ("Use as is"), `change` ("Use with changes"), `not_for_use` ("Not for our use"), `update` ("Update if reused"), or `''` when the row had no view. Read from the view cell by `readView` (`K.clauseLibraryReview.reviewerViews`) | review-import | run (rows with a `view` other than `use` and a `note` only), lens, boilerplate (reused-wording finding, suggestion note), load (badge text on `/library` and in the CSV) |
 | `severity` | text | `''` | The review's severity cell, lower-cased (the reviewer's scale: critical, important, drafting, clarification); free text, not validated | review-import | not read (export only) |
 | `note` | text | `''` | The legal reviewer's comment on the wording | review-import | boilerplate (suggestion note and finding detail, only when `view` is set and not `use`), load (`/library`, CSV "Legal review note") |
+| `clauseType` | text | `''` | The clause type the row was listed under (a clause type key), or `''` | review-import | lens (grouping), boilerplate (compares only clauses of that type) |
+| `text` | text | `''` | The wording, personal and bank details masked | review-import | boilerplate (recognises the wording in a contract when the contract it came from is not in the repository) |
 | `issues` | text | `''` | Other review comments on the row (a "Review comments" column) | review-import | not read after import (the import itself reads the sheet cell to flag US law) |
 | `reviewer` | text | `''` | The name in brackets in the comment column's header (else the view or review comments header) | review-import | run, load (carried but not shown) |
 | `reviewedOn` | timestamp | null | When the import ran | review-import | not read |
@@ -672,6 +676,7 @@ In `prisma/migrations/`, applied in order by `prisma migrate deploy` during ever
 | `0013_status_and_expiry` | `Document.status`, `expiresOn`, `expirySource`, `expiryQuote` (text, default `''`), `expiryPage` (integer, default 0); `RegisterEntry.expiresOn` (text, default `''`). Data: non-template repository documents → `status = 'signed'`; register `active` and `ended` → `signed` (an `ended` row gets "Ended" added to its remarks unless they already say ended, closed, expired or terminated), `pending` → `signing` |
 | `0014_review_severities` | data and defaults only: severities move to the scale of the team's legal review approach. `BusinessRule.severity`, `LegalRuleSetting.severity`, `MissedIssue.severity` and `CustomClause.severity`: `high` and `medium` → `important`, `low` → `drafting` (other values kept). `Review.resultJson`: every `"severity":"high"` or `"medium"` and every `"originalSeverity":"high"` or `"medium"` → `"important"`, `"low"` → `"drafting"` (a regular-expression rewrite of the JSON text, only on rows that contain one). Defaults of `BusinessRule.severity`, `MissedIssue.severity` and `CustomClause.severity` → `'important'` |
 | `0015_library_review` | `LibraryClause.status` (text, default `'reference'`), `approvedBy` (text, default `''`), `approvedOn` (timestamp, nullable), `reviewNote` (text, default `''`); `ClauseReview` with a unique index on `textKey`. Every library version that existed before takes the default `reference`, so none is offered as wording until it is approved (by a legal review import or on the page) |
+| `0016_clause_review_wording` | `ClauseReview.clauseType` and `ClauseReview.text` (text, default `''`). Rows from before stay empty, and add nothing to the review lens, until the reviewed list is imported again |
 
 ## Identifiers that must survive a migration
 

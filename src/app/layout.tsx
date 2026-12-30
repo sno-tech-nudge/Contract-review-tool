@@ -3,6 +3,7 @@ import Link from "next/link";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { NavLinks } from "@/components/NavLinks";
+import { IntakeProvider } from "@/components/intake/IntakeProvider";
 import { ToastProvider } from "@/components/Toast";
 import { SiteFooter } from "@/components/help/SiteFooter";
 import { aiEnabled, aiModel } from "@/lib/ai/provider";
@@ -67,7 +68,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               You are signed in with the team password. <Link href="/team">Create your own admin account</Link> so everyone can sign in as themselves.
             </div>
           )}
-          {children}
+          <IntakeProvider>{children}</IntakeProvider>
           {!isPublic && <SiteFooter />}
         </ToastProvider>
       </body>

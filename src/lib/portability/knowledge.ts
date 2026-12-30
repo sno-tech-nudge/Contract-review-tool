@@ -17,6 +17,9 @@ import { MODEL_CLAUSES, MODEL_CLAUSE_SOURCE } from "../checks/model-clauses";
 import { ALIGNED, DIFFERENT, LIBRARY_MATCH, REUSED } from "../checks/boilerplate";
 import { ROLE_NAMES, WE_ARE_PAID, WE_PAY } from "../checks/legal/position";
 import { CHECKLISTS } from "../checks/legal/checklists";
+import { LENS_HOUSEKEEPING, LENS_LIMITS } from "../library/lens";
+import { CONTRACT_SCORE } from "../intake/recognise";
+import { INTAKE_LIMITS, READABLE } from "../intake/unpack";
 import { CLAUSE_VIEW_LABEL, LIBRARY_STATUS_LABEL, LIBRARY_STATUS_MEANING, MASK, MASKS } from "../library/review-text";
 import { FILL_SLACK, MAX_CELLS, MIN_CHANGED_WORDS, TURNING_WORDS } from "../text/variable";
 import { DIFFERENT as CUSTOM_DIFFERENT, PRESENT as CUSTOM_PRESENT, SEVERITIES } from "../library/custom";
@@ -157,13 +160,29 @@ export function knowledgeCatalogue() {
       defaultStatus: "reference: imported clause packs are not approved until a legal reviewer or an admin or legal account approves them",
       reviewerViews: CLAUSE_VIEW_LABEL,
       importFormat:
-        "a copy of the clause library download (.xlsx) with a view column ('Use as is', 'Use with changes', 'Not for … use', 'Update if reused') and a comments column whose header names the reviewer in brackets; a sheet with 'Clause' and 'Suggested starter wording' columns adds draft clauses",
+        "the clause library download (.xlsx or .csv), with or without a view column ('Use as is', 'Use with changes', 'Not for … use', 'Update if reused') and a comments column whose header names the reviewer in brackets; only 'Full text' is required; a sheet with 'Clause' and 'Suggested starter wording' columns adds draft clauses",
+      newClauses: "library rows (Kind 'Library: …', or no Kind column) whose wording is not known are added, with the status of the reviewer's view, else of the Status column, else draft; a row naming a version the library has with new wording replaces it and goes back to draft unless it has a view; wording from contracts, starter wording and team clauses is never added; every added clause trains the clause classifier",
+      corrections: "a changed Clause type or Applies to on a row with a view or comment is taken as the reviewer's correction, unless someone corrected that clause in the tool",
+      reviewLens: {
+        source: "the comments of reviewed wording that has a view, grouped by clause type (not 'other'), sentences about keeping the library tidy left out",
+        housekeeping: LENS_HOUSEKEEPING.source,
+        order: "points on wording to change first, then wording fine as it is, then wording we do not use; most often said first",
+        limits: LENS_LIMITS,
+        usedBy: ["the reused-wording finding (word matching against the reviewed wording itself)", "the AI review message, for the clause types the contract has", "the Learning page"],
+      },
       viewToStatus: { "Use as is": "approved", "Use with changes": "reference (note kept)", "Not for our use": "not_for_use", "Update if reused": "reference (note kept)" },
       textKey: "FNV-style 64-bit hash of the wording's lower-case letters and digits after masking, so the same wording matches across the library, downloads and stored contracts",
       mask: { replacement: MASK, patterns: MASKS.map((m) => m.source) },
       maskedWhere: ["clauses from past contracts on the clause library page", "the clause library download", "wording suggested from past contracts in reviews"],
       suggestionOrder: ["approved template in the repository", "approved library version (one for this kind of contract first)", "our past drafting", "a legal reviewer's draft", "starter wording"],
-      reusedWording: { threshold: REUSED, rule: "a contract clause this close in words to a library version marked not for our use (important) or needing changes, or to a past contract's clause the reviewer commented on (drafting), gets a finding with the reviewer's note; rule keys lib:review:not_for_use | change | update" },
+      reusedWording: { threshold: REUSED, rule: "a contract clause this close in words to a library version marked not for our use (important) or needing changes, or to a past contract's clause the reviewer commented on (drafting; recognised from the list even when that contract is not in the repository), gets a finding with the reviewer's note; rule keys lib:review:not_for_use | change | update" },
+    },
+    folderIntake: {
+      limits: INTAKE_LIMITS,
+      readable: READABLE.source,
+      sorting: ["clause spreadsheet: clause library (admin and legal accounts)", "clause library PDF: clause library", "contract: repository, type and entity detected and not learned from", "already in the repository (same name and size, or same text): left out", "anything else: left out with the reason, and a person can add it anyway"],
+      contractScore: { needed: CONTRACT_SCORE, extraWhenItLooksLikeAnotherPaper: 2, points: "2 for a contract title in the opening (1 for a mention), 2 for parties, 1 for signature wording, 1 for five uses of 'shall', 2 for four kinds of clause (1 for two)" },
+      kept: "the innermost folder's name becomes a tag; 'draft' in the path sets the draft status",
     },
     contractRegister: {
       natures: NATURES,

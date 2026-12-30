@@ -258,6 +258,14 @@ export function runBoilerplateCheck(input: {
     });
   }
 
+  // Wording the legal reviewer commented on. It is compared with the contract
+  // but left out of the vocabulary above, so it does not shift other scores.
+  const commented = (input.clauseReviews ?? []).flatMap((r) => {
+    if (!r.text || !r.clauseType || r.clauseType === "other" || !r.note || !r.view || r.view === "use") return [];
+    const tokens = dataTokens(r.text);
+    return [{ view: r.view, note: r.note, reviewer: r.reviewer, type: r.clauseType as ClauseType, tokens, vector: idf.vector(withoutSlots(tokens)) }];
+  });
+
   // Whole-document similarity: which repository contracts is this closest to?
   const docTokens = repository.map((d) => withoutSlots(dataTokens(d.text)));
   const selfTokens = withoutSlots(dataTokens(doc.full));
@@ -367,13 +375,26 @@ export function runBoilerplateCheck(input: {
     // the legal review marked not for our use, or to change when reused.
     const libFlag = lib && libScore >= REUSED && (lib.status === "not_for_use" || (lib.status === "reference" && lib.reviewNote)) ? lib : null;
     const repoFlag = best && repoScore >= REUSED ? reviewNote(reviews, bestText) : null;
-    if ((libFlag || repoFlag) && s.type !== "parties" && s.type !== "signatures") {
-      const notForUse = libFlag?.status === "not_for_use" || repoFlag?.view === "not_for_use";
-      const view: ClauseView = libFlag ? (libFlag.status === "not_for_use" ? "not_for_use" : "change") : repoFlag!.view;
+    // or wording from a reviewed list whose contract is not in the repository;
+    // for wording the library holds, its status there (someone may have approved
+    // it since) decides
+    let listFlag: { view: ClauseView; note: string; score: number } | null = null;
+    if (!libFlag && !repoFlag && !(lib && libScore >= REUSED)) {
+      for (const r of commented) {
+        if (!s.types.includes(r.type)) continue;
+        const score = wordScore(i, vector, r);
+        if (score >= REUSED && score > (listFlag?.score ?? 0)) listFlag = { view: r.view as ClauseView, note: r.note, score };
+      }
+    }
+    if ((libFlag || repoFlag || listFlag) && s.type !== "parties" && s.type !== "signatures") {
+      const view: ClauseView = libFlag ? (libFlag.status === "not_for_use" ? "not_for_use" : "change") : (repoFlag ?? listFlag)!.view;
+      const notForUse = view === "not_for_use";
       const where = libFlag
         ? `the clause library's "${libFlag.topic}" (${libFlag.label}), ${Math.round(libScore * 100)}% the same`
-        : `the clause in "${best!.docTitle}", ${Math.round(repoScore * 100)}% the same`;
-      const note = libFlag ? libFlag.reviewNote : repoFlag!.note;
+        : repoFlag
+          ? `the clause in "${best!.docTitle}", ${Math.round(repoScore * 100)}% the same`
+          : `wording from the legal reviewer's list, ${Math.round(listFlag!.score * 100)}% the same`;
+      const note = libFlag ? libFlag.reviewNote : (repoFlag ?? listFlag)!.note;
       const better = pickSuggestion(s.type, repoClauses.filter((c) => c !== best), library, contractType, entity, docScores, reviews);
       findings.push({
         id: `lib-review-${s.position}`, ruleKey: `lib:review:${view}`, check: "boilerplate", category: "Clause library", status: "warning",

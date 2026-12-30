@@ -1,0 +1,26 @@
+{
+  "title": "Kestrel catering agreement",
+  "description": "A clause reuses wording a legal reviewer commented on in an imported list, whose own contract is not in the repository: the reviewer's note becomes a finding (lib:review:change). The second review is about wording this contract does not have.",
+  "pages": [
+    "SERVICE AGREEMENT\n\nThis Agreement is made on 4 May 2026 between The Nudge Institute (\"Client\") and Kestrel Foods Private Limited (\"Service Provider\").\n\n1. Scope\nThe Service Provider shall cook and serve lunch for forty people on each training day at the venue the Client names.\n\n2. Insurance\nFor an event, the Service Provider also insures the hired equipment and the visitors, naming the host as an additional insured person.\n\n3. Payment\nThe Client shall pay INR 20,000 (Indian Rupees twenty thousand only) for each training day within 30 days of a valid GST invoice.\n\n4. Term\nThis Agreement runs from 4 May 2026 to 3 May 2027.\n\n5. Termination\nEither party may end this Agreement by giving thirty days' written notice to the other.\n\n6. Governing law\nThis Agreement is governed by the laws of India and the courts at Bengaluru have jurisdiction."
+  ],
+  "contractType": "service",
+  "clauseReviews": [
+    {
+      "textKey": "fixture-1",
+      "view": "change",
+      "note": "Name the insurer and a minimum sum insured in each event policy.",
+      "reviewer": "Invented Reviewer",
+      "clauseType": "insurance",
+      "text": "For an event, the Kestrel party also insures the hired equipment and the visitors, naming the host as an additional insured person."
+    },
+    {
+      "textKey": "fixture-2",
+      "view": "not_for_use",
+      "note": "Not for us.",
+      "reviewer": "Invented Reviewer",
+      "clauseType": "termination",
+      "text": "The Orchard Labs manager may close the account at any moment without telling anybody why and keeps every advance already received."
+    }
+  ]
+}

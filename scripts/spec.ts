@@ -9,8 +9,9 @@
 // The inputs are fixed so the output is deterministic: no repository (unless
 // the fixture brings its own invented one, e.g. a template), no clause
 // library, custom clauses, feedback or learned models; the three starter
-// business rules; the fixture's own invented contract register, if any; word
-// matching only (no embedding model).
+// business rules; the fixture's own invented contract register, if any; the
+// fixture's own invented clause reviews, if any; word matching only (no
+// embedding model).
 
 import { promises as fs } from "fs";
 import path from "path";
@@ -25,10 +26,11 @@ import type { RegisterRecord } from "../src/lib/register/match";
 import { typeFromRegister } from "../src/lib/register/type";
 import { DocText } from "../src/lib/text/locate";
 import { segment } from "../src/lib/contracts/segment";
+import type { ClauseReviewNote } from "../src/lib/library/review-text";
 import type { RepoDocument } from "../src/lib/checks/boilerplate";
 
 type FixtureRepoDoc = { title: string; contractType: string; entity?: string; isTemplate: boolean; pages: string[] };
-type Fixture = { title: string; description?: string; pages: string[]; contractType?: string; entity?: string; factsJson?: string; counterparty?: string; register?: RegisterRecord[]; repository?: FixtureRepoDoc[] };
+type Fixture = { title: string; description?: string; pages: string[]; contractType?: string; entity?: string; factsJson?: string; counterparty?: string; register?: RegisterRecord[]; repository?: FixtureRepoDoc[]; clauseReviews?: ClauseReviewNote[] };
 
 // a fixture's invented repository, segmented as ingest would store it
 function fixtureRepository(docs: FixtureRepoDoc[] = []): RepoDocument[] {
@@ -94,6 +96,7 @@ export async function runFixture(f: Fixture) {
     counterparty: f.counterparty ?? "",
     repository: fixtureRepository(f.repository),
     library: [],
+    clauseReviews: f.clauseReviews,
     customClauses: [],
     businessRules: starterRules,
     register: f.register ?? [],

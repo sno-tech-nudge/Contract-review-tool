@@ -6,6 +6,8 @@ import { DocText } from "../text/locate";
 import { aiModel, aiProvider } from "./provider";
 import { aiReview } from "./review";
 import { ROLE_LABEL } from "../contracts/role";
+import { lensLines } from "../library/lens";
+import { loadLens } from "../library/lens-load";
 
 async function friendly(err: unknown): Promise<string> {
   if (aiProvider() === "anthropic") {
@@ -26,8 +28,10 @@ export async function addAiReview(reviewId: string): Promise<ReviewResult> {
 
   try {
     const doc = new DocText(JSON.parse(review.document.pagesJson) as string[]);
+    // the legal reviewer's points for the clause types this contract has
+    const lens = lensLines(await loadLens(), result.clauses.map((c) => c.clauseType));
     const [ai, calibration] = await Promise.all([
-      aiReview({ title: review.document.title, contractType: result.contractType, entity: result.entity, text: doc.full, findings: result.findings, deal: result.deal }),
+      aiReview({ lens, title: review.document.title, contractType: result.contractType, entity: result.entity, text: doc.full, findings: result.findings, deal: result.deal }),
       loadCalibration(),
     ]);
     // place each quoted passage on its page

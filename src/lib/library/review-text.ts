@@ -88,4 +88,6 @@ export function clauseTextKey(text: string): string {
 }
 
 // What the review engine needs from a stored review.
-export type ClauseReviewNote = { textKey: string; view: ClauseView | ""; note: string; reviewer: string };
+// With its clause type and wording it is also recognised in a contract when the
+// contract it came from is not in the repository.
+export type ClauseReviewNote = { textKey: string; view: ClauseView | ""; note: string; reviewer: string; clauseType?: string; text?: string };

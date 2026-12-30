@@ -42,6 +42,20 @@ async function syncTrainingExample(clause: { id: string; topic: string; title: s
   });
 }
 
+// The same for many clauses at once, for imports.
+export async function syncTrainingExamples(clauses: { id: string; topic: string; title: string; text: string; clauseType: string }[]) {
+  if (!clauses.length) return;
+  const typed = clauses.filter((c) => c.clauseType !== "other");
+  await prisma.$transaction([
+    prisma.trainingExample.deleteMany({ where: { kind: "clause_type", sourceId: { in: clauses.map((c) => exampleId(c.id)) } } }),
+    prisma.trainingExample.createMany({
+      data: typed.map((c) => ({ kind: "clause_type", sourceId: exampleId(c.id), label: c.clauseType, text: clauseSample(c.title || c.topic, c.text) })),
+    }),
+  ]);
+}
+
+export const librarySlug = slug;
+
 export async function importLibrary(topics: ParsedTopic[], source: string) {
   let added = 0;
   let updated = 0;

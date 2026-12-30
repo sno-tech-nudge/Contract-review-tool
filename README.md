@@ -14,8 +14,8 @@ The contract is shown as a PDF on the left and the review on the right. Clicking
 | --- | --- |
 | **Review** (`/`) | Drop a contract to review; list of recent reviews |
 | **Review workspace** (`/review/[id]`) | Document viewer + risk score, summary, key terms, and findings by check. Change the contract type to re-check, export a printable report, or file the contract into the repository |
-| **Repository** (`/repository`) | The knowledge base and document store. Drag in many files at once, sort into folders by contract type, mark approved templates, search contents |
-| **Clause library** (`/library`) | Every indexed clause by topic, ready to copy |
+| **Repository** (`/repository`) | The knowledge base and document store. Drag in many files at once or a whole folder (or a Google Drive folder downloaded as .zip): the tool reads every file and sorts contracts here and clause lists into the clause library. Sort into folders by contract type, mark approved templates, search contents |
+| **Clause library** (`/library`) | Every indexed clause by topic, ready to copy. A spreadsheet in the format of its download adds new clauses, and a reviewer's view and comments on it become the lens reviews read with (shown on Learning) |
 | **Register** (`/register`) | The team's contract register (a programme's contract database, imported from CSV): who each contract is with, the programme, nature, signing entity, donor and status, linked to the stored contracts and reviews |
 | **Rules** (`/rules`) | Switch built-in legal checks on or off and change their severity or exceptions; add and edit business rules; see each entity's constitution rules |
 | **Learning** (`/learning`) | What the tool has learned from the team: each check's track record per contract type, rules suggested from flagged misses, and a history of every change |

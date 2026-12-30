@@ -9,6 +9,9 @@ import { ENTITIES, ENTITY_KEYS, entityLabel } from "@/lib/contracts/entities";
 import { extOf, formatDate, formatSize } from "@/components/ui";
 import { describeOcr, recogniseScannedPages } from "@/lib/ocr-client";
 import { submitContract } from "@/lib/upload-client";
+import { fromDrop, fromInput, needsSorting, type Picked } from "@/lib/intake/unpack";
+import { DriveHint, FolderButton } from "@/components/intake/FolderButton";
+import { useIntake } from "@/components/intake/IntakeProvider";
 import { ContractLoader } from "@/components/ContractLoader";
 import { ExpiryDate, StatusBadge, expiryTitle } from "@/components/ContractStatus";
 
@@ -35,9 +38,11 @@ export type RepoDoc = {
 type UploadItem = { key: string; name: string; state: "queued" | "reading" | "uploading" | "done" | "error"; note?: string; error?: string; id?: string; contractType?: string; entity?: string; isTemplate?: boolean };
 
 const ACCEPTED = /\.(pdf|docx|txt)$/i;
+const CLAUSE_LIST = /\.(xlsx|csv)$/i;
 
 export function RepositoryBrowser({ docs, directUpload }: { docs: RepoDoc[]; directUpload: boolean }) {
   const router = useRouter();
+  const sortIn = useIntake();
   const input = useRef<HTMLInputElement>(null);
   const [folder, setFolder] = useState<string>("all");
   const [entity, setEntity] = useState<string>("all");
@@ -110,7 +115,18 @@ export function RepositoryBrowser({ docs, directUpload }: { docs: RepoDoc[]; dir
     [directUpload, folder, entity, router]
   );
 
-  // Dropping files anywhere on the page adds them.
+  // Folders, .zip files and spreadsheets are sorted file by file; loose
+  // contracts go in with the type and entity of the folder being viewed.
+  const addPicked = useCallback(
+    (picked: Picked[]) => {
+      if (!picked.length) return;
+      if (needsSorting(picked) || picked.some((p) => CLAUSE_LIST.test(p.file.name))) sortIn(picked, directUpload);
+      else addFiles(picked.map((p) => p.file));
+    },
+    [addFiles, directUpload, sortIn]
+  );
+
+  // Dropping files or folders anywhere on the page adds them.
   useEffect(() => {
     const enter = (e: DragEvent) => {
       if (!e.dataTransfer?.types.includes("Files")) return;
@@ -126,8 +142,7 @@ export function RepositoryBrowser({ docs, directUpload }: { docs: RepoDoc[]; dir
       e.preventDefault();
       dragDepth.current = 0;
       setDragging(false);
-      const files = Array.from(e.dataTransfer?.files ?? []);
-      if (files.length) addFiles(files);
+      if (e.dataTransfer) void fromDrop(e.dataTransfer).then(addPicked);
     };
     window.addEventListener("dragenter", enter);
     window.addEventListener("dragleave", leave);
@@ -139,7 +154,7 @@ export function RepositoryBrowser({ docs, directUpload }: { docs: RepoDoc[]; dir
       window.removeEventListener("dragover", over);
       window.removeEventListener("drop", drop);
     };
-  }, [addFiles]);
+  }, [addPicked]);
 
   const patchDoc = async (item: UploadItem, patch: { contractType?: string; entity?: string; isTemplate?: boolean }) => {
     update(item.key, patch);
@@ -161,20 +176,24 @@ export function RepositoryBrowser({ docs, directUpload }: { docs: RepoDoc[]; dir
           <span className="kicker">Repository</span>
           <h1 className="page-title">Contract repository</h1>
           <p className="lead">The knowledge base behind every review. New contracts are compared with the clauses stored here, and approved templates count the most.</p>
+          <DriveHint />
         </div>
-        <button className="btn" onClick={() => input.current?.click()} aria-busy={activeUploads}>
-          {activeUploads ? <ContractLoader size="sm" label="Adding contracts" /> : <Upload />} {activeUploads ? "Adding contracts…" : "Add contracts"}
-        </button>
+        <div style={{ display: "flex", gap: "var(--space-2)", flexWrap: "wrap" }}>
+          <button className="btn" onClick={() => input.current?.click()} aria-busy={activeUploads}>
+            {activeUploads ? <ContractLoader size="sm" label="Adding contracts" /> : <Upload />} {activeUploads ? "Adding contracts…" : "Add contracts"}
+          </button>
+          <FolderButton direct={directUpload} />
+        </div>
         <input
           ref={input}
           type="file"
           multiple
-          accept=".pdf,.docx,.txt"
+          accept=".pdf,.docx,.txt,.zip,.xlsx,.csv"
           hidden
           onChange={(e) => {
-            const files = Array.from(e.target.files ?? []);
+            const picked = fromInput(e.target.files ?? []);
             e.target.value = "";
-            if (files.length) addFiles(files);
+            addPicked(picked);
           }}
         />
       </div>
@@ -251,9 +270,9 @@ export function RepositoryBrowser({ docs, directUpload }: { docs: RepoDoc[]; dir
               </span>
               <p className="dropzone__title">Start your repository</p>
               <p className="dropzone__hint">
-                Drop signed contracts and approved templates anywhere on this page, or <u>choose files</u>.
+                Drop signed contracts, approved templates or whole folders anywhere on this page, or <u>choose files</u>.
               </p>
-              <span className="dropzone__meta">Several files at once · PDF, Word or text · up to 25 MB each · scanned PDFs are read automatically</span>
+              <span className="dropzone__meta">Folders and .zip files too · PDF, Word or text · up to 25 MB each · scanned PDFs are read automatically</span>
             </button>
           ) : shown.length === 0 ? (
             <div className="empty">

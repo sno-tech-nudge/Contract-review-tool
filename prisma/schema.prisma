@@ -230,6 +230,8 @@ model LibraryClause {
 model ClauseReview {
   id         String   @id @default(cuid())
   textKey    String   @unique // hash of the wording's letters and digits
+  clauseType String   @default("") // the clause type it was listed under
+  text       String   @default("") // the wording, personal and bank details masked
   view       String   @default("") // use | change | not_for_use | update (update if reused)
   severity   String   @default("") // the review's severity: critical | important | drafting | clarification
   note       String   @default("") // the legal reviewer's comment

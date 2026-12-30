@@ -22,6 +22,7 @@ export type IngestOptions = {
   status?: string; // draft | review | signing | signed; repository contracts default to signed
   storageKey?: string; // set when the file is already in storage (direct browser upload)
   ocrPages?: unknown; // per-page text recognised in the browser for scanned pages
+  before?: (pages: string[], text: string) => Promise<void>; // looks at the text before anything is stored; throw to refuse the file
   learnType?: boolean; // false when contractType is a carried-over guess, not a person's choice
 };
 
@@ -91,6 +92,8 @@ async function ingest(buffer: Buffer, fileName: string, opts: IngestOptions) {
         : "This file has almost no text in it, so there is nothing to read. Check it is the full contract."
     );
   }
+
+  await opts.before?.(pages, doc.full);
 
   const models = await loadLearnedModels();
   const detected = guessContractType(doc.full, models);

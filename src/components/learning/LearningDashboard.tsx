@@ -5,7 +5,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { GraduationCap, Lightbulb } from "lucide-react";
-import { contractTypeLabel, lowerLabel } from "@/lib/contracts/types";
+import { clauseTypeLabel, contractTypeLabel, lowerLabel } from "@/lib/contracts/types";
+import type { LensTopic } from "@/lib/library/lens";
+import { CLAUSE_VIEW_LABEL } from "@/lib/library/review-text";
 import { SEVERITY_LABEL, type Severity } from "@/lib/review/types";
 import { useToast } from "@/components/Toast";
 import { formatDate } from "@/components/ui";
@@ -74,6 +76,7 @@ export function LearningDashboard({
   typeExamples,
   rules,
   accuracy,
+  lens,
   suggestions,
   events,
 }: {
@@ -81,6 +84,7 @@ export function LearningDashboard({
   typeExamples: { label: string; count: number }[];
   rules: RuleRow[];
   accuracy: Accuracy;
+  lens: LensTopic[];
   suggestions: SuggestionRow[];
   events: { id: string; kind: string; summary: string; createdAt: string; userName?: string }[];
 }) {
@@ -192,6 +196,40 @@ export function LearningDashboard({
         <p className="caption" style={{ marginTop: "var(--space-3)" }}>
           Clause splitting, key terms and missing-clause findings are scored separately against a hand-checked set of real contracts kept off the server (npm run eval).
         </p>
+      </section>
+
+      <section style={{ marginBottom: "var(--space-8)" }}>
+        <div className="sechead">
+          <h2>What the legal reviewer asks for</h2>
+          <span className="micro num">{lens.reduce((n, t) => n + t.points.length, 0)} points</span>
+        </div>
+        {lens.length === 0 ? (
+          <p className="caption">
+            Nothing yet. Download the clause library, add a view and comments, and import it back on the <Link href="/library">Clause library</Link> page: the comments become the lens every review reads with.
+          </p>
+        ) : (
+          <>
+            <p className="caption" style={{ marginBottom: "var(--space-3)" }}>
+              The lens every review reads with, taken from the comments on the imported clause list. A contract that reuses commented wording gets the comment as a finding, and the AI review is given the main points for the clauses the contract has. Import a new list to change it.
+            </p>
+            <div className="lens">
+              {lens.map((t) => (
+                <details key={t.clauseType}>
+                  <summary>
+                    {clauseTypeLabel(t.clauseType)} <span className="micro num">{t.points.length}</span>
+                  </summary>
+                  <ul>
+                    {t.points.map((p) => (
+                      <li key={p.note}>
+                        {p.note} <span className="faint">· {CLAUSE_VIEW_LABEL[p.view]}{p.count > 1 ? `, said ${p.count} times` : ""}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              ))}
+            </div>
+          </>
+        )}
       </section>
 
       <section style={{ marginBottom: "var(--space-8)" }}>

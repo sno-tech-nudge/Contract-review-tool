@@ -80,7 +80,11 @@ export async function runReview(documentId: string, opts: { contractType?: Contr
     loadCustomClauses(),
     clauseExamples(),
     opts.reviewId ? prisma.review.findUnique({ where: { id: opts.reviewId } }) : null,
-    prisma.clauseReview.findMany({ where: { NOT: { view: "use" } }, select: { textKey: true, view: true, note: true, reviewer: true } }),
+    prisma.clauseReview.findMany({
+      where: { view: { notIn: ["", "use"] }, NOT: { note: "" } },
+      orderBy: { textKey: "asc" },
+      select: { textKey: true, view: true, note: true, reviewer: true, clauseType: true, text: true },
+    }),
   ]);
   // a review still being created has no earlier results to keep
   const previous = existing && existing.status === "COMPLETE" ? readResult(existing.resultJson) : null;

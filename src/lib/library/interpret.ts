@@ -93,6 +93,15 @@ const PLURAL: Record<string, string> = {
 
 export const pluralTypeName = (type: string) => PLURAL[type] ?? `${lowerLabel(contractTypeLabel(type))}s`;
 
+// The contract types named in a phrase written by validForPhrase ("Service and
+// vendor agreements or leases and licences"), or null when it names none we know.
+export function readValidFor(phrase: string): ContractType[] | null {
+  const p = phrase.trim().toLowerCase();
+  if (/^any contract/.test(p)) return [];
+  const found = Object.keys(PLURAL).filter((k) => p.includes(PLURAL[k].toLowerCase()));
+  return found.length ? (found as ContractType[]) : null;
+}
+
 // "employment and fellowship agreements or consultancy agreements" for findings.
 export function validForPhrase(types: string[]): string {
   if (!types.length) return "any contract";

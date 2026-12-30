@@ -68,7 +68,8 @@ Clause type:
 | Correcting a library clause's type or "valid for" (`PATCH /api/library/[id]` then `updateLibraryClause`) | `syncTrainingExample` | Yes, library wording | `library:<id>` |
 | Library clause typed `other` | `syncTrainingExample` deletes its example | No (would teach the classifier to drop real clauses into "other") | n/a |
 | Deleting a library clause (`deleteLibraryClause`) | deletes the `library:<id>` example | Removes it | n/a |
-| Importing a legal review (`POST /api/library` with an `.xlsx`, then `importClauseReview`) | none: statuses, notes and new draft clauses are written without touching training examples | No (draft clauses from a "Clauses to add" sheet get no `library:<id>` example until someone corrects their type) | n/a |
+| Importing a clause list or legal review (`POST /api/library` or `/api/intake` with an `.xlsx` or `.csv`, then `importClauseReview`) | `clause_type`, `sourceId = "library:<id>"`, for every clause added, reworded or retyped by the list and every "Clauses to add" draft (not those typed `other`) | Yes, in bulk (`syncTrainingExamples`) | n/a |
+| Adding a folder (`POST /api/intake`) | none for contracts: the type is detected, not chosen | No | n/a |
 | Approving a version or changing its status (`PATCH /api/library/[id]` with `status`, `setLibraryStatus`) | none | No | n/a |
 
 Event logging: `learnContractType` logs only when `previous` is given and differs from the new type; `learnClauseType` logs only when the type actually changed. The example itself is always upserted.
@@ -241,7 +242,8 @@ Turning a miss into a rule: "Create rule" links to `/rules?tab=business&fromMiss
 | `register` | `Imported the contract register "<source>"[ (<asOf>)]: <n> contracts[, replacing <m> from the earlier import]. Reviews now recognise these counterparties and check the entity, contract type and donor against it.` | `POST /api/register` (import) |
 | `register` | `Added <counterparty> to the contract register.` / `Edited <counterparty>'s row in the contract register.` / `Removed <counterparty>[ (<entity>)] from the contract register.` | `POST /api/register` (one row), `PATCH`, `DELETE /api/register/[id]` |
 | `library` | `Removed "<name>" from the clause library.` | `DELETE /api/custom-clauses/[id]` |
-| `library` | `Read a legal review of <n> clause wording(s) from "<file name>" (<v> with a view). Library versions: <a> approved, <r> need changes, <x> not for our use` + `, <u> newly flagged as US law` if any + `. ` + `<d> new draft clause(s) to approve. ` if the workbook had a "Clauses to add" sheet + `Only approved and draft versions are offered as wording now, and reviews show the reviewer's note when a contract reuses reviewed wording.` | `importClauseReview` (`POST /api/library` with an `.xlsx`) |
+| `library` | `Read a legal review of <n> clause wording(s) from "<file name>" (<v> with a view). Library versions: <a> approved, <r> need changes, <x> not for our use` + `, <u> newly flagged as US law` if any + `. ` + `<d> new draft clause(s) to approve. ` if the workbook had a "Clauses to add" sheet + `Only approved and draft versions are offered as wording now, and reviews show the reviewer's note when a contract reuses reviewed wording.` + ` The review lens now holds <p> point(s) across <t> clause type(s).` | `importClauseReview` (`POST /api/library` with an `.xlsx`) |
+| `library` | `From "<file name>": added <n> clause(s) to the library, updated the wording of <n>, took <n> correction(s) to what a clause is or where it applies. Contract clauses worded like them are now recognised.` (the parts that apply) | `importClauseReview`, when a list changed the library |
 | `facts` | `Set the <fields, comma-joined> for "<title>"; its checks were run again.` (fields: value, months/duration labels from `FACT_FIELDS`, counterparty) | `POST /api/reviews/[id]/facts` |
 | `team` | `<name> created the first admin account. From now on everyone signs in with their own account.` | `POST /api/team` (first account) |
 | `team` | `<admin> added <name> to the team.` | `POST /api/team` |
@@ -264,6 +266,7 @@ Turning a miss into a rule: "Create rule" links to `/rules?tab=business&fromMiss
    - Flagged misses waiting (open misses).
 3. A caption: "Contract type was detected correctly in K of the last N reviews" (reviews whose stored `detectedType` equals their final `contractType`, over the 50 most recent), followed by "learning from" counts per labelled type.
 4. "How accurate it is" (from 1.5): Contract type card ("Right on X of N contracts people confirmed, each tested against all the others. Rules alone: P%."), Clause type card ("Right on X of N clauses people corrected. Keyword rules alone: P%."), "Findings marked useful" with per-check precision. Empty states explain the minimum of two labels. A caption notes that clause splitting, key terms and missing-clause findings are measured separately offline (`npm run eval`, `scripts/eval/run.ts`).
+   Then "What the legal reviewer asks for": the review lens (`loadLens`, review-engine.md 18.6), one collapsed list per clause type with each point, its view and how often it was said.
 5. "Suggested rules from flagged misses" (1.9), with "Create rule" and "Dismiss".
 6. "Check track record, by contract type": one row per `(ruleKey, contractType)` pair that has votes or an override. Title and check come from the latest feedback row for that rule key, or from `LEGAL_RULES` for `legal:<id>` keys, or fall back to the key. Columns: Check (title plus check label), Contract type ("All types" for `*`), Useful and Not relevant (weighted sums for that exact type), Usefulness (Laplace precision bar, "—" with no votes), Now (badge Muted / Lowered / Raised, or "Normal", from `decide`), Control (select, 1.8). Sorted by vote total. Caption: "A check is lowered after 2 "not relevant" votes and muted after 3, when most votes for that contract type agree. It is raised after 3 "useful" votes. With few votes for a type, votes across all types are used. Muted checks still appear, collapsed, at the bottom of each review."
 7. "Recent learning": the 40 most recent events, date, summary and the person's name.
@@ -333,6 +336,9 @@ Source of funds: <fund labels joined by "; ", or "not stated">
 For escalation: <escalation reasons joined by " ", or "nothing found">
 
 Points to check for this type of contract: <TYPE_CHECKLIST[type]>      (only when there is a line for the type)
+
+What our legal reviewer asks for in clauses like these:      (only when the review lens has points for the contract's clause types)
+- <Clause type label>[ (wording we do not use)]: <point>      (lensLines, review-engine.md 18.6; at most 5 a type, 8,000 characters)
 
 Automated findings already reported:
 - [<check>/<severity>] <title>: <detail>      (one line per non-pass finding, or "(none)")

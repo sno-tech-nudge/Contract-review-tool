@@ -111,7 +111,7 @@ Roles (`ROLES` in `src/lib/users.ts`):
 
 ### 3.1 Contract uploads: `readContractUpload(request)` (`src/lib/api.ts`)
 
-Used by `POST /api/reviews`, `POST /api/repository` and `POST /api/library`. Accepts two request formats.
+Used by `POST /api/reviews`, `POST /api/repository`, `POST /api/intake` and `POST /api/library`. Accepts two request formats.
 
 **A. JSON (used when Vercel Blob is configured; the browser has already uploaded the file, see `POST /api/upload` and `src/lib/upload-client.ts`).** Chosen when `Content-Type` contains `application/json`.
 
@@ -508,6 +508,30 @@ Side effects: `ingestFile` with `kind: "REPOSITORY"` (section 3.2).
 
 Response: `200 { "id": string, "title": string, "contractType": string, "entity": string, "pageCount": number }`. Errors: section 3.3.
 
+#### POST /api/intake
+
+Source: `src/app/api/intake/route.ts`, `src/lib/intake/place.ts` (`placeFile`), `src/lib/intake/recognise.ts` (`recogniseContract`, pure). Any signed-in user (`401 { error: "Your sign-in has ended. Sign in again." }` without one). `runtime = "nodejs"`, `maxDuration = 300`. One file of a folder: the tool decides where it belongs.
+
+Request: contract upload (section 3.1), with `path` (the file's path in the folder) and `force = "true"` to add a file the tool did not take for a contract.
+
+In order:
+
+1. `.xlsx` / `.csv`: read as a clause list. No clauses → left out. A `member` → left out. Otherwise `importClauseReview`, as in `POST /api/library`.
+2. A `.pdf` with "Standard Clause" / "Alternative Clauses" sections: `importLibrary`.
+3. Anything else: `ingestFile` with `kind: "REPOSITORY"`, no contract type (detected, so no training example), `tags` = the innermost folder's name (none when the file sits at the top), `status = "draft"` when the path has the word "draft". Its `before` hook looks at the text before anything is stored: the same text already in the repository → a copy; `recogniseContract` below 4 points (6 for a file that opens like an invoice, CV, minutes or financial record) and no `force` → left out.
+
+Response: `200` with one of
+- `{ "placed": "repository", "id", "title", "contractType", "entity", "detail": "" }`
+- `{ "placed": "library", "detail" }`
+- `{ "placed": "duplicate", "id", "title", "detail" }`
+- `{ "placed": "skipped", "detail": <reason>, "canForce": boolean }`
+
+The stored upload is deleted unless the file became a repository contract. Errors (unreadable, password-protected, no text): section 3.3.
+
+#### POST /api/intake/check
+
+Source: `src/app/api/intake/check/route.ts`. Any signed-in user (same 401). Body `{ "files": { "name", "size" }[] }` (first 5,000). Response `{ "known": { "<index>": "<document id>" } }`: files whose name and size match a repository contract, so adding a folder again only sends what is new. Reads only.
+
 #### PATCH /api/repository/:id
 
 Source: `src/app/api/repository/[id]/route.ts`. Any signed-in user. Only documents with `kind: "REPOSITORY"`.
@@ -554,7 +578,7 @@ Response: `200 { "ok": true }`.
 
 #### POST /api/library
 
-Source: `src/app/api/library/route.ts`. `maxDuration = 300`. Imports one clause-library PDF export (standard and alternative wording per topic), or a legal reviewer's copy of the library download saved as `.xlsx`, or one of its sheets saved as `.csv` (a view and comment per clause, and optionally clauses to add). The file name's extension decides which.
+Source: `src/app/api/library/route.ts`. `maxDuration = 300`. Imports one clause-library PDF export (standard and alternative wording per topic), or a clause list in the format of the library download, as `.xlsx` or `.csv`, with or without a legal reviewer's view and comment per clause (and optionally clauses to add). The file name's extension decides which.
 
 Request: contract upload (section 3.1); no extra fields. The file name must end in `.pdf`, `.xlsx` or `.csv`.
 
@@ -570,13 +594,13 @@ Side effects (`importLibrary` in `src/lib/library/index.ts`): for each topic and
 
 Response: `200 { "added": number, "updated": number, "topics": number, "usLaw": number }`.
 
-**An .xlsx or .csv legal review** (admins and legal reviewers only; checked with `currentUser()` after the upload is read: a `null` user or a `member` gets `403 { error: "Only admin and legal accounts can import a legal review." }`, and the uploaded blob is still deleted):
+**An .xlsx or .csv clause list or legal review** (admins and legal reviewers only; checked with `currentUser()` after the upload is read: a `null` user or a `member` gets `403 { error: "Only admin and legal accounts can import a legal review." }`, and the uploaded blob is still deleted):
 
-Parsing and storing are in review-engine.md 18.6 (`parseReviewWorkbook`, `importClauseReview`). Errors: `422 "This is not an Excel workbook (.xlsx) or a CSV file."` (a file starting like a zip that does not open); `422` with "This is the clause library download without a reviewer's views. Add a \"View\" column (Use as is, Use with changes, Not for NLF use) and a comments column, then import it again." when a sheet has "Full text" but no view column; `422` when no sheet has a "Full text" and a view column and none is a "Clauses to add" sheet; section 3.3 for other failures.
+Parsing and storing are in review-engine.md 18.6 (`parseReviewWorkbook`, `importClauseReview`). Errors: `422 "This is not an Excel workbook (.xlsx) or a CSV file."` (a file starting like a zip that does not open); `422` when no sheet has a "Full text" column and none is a "Clauses to add" sheet; section 3.3 for other failures.
 
-Side effects: upserts one `ClauseReview` per distinct wording (by `textKey`); sets `status`, `reviewNote`, `approvedBy`, `approvedOn` (and possibly `jurisdiction = "us"`) on every `LibraryClause` whose wording has a review with a view; creates or updates `draft` `LibraryClause` rows (key `review|<slug>`) from a "Clauses to add" sheet, without training examples; logs one `library` learning event. The workbook is not stored.
+Side effects: upserts one `ClauseReview` per distinct wording (by `textKey`); sets `status`, `reviewNote`, `approvedBy`, `approvedOn` (and possibly `jurisdiction = "us"`) on every `LibraryClause` whose wording has a review with a view; adds the list's library clauses the library does not have, rewords versions whose wording changed and takes the reviewer's corrections of clause type and contract types; creates or updates `draft` `LibraryClause` rows (key `review|<slug>`) from a "Clauses to add" sheet; syncs training examples for all of these; logs up to two `library` learning events. The workbook is not stored.
 
-Response: `200 { "kind": "review", "reviewed": number, "viewed": number, "approved": number, "reference": number, "not_for_use": number, "usLaw": number, "added": number, "additions": number }` (`reviewed`: distinct wordings; `viewed`: those with a view; `approved`, `reference`, `not_for_use`: library versions set to each status; `usLaw`: versions newly marked US law; `added`: new draft clauses; `additions`: rows read from the "Clauses to add" sheet).
+Response: `200 { "kind": "review", "reviewed": number, "viewed": number, "approved": number, "reference": number, "not_for_use": number, "usLaw": number, "added": number, "additions": number, "clausesAdded": number, "clausesUpdated": number, "corrected": number, "lens": number }` (`reviewed`: distinct wordings; `viewed`: those with a view; `approved`, `reference`, `not_for_use`: library versions set to each status; `usLaw`: versions newly marked US law; `added`: new draft clauses; `additions`: rows read from the "Clauses to add" sheet; `clausesAdded`, `clausesUpdated`, `corrected`: library clauses added, reworded and corrected from the list; `lens`: points the review lens now holds).
 
 #### PATCH /api/library/:id
 
@@ -824,7 +848,7 @@ The `/review-contract` slash command (form-encoded: `user_id`, `trigger_id`, ...
 | `team` | `POST /api/auth/setup`, `POST /api/team`, `PATCH /api/team/:id`, `GET /api/admin/export` |
 | `contract_type` | `learnContractType`: ingestion with a chosen type (`POST /api/reviews`, `POST /api/repository`), `POST /api/reviews/:id/rerun` with a type, `PATCH /api/repository/:id` with a type; only when the type differs from the previous or detected one |
 | `clause_type` | `PATCH /api/clauses/:id` when the type changed |
-| `library` | `POST /api/library` (a PDF import, or an `.xlsx` legal review), `PATCH /api/library/:id` (type or contract types; not a status change), `POST`/`PATCH`/`DELETE /api/custom-clauses` |
+| `library` | `POST /api/library` and `POST /api/intake` (a PDF import, a clause list or a legal review), `PATCH /api/library/:id` (type or contract types; not a status change), `POST`/`PATCH`/`DELETE /api/custom-clauses` |
 | `rule` | `POST /api/reviews/:id/feedback`, `PATCH /api/learning/rules`, when a rule's effect changes |
 | `missed` | `POST /api/reviews/:id/missed` |
 | `rule_created` | `PATCH /api/learning/missed/:id` with `status: "rule_created"` |
@@ -985,6 +1009,8 @@ Derives: one row per (rule key, contract type) with votes or an override: `title
 | POST | `/api/reviews/:id/rerun` | Re-run checks |
 | POST | `/api/reviews/:id/to-repository` | File the contract into the repository |
 | POST | `/api/repository` | Add a contract to the repository |
+| POST | `/api/intake` | Sort one file of a folder into the repository or the clause library |
+| POST | `/api/intake/check` | Which files of a folder the repository already has |
 | PATCH | `/api/repository/:id` | Edit repository contract details |
 | DELETE | `/api/repository/:id` | Remove a repository contract |
 | PATCH | `/api/clauses/:id` | Correct a clause type |

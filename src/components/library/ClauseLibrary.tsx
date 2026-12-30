@@ -10,6 +10,9 @@ import { MODEL_CLAUSES, MODEL_CLAUSE_SOURCE } from "@/lib/checks/model-clauses";
 import { submitContract } from "@/lib/upload-client";
 import { ContractLoader } from "@/components/ContractLoader";
 import { useToast } from "@/components/Toast";
+import { DriveHint, FolderButton } from "@/components/intake/FolderButton";
+import { useIntake } from "@/components/intake/IntakeProvider";
+import { fromDrop, fromInput, needsSorting, type Picked } from "@/lib/intake/unpack";
 import { LIBRARY_STATUS_LABEL, LIBRARY_STATUS_MEANING, type LibraryStatus } from "@/lib/library/review-text";
 
 type ReviewTag = { view: string; note: string; reviewer: string } | null;
@@ -222,6 +225,7 @@ export function ClauseLibrary({
 }) {
   const toast = useToast();
   const router = useRouter();
+  const sortIn = useIntake();
   const input = useRef<HTMLInputElement>(null);
   const [type, setType] = useState<string>(() => (clauses.some((c) => c.clauseType === "termination") || standards.some((s) => s.clauseType === "termination") ? "termination" : clauses[0]?.clauseType ?? "termination"));
   const [query, setQuery] = useState("");
@@ -263,19 +267,27 @@ export function ClauseLibrary({
 
   const importFiles = async (list: FileList | File[]) => {
     const files = [...list].filter((f) => /\.(pdf|xlsx|csv)$/i.test(f.name));
-    if (!files.length) return toast("Clause libraries are imported from PDF files, and legal reviews from the reviewed download (.xlsx or .csv)", "error");
+    if (!files.length) return toast("Clause libraries are imported from PDF files, and clause lists from a spreadsheet (.xlsx or .csv) in the format of the download", "error");
     let added = 0;
     let updated = 0;
     const failed: string[] = [];
     setImporting({ done: 0, total: files.length });
     for (let i = 0; i < files.length; i++) {
       try {
-        type Result = { added?: number; updated?: number; kind?: string; reviewed?: number; approved?: number; reference?: number; not_for_use?: number };
+        type Result = { added?: number; updated?: number; kind?: string; reviewed?: number; approved?: number; reference?: number; not_for_use?: number; clausesAdded?: number; clausesUpdated?: number; corrected?: number; lens?: number };
         const body = await submitContract<Result>("/api/library", files[i], {}, directUpload);
         if (body.kind === "review") {
-          toast(
-            `Legal review read: ${body.reviewed} wordings, ${body.approved} library versions approved, ${body.reference} to change, ${body.not_for_use} not for our use${body.added ? `, ${body.added} new drafts to approve` : ""}`
-          );
+          const learned = [
+            body.clausesAdded && `${body.clausesAdded} clause${body.clausesAdded === 1 ? "" : "s"} added`,
+            body.clausesUpdated && `${body.clausesUpdated} reworded`,
+            body.added && `${body.added} new draft${body.added === 1 ? "" : "s"} to approve`,
+            body.corrected && `${body.corrected} correction${body.corrected === 1 ? "" : "s"} learned`,
+          ].filter(Boolean);
+          if (body.reviewed)
+            toast(
+              `Legal review read: ${body.reviewed} wordings, ${body.approved} library versions approved, ${body.reference} to change, ${body.not_for_use} not for our use${learned.length ? `; ${learned.join(", ")}` : ""}. The review lens holds ${body.lens ?? 0} points`
+            );
+          else toast(learned.length ? `Clause list read: ${learned.join(", ")}` : "Every clause in this file is already in the library");
           continue;
         }
         added += body.added ?? 0;
@@ -289,6 +301,13 @@ export function ClauseLibrary({
     if (added || updated) toast(`${added} clause${added === 1 ? "" : "s"} added${updated ? `, ${updated} updated` : ""}. Reviews use them from now on`);
     if (failed.length) toast(`Could not import ${failed.join("; ")}`, "error");
     router.refresh();
+  };
+
+  // a folder or .zip is sorted: contracts to the repository, clause lists here
+  const importPicked = (picked: Picked[]) => {
+    if (!picked.length) return;
+    if (needsSorting(picked) || picked.some((p) => /\.(docx|txt)$/i.test(p.file.name))) sortIn(picked, directUpload);
+    else importFiles(picked.map((p) => p.file));
   };
 
   return (
@@ -306,7 +325,7 @@ export function ClauseLibrary({
       onDrop={(e) => {
         e.preventDefault();
         setDragging(false);
-        if (e.dataTransfer.files.length) importFiles(e.dataTransfer.files);
+        void fromDrop(e.dataTransfer).then(importPicked);
       }}
     >
       <div className="pagehead-row">
@@ -322,8 +341,9 @@ export function ClauseLibrary({
         )}
         <button className="btn btn--secondary" onClick={() => input.current?.click()} disabled={!!importing}>
           {importing ? <ContractLoader size="sm" label="Importing clauses" /> : <Upload />}
-          {importing ? `Importing ${importing.done + 1 > importing.total ? importing.total : importing.done + 1} of ${importing.total}…` : "Import clause PDFs or a review"}
+          {importing ? `Importing ${importing.done + 1 > importing.total ? importing.total : importing.done + 1} of ${importing.total}…` : "Import clauses or a review"}
         </button>
+        <FolderButton direct={directUpload} />
         <a className="btn btn--secondary" href="/api/library/export" download title="Every clause with its full wording, where it applies, its exceptions, status and legal review, as a spreadsheet. A reviewer can add a view and comments and import it back.">
           <Download /> Download CSV
         </a>
@@ -331,25 +351,29 @@ export function ClauseLibrary({
         <input
           ref={input}
           type="file"
-          accept="application/pdf,.pdf,.xlsx,.csv,text/csv"
+          accept="application/pdf,.pdf,.xlsx,.csv,text/csv,.zip"
           multiple
           hidden
           onChange={(e) => {
-            if (e.target.files?.length) importFiles(e.target.files);
+            const picked = fromInput(e.target.files ?? []);
             e.target.value = "";
+            importPicked(picked);
           }}
         />
       </div>
-      <p className="lead" style={{ marginBottom: "var(--space-6)" }}>
+      <p className="lead" style={{ marginBottom: "var(--space-3)" }}>
         The standard wording for every clause, grouped into operational, financial, legal and compliance clauses: library versions with their approval status and the kinds of contract each is meant for, how we have drafted them in past contracts (personal and bank details masked),
-        and clauses you add yourselves. Reviews check every contract against them.
+        and clauses you add yourselves. Reviews check every contract against them. A spreadsheet in the format of the download adds any clause that is not here yet, and a reviewer's view and comments on it teach reviews what to look for.
       </p>
+      <div style={{ marginBottom: "var(--space-6)" }}>
+        <DriveHint />
+      </div>
 
       {dragging && (
         <div className="drop-overlay">
           <div className="drop-overlay__box">
             <Upload />
-            <p>Drop clause library PDFs to import them</p>
+            <p>Drop clause files or a whole folder</p>
           </div>
         </div>
       )}
