@@ -14,14 +14,26 @@ const TITLE = new RegExp(`(?:^|\\n)[^\\n.]{0,80}(?:${NAMES})[^\\n.]{0,80}(?:\\n|
 const MENTION = new RegExp(NAMES, "i");
 const PARTIES = /hereinafter|\bthis (?:agreement|deed|contract|mou|memorandum|lease|addendum)\b[^.]{0,80}\b(?:is|are) (?:made|entered|executed)|\bby and between\b|\bbetween\b[\s\S]{0,600}\band\b[\s\S]{0,600}\(["“'‘]|(?:first|second|other) part\b|\bthe parties\b|collectively[^.]{0,40}\bparties\b/i;
 const SIGNED = /in witness whereof|authori[sz]ed signator|signed (?:and delivered|for and on behalf)|for and on behalf of|accepted and agreed|duly executed/i;
-const OTHER_PAPER: [RegExp, string][] = [
-  [/^[\s\S]{0,400}\b(?:tax invoice|proforma invoice|invoice (?:no|number|date))\b/i, "an invoice"],
-  [/^[\s\S]{0,300}\b(?:curriculum vitae|r[ée]sum[ée])\b/i, "a CV"],
-  [/^[\s\S]{0,300}\b(?:minutes of (?:the )?meeting|board resolution|certified true copy)\b/i, "minutes or a resolution"],
-  [/^[\s\S]{0,400}\b(?:bank statement|statement of account|balance sheet|payment receipt|salary slip|pay ?slip)\b/i, "a financial record"],
+// A heading that names a contract. When it comes before the words below, those
+// belong to a clause (a donation agreement on receipts), not to the paper.
+const HEADING = /(?:^|\n)[^\n.:]{0,80}\b(?:agreement|contract|deed|memorandum of understanding|mou|addendum)[ \t]*(?:\n|$)/i;
+
+// What else a file can be, from how it opens, and how many points more it then
+// needs. An invoice may carry terms and a contract may annex an invoice form,
+// so those need 2; a receipt or an accountant's report never is a contract (5
+// is out of reach), however much of the contract it repeats.
+export const OTHER_PAPER: [RegExp, string, number][] = [
+  [/^[\s\S]{0,600}?(?:\b(?:donation|money|cash|fee) receipt\b|(?:^|\n)[ \t]*receipt[ \t]*(?:\n|no\b|number\b|#|$)|\bdonation number\b)/i, "a receipt", 5],
+  [/^[\s\S]{0,600}?\b(?:utili[sz]ation certificate|(?:certificate|statement) of utili[sz]ation|(?:independent )?(?:practitioner|auditor|accountant)(?:['’]?s|s['’])? report)\b/i, "a utilisation certificate or an accountant's report", 5],
+  [/^[\s\S]{0,400}\b(?:tax invoice|proforma invoice|invoice (?:no|number|date))\b/i, "an invoice", 2],
+  [/^[\s\S]{0,300}\b(?:curriculum vitae|r[ée]sum[ée])\b/i, "a CV", 2],
+  [/^[\s\S]{0,300}\b(?:minutes of (?:the )?meeting|board resolution|certified true copy)\b/i, "minutes or a resolution", 2],
+  [/^[\s\S]{0,400}\b(?:bank statement|statement of account|balance sheet|payment receipt|salary slip|pay ?slip)\b/i, "a financial record", 2],
 ];
 
-export type Recognised = { contract: boolean; score: number; reason: string };
+// other: what else the file looks like. A person adding a file by hand is only
+// asked to confirm when this is set; a low score alone does not stop them.
+export type Recognised = { contract: boolean; score: number; other: string; reason: string };
 
 export function recogniseContract(pages: string[], fileName = ""): Recognised {
   const doc = new DocText(pages);
@@ -37,8 +49,10 @@ export function recogniseContract(pages: string[], fileName = ""): Recognised {
   if (kinds.size >= 4) score += 2;
   else if (kinds.size >= 2) score += 1;
 
-  const other = OTHER_PAPER.find(([re]) => re.test(text))?.[1];
-  // an invoice may carry terms, and a contract may annex an invoice form
-  const contract = score >= CONTRACT_SCORE + (other ? 2 : 0);
-  return { contract, score, reason: contract ? "" : other ? `This looks like ${other}, not a contract.` : "This does not read like a contract: no parties, contract clauses or signatures were found together." };
+  const [, other, extra] = OTHER_PAPER.find(([re]) => {
+    const found = re.exec(text);
+    return found && !HEADING.test(found[0]);
+  }) ?? [null, "", 0];
+  const contract = score >= CONTRACT_SCORE + extra;
+  return { contract, score, other, reason: contract ? "" : other ? `This looks like ${other}, not a contract.` : "This does not read like a contract: no parties, contract clauses or signatures were found together." };
 }

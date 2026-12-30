@@ -503,6 +503,9 @@ Request: contract upload (section 3.1). Fields used:
 | `contractType` | Valid contract type key, or ignored (detected). A valid value records a training example. The UI sends the folder the person is in. |
 | `isTemplate` | The string `"true"` marks an approved template; anything else is `false`. |
 | `entity` | Valid entity key, or detected. |
+| `force` | The string `"true"` adds a file that was held back (below). |
+
+Before anything is stored, `recogniseContract` looks at the text. A file that looks like another paper (`other` is set: a receipt, a utilisation certificate or accountant's report, an invoice, …) and falls short of the score is held back: `200 { "skipped": <reason> }`, and the upload is deleted. A low score alone does not hold a file back here, since a person picked it.
 
 Side effects: `ingestFile` with `kind: "REPOSITORY"` (section 3.2).
 
@@ -518,7 +521,7 @@ In order:
 
 1. `.xlsx` / `.csv`: read as a clause list. No clauses → left out. A `member` → left out. Otherwise `importClauseReview`, as in `POST /api/library`.
 2. A `.pdf` with "Standard Clause" / "Alternative Clauses" sections: `importLibrary`.
-3. Anything else: `ingestFile` with `kind: "REPOSITORY"`, no contract type (detected, so no training example), `tags` = the innermost folder's name (none when the file sits at the top), `status = "draft"` when the path has the word "draft". Its `before` hook looks at the text before anything is stored: the same text already in the repository → a copy; `recogniseContract` below 4 points (6 for a file that opens like an invoice, CV, minutes or financial record) and no `force` → left out.
+3. Anything else: `ingestFile` with `kind: "REPOSITORY"`, no contract type (detected, so no training example), `tags` = the innermost folder's name (none when the file sits at the top), `status = "draft"` when the path has the word "draft". Its `before` hook looks at the text before anything is stored: the same text already in the repository → a copy; `recogniseContract` below 4 points (`OTHER_PAPER`: 6 for a file that opens like an invoice, CV, minutes or financial record; never for a receipt, utilisation certificate or accountant's report; ignored when a heading naming a contract comes first) and no `force` → left out.
 
 Response: `200` with one of
 - `{ "placed": "repository", "id", "title", "contractType", "entity", "detail": "" }`

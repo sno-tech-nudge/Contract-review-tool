@@ -35,7 +35,7 @@ export type RepoDoc = {
   search: string;
 };
 
-type UploadItem = { key: string; name: string; state: "queued" | "reading" | "uploading" | "done" | "error"; note?: string; error?: string; id?: string; contractType?: string; entity?: string; isTemplate?: boolean };
+type UploadItem = { key: string; name: string; state: "queued" | "reading" | "uploading" | "done" | "error" | "skipped"; send?: (force: boolean) => Promise<void>; note?: string; error?: string; id?: string; contractType?: string; entity?: string; isTemplate?: boolean };
 
 const ACCEPTED = /\.(pdf|docx|txt)$/i;
 const CLAUSE_LIST = /\.(xlsx|csv)$/i;
@@ -96,19 +96,28 @@ export function RepositoryBrowser({ docs, directUpload }: { docs: RepoDoc[]; dir
         } catch (e) {
           console.warn("Text recognition failed", e);
         }
-        update(items[i].key, { state: "uploading", note: undefined });
         const fields: Record<string, string> = {};
         if (folder !== "all" && folder !== "templates") fields.contractType = folder;
         if (folder === "templates") fields.isTemplate = "true";
         if (entity !== "all" && entity !== "none") fields.entity = entity;
-        try {
-          const json = await submitContract<{ id: string; contractType: string; entity: string }>("/api/repository", files[i], fields, directUpload, ocrPages, () =>
-            update(items[i].key, { note: "Trying again…" })
-          );
-          update(items[i].key, { state: "done", id: json.id, contractType: json.contractType, entity: json.entity, isTemplate: folder === "templates" });
-        } catch (e) {
-          update(items[i].key, { state: "error", error: e instanceof Error ? e.message : "Upload failed" });
-        }
+        const send = async (force: boolean) => {
+          update(items[i].key, { state: "uploading", note: undefined, error: undefined });
+          try {
+            const json = await submitContract<{ id: string; contractType: string; entity: string; skipped?: string }>(
+              "/api/repository",
+              files[i],
+              force ? { ...fields, force: "true" } : fields,
+              directUpload,
+              ocrPages,
+              () => update(items[i].key, { note: "Trying again…" })
+            );
+            if (json.skipped) update(items[i].key, { state: "skipped", error: json.skipped, send });
+            else update(items[i].key, { state: "done", id: json.id, contractType: json.contractType, entity: json.entity, isTemplate: folder === "templates" });
+          } catch (e) {
+            update(items[i].key, { state: "error", error: e instanceof Error ? e.message : "Upload failed" });
+          }
+        };
+        await send(false);
       }
       router.refresh();
     },
@@ -376,7 +385,7 @@ export function RepositoryBrowser({ docs, directUpload }: { docs: RepoDoc[]; dir
       {uploads.length > 0 && (
         <div className="uploads" role="status">
           <div className="uploads__head">
-            <span>{activeUploads ? `Adding ${uploads.filter((u) => u.state === "queued" || u.state === "reading" || u.state === "uploading").length} file(s)…` : `${uploads.filter((u) => u.state === "done").length} added`}</span>
+            <span>{activeUploads ? `Adding ${uploads.filter((u) => u.state === "queued" || u.state === "reading" || u.state === "uploading").length} file(s)…` : `${uploads.filter((u) => u.state === "done").length} added${uploads.some((u) => u.state === "skipped") ? `, ${uploads.filter((u) => u.state === "skipped").length} left out` : ""}`}</span>
             <button onClick={() => setUploads([])} aria-label="Close" disabled={activeUploads}>
               <X size={16} />
             </button>
@@ -385,7 +394,7 @@ export function RepositoryBrowser({ docs, directUpload }: { docs: RepoDoc[]; dir
             {uploads.map((u) => (
               <div className="upload" key={u.key}>
                 <span style={{ paddingTop: 2 }}>
-                  {u.state === "done" ? <CircleCheck size={18} color="var(--moss)" /> : u.state === "error" ? <CircleAlert size={18} color="var(--clay)" /> : <ContractLoader size="sm" stage={u.state === "reading" ? 0 : undefined} label={`Adding ${u.name}`} />}
+                  {u.state === "done" ? <CircleCheck size={18} color="var(--moss)" /> : u.state === "error" || u.state === "skipped" ? <CircleAlert size={18} color={u.state === "error" ? "var(--clay)" : "var(--gold)"} /> : <ContractLoader size="sm" stage={u.state === "reading" ? 0 : undefined} label={`Adding ${u.name}`} />}
                 </span>
                 <div style={{ minWidth: 0 }}>
                   <div className="upload__name" title={u.name}>
@@ -396,6 +405,14 @@ export function RepositoryBrowser({ docs, directUpload }: { docs: RepoDoc[]; dir
                     {u.state === "uploading" && (u.note ?? "Reading and indexing clauses…")}
                     {u.state === "queued" && "Waiting"}
                     {u.state === "error" && <span className="upload__err">{u.error}</span>}
+                    {u.state === "skipped" && (
+                      <>
+                        <span>{u.error}</span>
+                        <button className="btn btn--ghost btn--sm" onClick={() => u.send?.(true).then(() => router.refresh())}>
+                          Add anyway
+                        </button>
+                      </>
+                    )}
                     {u.state === "done" && (
                       <>
                         <select className="select" value={u.contractType} onChange={(e) => patchDoc(u, { contractType: e.target.value })} aria-label="Contract type">

@@ -3921,9 +3921,47 @@
     ],
     "contractScore": {
       "needed": 4,
-      "extraWhenItLooksLikeAnotherPaper": 2,
       "points": "2 for a contract title in the opening (1 for a mention), 2 for parties, 1 for signature wording, 1 for five uses of 'shall', 2 for four kinds of clause (1 for two)"
     },
+    "otherPapers": [
+      {
+        "what": "a receipt",
+        "opening": "^[\\s\\S]{0,600}?(?:\\b(?:donation|money|cash|fee) receipt\\b|(?:^|\\n)[ \\t]*receipt[ \\t]*(?:\\n|no\\b|number\\b|#|$)|\\bdonation number\\b)",
+        "extraPointsNeeded": 5,
+        "unless": "a heading naming a contract comes first"
+      },
+      {
+        "what": "a utilisation certificate or an accountant's report",
+        "opening": "^[\\s\\S]{0,600}?\\b(?:utili[sz]ation certificate|(?:certificate|statement) of utili[sz]ation|(?:independent )?(?:practitioner|auditor|accountant)(?:['’]?s|s['’])? report)\\b",
+        "extraPointsNeeded": 5,
+        "unless": "a heading naming a contract comes first"
+      },
+      {
+        "what": "an invoice",
+        "opening": "^[\\s\\S]{0,400}\\b(?:tax invoice|proforma invoice|invoice (?:no|number|date))\\b",
+        "extraPointsNeeded": 2,
+        "unless": "a heading naming a contract comes first"
+      },
+      {
+        "what": "a CV",
+        "opening": "^[\\s\\S]{0,300}\\b(?:curriculum vitae|r[ée]sum[ée])\\b",
+        "extraPointsNeeded": 2,
+        "unless": "a heading naming a contract comes first"
+      },
+      {
+        "what": "minutes or a resolution",
+        "opening": "^[\\s\\S]{0,300}\\b(?:minutes of (?:the )?meeting|board resolution|certified true copy)\\b",
+        "extraPointsNeeded": 2,
+        "unless": "a heading naming a contract comes first"
+      },
+      {
+        "what": "a financial record",
+        "opening": "^[\\s\\S]{0,400}\\b(?:bank statement|statement of account|balance sheet|payment receipt|salary slip|pay ?slip)\\b",
+        "extraPointsNeeded": 2,
+        "unless": "a heading naming a contract comes first"
+      }
+    ],
+    "addedByHand": "a file picked with Add contracts is held back, with an Add anyway button, only when it looks like one of otherPapers and falls short of the score; a low score alone does not stop it",
     "kept": "the innermost folder's name becomes a tag; 'draft' in the path sets the draft status"
   },
   "contractRegister": {

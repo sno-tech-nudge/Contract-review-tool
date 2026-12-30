@@ -18,7 +18,7 @@ import { ALIGNED, DIFFERENT, LIBRARY_MATCH, REUSED } from "../checks/boilerplate
 import { ROLE_NAMES, WE_ARE_PAID, WE_PAY } from "../checks/legal/position";
 import { CHECKLISTS } from "../checks/legal/checklists";
 import { LENS_HOUSEKEEPING, LENS_LIMITS } from "../library/lens";
-import { CONTRACT_SCORE } from "../intake/recognise";
+import { CONTRACT_SCORE, OTHER_PAPER } from "../intake/recognise";
 import { INTAKE_LIMITS, READABLE } from "../intake/unpack";
 import { CLAUSE_VIEW_LABEL, LIBRARY_STATUS_LABEL, LIBRARY_STATUS_MEANING, MASK, MASKS } from "../library/review-text";
 import { FILL_SLACK, MAX_CELLS, MIN_CHANGED_WORDS, TURNING_WORDS } from "../text/variable";
@@ -181,7 +181,9 @@ export function knowledgeCatalogue() {
       limits: INTAKE_LIMITS,
       readable: READABLE.source,
       sorting: ["clause spreadsheet: clause library (admin and legal accounts)", "clause library PDF: clause library", "contract: repository, type and entity detected and not learned from", "already in the repository (same name and size, or same text): left out", "anything else: left out with the reason, and a person can add it anyway"],
-      contractScore: { needed: CONTRACT_SCORE, extraWhenItLooksLikeAnotherPaper: 2, points: "2 for a contract title in the opening (1 for a mention), 2 for parties, 1 for signature wording, 1 for five uses of 'shall', 2 for four kinds of clause (1 for two)" },
+      contractScore: { needed: CONTRACT_SCORE, points: "2 for a contract title in the opening (1 for a mention), 2 for parties, 1 for signature wording, 1 for five uses of 'shall', 2 for four kinds of clause (1 for two)" },
+      otherPapers: OTHER_PAPER.map(([re, what, extra]) => ({ what, opening: re.source, extraPointsNeeded: extra, unless: "a heading naming a contract comes first" })),
+      addedByHand: "a file picked with Add contracts is held back, with an Add anyway button, only when it looks like one of otherPapers and falls short of the score; a low score alone does not stop it",
       kept: "the innermost folder's name becomes a tag; 'draft' in the path sets the draft status",
     },
     contractRegister: {
